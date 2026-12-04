@@ -296,16 +296,32 @@ function M.is_ready()
     return entries ~= nil
 end
 
--- エントリが指定ステータスに一致するか
-local function matches_status(entry, status)
-    if not status or status == "" or status:upper() == "ALL" then
-        return true
+-- 値の一覧を大文字キーの集合へ変換する
+local function value_set(values)
+    local set = {}
+    if type(values) ~= "table" then
+        return set
     end
-    local value = entry.status
-    if not value or value == "" then
-        value = entry.current_status
+    for _, value in ipairs(values) do
+        if value and value ~= "" then
+            set[tostring(value):upper()] = true
+        end
     end
-    return value ~= nil and value:upper() == status:upper()
+    return set
+end
+
+-- エントリのステータスを返す
+local function entry_status(entry)
+    local status = entry.status
+    if not status or status == "" then
+        status = entry.current_status
+    end
+    return status
+end
+
+-- エントリが廃止済みか
+local function is_obsoleted(entry)
+    return type(entry.obsoleted_by) == "table" and #entry.obsoleted_by > 0
 end
 
 -- 利用可能なRFCステータス一覧を返す
@@ -316,10 +332,7 @@ function M.statuses()
     local seen = {}
     local out = {}
     for _, entry in pairs(entries) do
-        local status = entry.status
-        if not status or status == "" then
-            status = entry.current_status
-        end
+        local status = entry_status(entry)
         if status and status ~= "" and not seen[status] then
             seen[status] = true
             out[#out + 1] = status
@@ -329,15 +342,59 @@ function M.statuses()
     return out
 end
 
+-- 利用可能なRFCストリーム一覧を返す
+function M.streams()
+    if not entries then
+        return {}
+    end
+    local seen = {}
+    local out = {}
+    for _, entry in pairs(entries) do
+        local stream = entry.stream
+        if stream and stream ~= "" and not seen[stream] then
+            seen[stream] = true
+            out[#out + 1] = stream
+        end
+    end
+    table.sort(out)
+    return out
+end
+
 -- クエリに一致するエントリを検索する
 -- 数字ならRFC番号、それ以外はタイトルの単語一致で探す
--- opts.status: RFCステータスで絞り込む
+-- opts.statuses: ステータスの配列（OR）
+-- opts.streams: ストリームの配列（OR）
+-- opts.hide_obsoleted: 廃止済みを除外する
 function M.search(query, limit, opts)
     if not entries then
         return {}
     end
     opts = opts or {}
-    local status = opts.status
+    local statuses = value_set(opts.statuses)
+    if opts.status and opts.status ~= "" then
+        statuses[tostring(opts.status):upper()] = true
+    end
+    local streams = value_set(opts.streams)
+    local hide_obsoleted = opts.hide_obsoleted == true
+
+    local function matches(entry)
+        if next(statuses) then
+            local status = entry_status(entry)
+            if not status or not statuses[status:upper()] then
+                return false
+            end
+        end
+        if next(streams) then
+            local stream = entry.stream or ""
+            if not streams[stream:upper()] then
+                return false
+            end
+        end
+        if hide_obsoleted and is_obsoleted(entry) then
+            return false
+        end
+        return true
+    end
 
     local q = vim.trim(tostring(query or ""))
     if q == "" then
@@ -355,7 +412,7 @@ function M.search(query, limit, opts)
 
     -- 完全一致の番号は最優先
     local exact = entries[q]
-    if exact and matches_status(exact, status) then
+    if exact and matches(exact) then
         results[#results + 1] = exact
         seen[exact.number] = true
     end
@@ -364,7 +421,7 @@ function M.search(query, limit, opts)
     if q:match("^%d+$") then
         -- 番号の前方一致（例: 911 -> 911, 9110..）
         for _, entry in pairs(entries) do
-            if not seen[entry.number] and matches_status(entry, status) then
+            if not seen[entry.number] and matches(entry) then
                 local number = tostring(entry.number)
                 if number:sub(1, #q) == q then
                     list[#list + 1] = entry
@@ -387,7 +444,7 @@ function M.search(query, limit, opts)
             words[#words + 1] = word
         end
         for _, entry in pairs(entries) do
-            if not seen[entry.number] and matches_status(entry, status) then
+            if not seen[entry.number] and matches(entry) then
                 local title = (entry.title or ""):lower()
                 local matched = #words > 0
                 for _, word in ipairs(words) do

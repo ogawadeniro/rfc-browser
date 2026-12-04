@@ -7,7 +7,7 @@ Search, read, and bookmark RFCs, and keep multiple RFCs open in tabs at the same
 ## Features
 
 - Search RFCs from the home page (by number or title)
-- Filter search results by RFC status
+- Filter search results by status, stream, and obsoleted RFCs
 - Bookmark RFCs
 - Open RFCs from your recent history
 - Keep multiple RFCs open in tabs
@@ -46,7 +46,7 @@ Running `:RFCBrowser` with no arguments opens a browser-like home page.
 - Type in the search prompt to filter RFC search results in real time
 - Search by exact or prefix RFC number
 - Search by words in the title
-- Filter search results by RFC status with `f`
+- Open the filter window with `f` to choose status/stream and hide obsoleted RFCs
 - Press `m` on a recent RFC to add it to bookmarks
 - Press `m` on a bookmark to remove it
 
@@ -59,7 +59,7 @@ Running `:RFCBrowser` with no arguments opens a browser-like home page.
 | `<CR>` | In the prompt, move to search results; in lists, open the selected RFC |
 | `b` | Move to bookmarks |
 | `r` | Move to recent RFCs |
-| `f` | Filter search results by RFC status |
+| `f` | Open the filter window |
 | `m` | Add from recent RFCs; remove from bookmarks |
 | `gt` / `gT` | Move to the next / previous tab |
 | `q` | Close all windows |
@@ -67,6 +67,29 @@ Running `:RFCBrowser` with no arguments opens a browser-like home page.
 Pressing `q` closes the windows but keeps the tab state. Running `:RFCBrowser` again restores the tabs from before closing.
 
 Tab state is kept until Neovim exits. It is not persisted across sessions.
+
+## Filter Window
+
+`f` opens a floating filter window.
+
+| Key | Action |
+| --- | --- |
+| `j` / `k` | Move the cursor |
+| `Space` | Toggle the item under the cursor |
+| `Enter` | Apply and close |
+| `Esc` / `q` | Cancel |
+| `Clear filters` | Clear all filters and keep the window open |
+
+Available filters:
+
+- Status (multiple selection)
+- Stream (multiple selection)
+- Hide obsoleted RFCs
+
+The filter icon at the right edge of the search box shows whether filters are active.
+
+- `󰈲`: filters are active
+- `󱓯`: no filters
 
 # Tabs
 

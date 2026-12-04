@@ -16,10 +16,10 @@ store.add_recent(9110, "HTTP Semantics")
 store.add_recent(2119, "Key words for use in RFCs")
 store.toggle_bookmark(8446, "TLS 1.3")
 index._set({
-    ["9110"] = { number = 9110, title = "HTTP Semantics", status = "INTERNET STANDARD" },
-    ["9111"] = { number = 9111, title = "HTTP/1.1", status = "PROPOSED STANDARD" },
-    ["2119"] = { number = 2119, title = "Key words for use in RFCs", status = "BEST CURRENT PRACTICE" },
-    ["8446"] = { number = 8446, title = "TLS 1.3", status = "PROPOSED STANDARD" },
+    ["9110"] = { number = 9110, title = "HTTP Semantics", status = "INTERNET STANDARD", stream = "IETF" },
+    ["9111"] = { number = 9111, title = "HTTP/1.1", status = "PROPOSED STANDARD", stream = "IETF" },
+    ["2119"] = { number = 2119, title = "Key words for use in RFCs", status = "BEST CURRENT PRACTICE", stream = "IETF" },
+    ["8446"] = { number = 8446, title = "TLS 1.3", status = "PROPOSED STANDARD", stream = "IETF" },
 })
 
 -- 行を探すヘルパ
@@ -115,29 +115,32 @@ local result_line = find_line(result_lines, "RFC 9110  HTTP Semantics")
 t.ok(result_line, "result line")
 t.eq(state.result_lines[result_line], 9110, "result number")
 
--- f でステータスフィルタを選択できること
-local picker = require("rfc-browser.ui.picker")
-local original_pick = picker.pick
-picker.pick = function(items, _, cb)
-    t.ok(find_line(items, "INTERNET STANDARD"), "status choices include standard")
-    cb("INTERNET STANDARD")
+-- f でフィルターを選択できること
+local filter_ui = require("rfc-browser.ui.filter")
+local original_filter_open = filter_ui.open
+filter_ui.open = function(_, statuses, streams, cb)
+    t.ok(find_line(statuses, "INTERNET STANDARD"), "status choices include standard")
+    t.ok(find_line(streams, "IETF"), "stream choices include IETF")
+    cb({ statuses = { "INTERNET STANDARD" }, streams = {}, hide_obsoleted = false })
 end
 vim.api.nvim_set_current_win(state.results_win)
 press("f")
-picker.pick = original_pick
-t.eq(state.status_filter, "INTERNET STANDARD", "status filter selected")
-t.ok(win_title(state.results_win):find("[INTERNET STANDARD]", 1, true), "status filter in title")
+filter_ui.open = original_filter_open
+t.eq(#state.filters.statuses, 1, "status filter selected")
+t.eq(state.filters.statuses[1], "INTERNET STANDARD", "status filter value")
+t.ok(win_title(state.prompt_win):find("󰈲", 1, true), "filter icon active")
 local filtered_lines = buf_lines(state.results_buf)
 t.ok(find_line(filtered_lines, "RFC 9110"), "filtered standard result")
 t.eq(find_line(filtered_lines, "RFC 9111"), nil, "non-matching status removed")
 
--- フィルタを解除できること
-picker.pick = function(_, _, cb)
-    cb("すべて")
+-- フィルターを解除できること
+filter_ui.open = function(_, _, _, cb)
+    cb({ statuses = {}, streams = {}, hide_obsoleted = false })
 end
 press("f")
-picker.pick = original_pick
-t.eq(state.status_filter, nil, "status filter cleared")
+filter_ui.open = original_filter_open
+t.eq(#state.filters.statuses, 0, "status filter cleared")
+t.ok(win_title(state.prompt_win):find("󱓯", 1, true), "filter icon inactive")
 t.ok(find_line(buf_lines(state.results_buf), "RFC 9111"), "unfiltered result restored")
 
 -- Tab で検索結果へ移動すること

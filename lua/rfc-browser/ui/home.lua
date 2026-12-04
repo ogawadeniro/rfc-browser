@@ -267,15 +267,15 @@ local function update_footer(state)
     local close_help = ("%s 全閉じ"):format(km.tab_close)
     local text
     if win == state.prompt_win then
-        text = ("<CR> 結果へ  Tab 次へ  f ステータス  %s  %s"):format(tab_help, close_help)
+        text = ("<CR> 結果へ  Tab 次へ  f フィルタ  %s  %s"):format(tab_help, close_help)
     elseif win == state.results_win then
-        text = ("<CR> 開く  Tab 次へ  s 検索へ  f ステータス  b ブクマ  r 最近  %s  %s"):format(tab_help, close_help)
+        text = ("<CR> 開く  Tab 次へ  s 検索へ  f フィルタ  b ブクマ  r 最近  %s  %s"):format(tab_help, close_help)
     elseif win == state.bookmarks_win then
-        text = ("<CR> 開く  m 削除  Tab 次へ  s 検索へ  f ステータス  r 最近  %s  %s"):format(tab_help, close_help)
+        text = ("<CR> 開く  m 削除  Tab 次へ  s 検索へ  f フィルタ  r 最近  %s  %s"):format(tab_help, close_help)
     elseif win == state.recent_win then
-        text = ("<CR> 開く  m 追加  Tab 次へ  s 検索へ  f ステータス  b ブクマ  %s  %s"):format(tab_help, close_help)
+        text = ("<CR> 開く  m 追加  Tab 次へ  s 検索へ  f フィルタ  b ブクマ  %s  %s"):format(tab_help, close_help)
     else
-        text = ("Tab 次へ  s 検索へ  f ステータス  b ブクマ  r 最近  %s  %s"):format(tab_help, close_help)
+        text = ("Tab 次へ  s 検索へ  f フィルタ  b ブクマ  r 最近  %s  %s"):format(tab_help, close_help)
     end
     footer_ui.set(state.footer, text)
 end
@@ -289,12 +289,29 @@ local function get_query(state)
     return vim.trim(line)
 end
 
--- ステータスフィルタのタイトル表示
-local function status_suffix(state)
-    if state.status_filter then
-        return " [" .. state.status_filter .. "]"
+-- フィルターが適用されているか
+local function filters_active(state)
+    local filters = state.filters
+    if not filters then
+        return false
     end
-    return ""
+    return #filters.statuses > 0 or #filters.streams > 0 or filters.hide_obsoleted == true
+end
+
+-- 検索窓の右端に出すフィルターアイコン
+local function filter_icon(state)
+    return filters_active(state) and " 󰈲 " or " 󱓯 "
+end
+
+-- 検索窓のフィルターアイコンを更新する
+local function update_filter_icon(state)
+    if not state.prompt_win or not vim.api.nvim_win_is_valid(state.prompt_win) then
+        return
+    end
+    pcall(vim.api.nvim_win_set_config, state.prompt_win, {
+        title = filter_icon(state),
+        title_pos = "right",
+    })
 end
 
 -- 検索結果を更新する
@@ -312,7 +329,7 @@ local function update_results(state)
 
     local lines, marks = {}, {}
     local entries = {}
-    local title = " 検索結果" .. status_suffix(state) .. " "
+    local title = " 検索結果 "
 
     local function hint(text)
         lines[#lines + 1] = "  " .. text
@@ -349,9 +366,7 @@ local function update_results(state)
             end
         end
     else
-        entries = index.search(query, config.options.search_limit, {
-            status = state.status_filter,
-        })
+        entries = index.search(query, config.options.search_limit, state.filters)
         state.results = entries
         if #entries == 0 then
             hint("一致する RFC がありません")
@@ -371,7 +386,7 @@ local function update_results(state)
                 state.result_lines[#lines] = entry.number
             end
         end
-        title = (" 検索結果 (%d件)%s "):format(#entries, status_suffix(state))
+        title = (" 検索結果 (%d件) "):format(#entries)
     end
 
     set_lines(state.results_buf, lines)
@@ -388,32 +403,24 @@ local function update_results(state)
     update_footer(state)
 end
 
--- ステータスフィルタを選択する
-local function pick_status_filter(state)
+-- フィルターウィンドウを開く
+local function open_filter_window(state)
     if not index.is_ready() then
         util.notify("インデックスを読み込み中です", vim.log.levels.INFO)
         index.ensure(function(err)
             if not err and states[state.buf] == state then
-                pick_status_filter(state)
+                open_filter_window(state)
             end
         end)
         return
     end
 
-    local items = { "すべて" }
-    vim.list_extend(items, index.statuses())
-    require("rfc-browser.ui.picker").pick(items, {
-        title = "RFC status",
-        selected = state.status_filter or "すべて",
-    }, function(choice)
-        if not choice or states[state.buf] ~= state then
+    require("rfc-browser.ui.filter").open(state.filters, index.statuses(), index.streams(), function(filters)
+        if not filters or states[state.buf] ~= state then
             return
         end
-        if choice == "すべて" then
-            state.status_filter = nil
-        else
-            state.status_filter = choice
-        end
+        state.filters = filters
+        update_filter_icon(state)
         update_results(state)
     end)
 end
@@ -582,7 +589,7 @@ local function set_list_keymaps(state, buf, kind)
     end, { buffer = buf, nowait = true, desc = "RFC: 最近開いたRFCへ" })
 
     vim.keymap.set("n", "f", function()
-        pick_status_filter(state)
+        open_filter_window(state)
     end, { buffer = buf, nowait = true, desc = "RFC: ステータスで絞り込む" })
 
     vim.keymap.set("n", config.options.keymaps.tab_close, function()
@@ -649,7 +656,7 @@ local function set_prompt_keymaps(state)
     end, { buffer = buf, nowait = true, desc = "RFC: 最近開いたRFCへ" })
 
     vim.keymap.set("n", "f", function()
-        pick_status_filter(state)
+        open_filter_window(state)
     end, { buffer = buf, nowait = true, desc = "RFC: ステータスで絞り込む" })
 
     vim.keymap.set("n", config.options.keymaps.tab_close, function()
@@ -693,7 +700,11 @@ function M.create()
         query = "",
         last_query = nil,
         index_error = nil,
-        status_filter = nil,
+        filters = {
+            statuses = {},
+            streams = {},
+            hide_obsoleted = false,
+        },
         results = {},
         result_lines = {},
         bookmark_lines = {},
@@ -770,6 +781,7 @@ function M.activate(state)
         width = state.layout.footer.width,
         text = "",
     })
+    update_filter_icon(state)
 
     render_bookmarks(state)
     render_recent(state)
@@ -838,9 +850,9 @@ end
 -- 検索結果のタイトルを組み立てる
 local function results_title(state)
     if state.query and state.query ~= "" and index.is_ready() then
-        return (" 検索結果 (%d件)%s "):format(#state.results, status_suffix(state))
+        return (" 検索結果 (%d件) "):format(#state.results)
     end
-    return " 検索結果" .. status_suffix(state) .. " "
+    return " 検索結果 "
 end
 
 -- 画面サイズに合わせて各ウィンドウを再配置する
@@ -880,6 +892,7 @@ function M.refresh(buf)
             width = layout.footer.width,
         })
     end
+    update_filter_icon(state)
 
     render_bookmarks(state)
     render_recent(state)

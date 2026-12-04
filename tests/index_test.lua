@@ -61,4 +61,35 @@ local statuses = index.statuses()
 t.eq(statuses[1], "INTERNET STANDARD", "status list first")
 t.eq(statuses[2], "UNKNOWN", "status list second")
 
+-- 複数ステータス・ストリーム・廃止済みフィルター
+index._set({
+    ["9110"] = { number = 9110, title = "HTTP Semantics", status = "INTERNET STANDARD", stream = "IETF" },
+    ["9111"] = { number = 9111, title = "HTTP/1.1", status = "PROPOSED STANDARD", stream = "IETF" },
+    ["783"] = {
+        number = 783,
+        title = "TFTP Protocol",
+        status = "UNKNOWN",
+        stream = "Legacy",
+        obsoleted_by = { "RFC1350" },
+    },
+    ["2119"] = { number = 2119, title = "Key words", status = "BEST CURRENT PRACTICE", stream = "IETF" },
+})
+
+local multi_status = index.search("http", nil, {
+    statuses = { "INTERNET STANDARD", "PROPOSED STANDARD" },
+})
+t.eq(#multi_status, 2, "multiple status filter")
+local legacy = index.search("tftp", nil, { streams = { "Legacy" } })
+t.eq(legacy[1].number, 783, "stream filter")
+local no_obsolete = index.search("tftp", nil, { hide_obsoleted = true })
+t.eq(#no_obsolete, 0, "hide obsoleted")
+local and_filter = index.search("http", nil, {
+    statuses = { "INTERNET STANDARD" },
+    streams = { "Legacy" },
+})
+t.eq(#and_filter, 0, "filters are ANDed across categories")
+local stream_list = index.streams()
+t.eq(stream_list[1], "IETF", "stream list first")
+t.eq(stream_list[2], "Legacy", "stream list second")
+
 print("index_test: ok")
