@@ -18,6 +18,17 @@ local function resolve_hl(name)
     return {}
 end
 
+-- 色の明るさをざっくり求める（0-255）
+local function luminance(color)
+    if type(color) ~= "number" then
+        return nil
+    end
+    local r = math.floor(color / 65536) % 256
+    local g = math.floor(color / 256) % 256
+    local b = color % 256
+    return 0.299 * r + 0.587 * g + 0.114 * b
+end
+
 -- タブバー用のハイライト
 local function define_highlights()
     vim.api.nvim_set_hl(0, "RfcBrowserTabbar", { link = "Pmenu", default = true })
@@ -26,13 +37,16 @@ local function define_highlights()
 
     local border = resolve_hl("FloatBorder")
     local normal = resolve_hl("Normal")
-    local selected = resolve_hl("PmenuSel")
     local bg = border.fg or normal.fg
     if bg then
-        -- アクティブは枠線と同じ背景色にする
+        -- アクティブは枠線と同じ背景色にし、文字は暗い色にする
+        local fg = normal.bg
+        if not fg or (luminance(fg) or 0) > 100 then
+            fg = 0x1e1e2e
+        end
         vim.api.nvim_set_hl(0, "RfcBrowserTabActive", {
             bg = bg,
-            fg = selected.fg or normal.bg,
+            fg = fg,
             bold = true,
         })
     else

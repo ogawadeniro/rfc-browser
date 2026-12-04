@@ -104,6 +104,16 @@ local active_hl = vim.api.nvim_get_hl(0, { name = "RfcBrowserTabActive", link = 
 local border_hl = resolve_hl("FloatBorder")
 local normal_hl = resolve_hl("Normal")
 t.eq(active_hl.bg, border_hl.fg or normal_hl.fg, "active tab uses border color")
+local function luminance(color)
+    if type(color) ~= "number" then
+        return nil
+    end
+    local r = math.floor(color / 65536) % 256
+    local g = math.floor(color / 256) % 256
+    local b = color % 256
+    return 0.299 * r + 0.587 * g + 0.114 * b
+end
+t.ok((luminance(active_hl.fg) or 255) < 100, "active tab text is dark")
 t.eq(vim.api.nvim_get_hl(0, { name = "RfcBrowserTabInactive", link = true }).link, "PmenuSel", "inactive tab uses old active color")
 
 -- gt/gT 相当の移動
