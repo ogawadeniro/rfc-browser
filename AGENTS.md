@@ -1,4 +1,3 @@
-
 # Design
 
 ## UI
@@ -6,14 +5,21 @@
 Neovim Buffer / Window / Keymap / Highlight
 
 - Display the home page (search, bookmarks, reading history) in a floating UI
+- Home: search zone on the left, bookmarks and recent RFCs on the right
+- Initial focus is the search prompt in normal mode; `i` / `a` starts insert
 - Display the search prompt, search results, bookmarks, and recent RFCs in separate windows
 - Display a browser-like tab bar at the top
+- Surround the whole UI with an outer frame titled "RFC Browser"
+- Size the whole UI as a percentage of the editor with `window_percent` (default 100)
 - Always show key help at the bottom of the RFCBrowser windows
 - Display the body and table of contents side by side in floating windows (borders touch)
 - Hide the table of contents and prioritize the body when the screen is narrow
 - Keep the table of contents in sync with the body cursor
 - Use extmarks for headings, emphasis, links, and requirement keywords
 - Keep link information in Lua and jump with `<CR>`
+- Keep the z-order below notifications and other plugins
+  - `ui/zindex.lua`: FRAME 10 / CONTENT 20 / CHROME 30 / MODAL 40 / MODAL_HELP 41
+- Internal links use `Identifier` + underline; external links use `#5FAFFF` + underline
 
 ## Reader
 
@@ -24,6 +30,7 @@ RFC rendering, table of contents, and references
 - Wrap paragraphs to the window width
 - Keep figures (artwork) and tables unwrapped
 - Resolve `xref` to section numbers and reference labels
+- Highlight only followable links; xrefs without a target (e.g. figures, tables) are not highlighted
 
 ## Core
 
@@ -34,21 +41,67 @@ RFC fetching, XML / HTML parsing, and data conversion
 - `lua/rfc-browser/core/index.lua`: index fetching, ETag checks, and search
 - `lua/rfc-browser/core/rfc.lua`: body fetching and XML → HTML → TXT fallback
 - `lua/rfc-browser/core/store.lua`: bookmarks and reading history
+- `lua/rfc-browser/core/fuzzy.lua`: fzy-style fuzzy matching with two-stage scoring
+- `lua/rfc-browser/core/link.lua`: link resolution and internal/external classification
 - `lua/rfc-browser/xml/parser.lua`: dependency-free XML parser
 - `lua/rfc-browser/render/ast.lua`: xml2rfc v3 AST conversion
 - `lua/rfc-browser/html/ast.lua`: RFC HTML AST conversion
 - `lua/rfc-browser/render/text.lua`: text lines + extmark generation
 - `lua/rfc-browser/render/txt.lua`: plain-text RFC formatting
-- `lua/rfc-browser/render/highlight.lua`: BCP 14 keyword and reference highlighting
+- `lua/rfc-browser/render/highlight.lua`: BCP 14 keyword highlighting
 
 ## UI Modules
 
 - `lua/rfc-browser/ui/tabs.lua`: tab management and restoration
 - `lua/rfc-browser/ui/tabbar.lua`: tab bar rendering
+- `lua/rfc-browser/ui/frame.lua`: outer frame and inner area layout
+- `lua/rfc-browser/ui/zindex.lua`: window layer constants
 - `lua/rfc-browser/ui/home.lua`: home page
 - `lua/rfc-browser/ui/viewer.lua`: body + table of contents
-- `lua/rfc-browser/ui/actions.lua`: jumps, bookmarks, and cache actions
+- `lua/rfc-browser/ui/filter.lua`: Status / Stream / Hide obsoleted filters
+- `lua/rfc-browser/ui/actions.lua`: jumps, links, bookmarks, and cache actions
 - `lua/rfc-browser/ui/footer.lua`: key help
+
+## Search
+
+- Numeric query: exact or prefix match on the RFC number
+- Text query: fzy-style fuzzy match on titles (subsequence matching)
+- Multiple words: AND across words, order independent
+- Rank by score; ties are ordered by RFC number
+- Two-stage scoring: a coarse greedy score narrows all entries, then a precise DP scores the top candidates
+- Per-title prepare cache (lowercased chars and match bonuses) avoids rebuilding on every keystroke
+
+## Links
+
+- Link data comes from XML `xref` / `eref` and HTML `<a href>`
+- `core/link.lua` owns the rules
+  - `rfc_number(target)`: `RFC2119` / rfc-editor URL → RFC number
+  - `is_followable(result, target)`: section, reference entry, RFC, `http(s)` / `mailto`
+  - `is_external(target)`: RFC, `http(s)` / `mailto`
+- Only followable links get a highlight extmark (`ui/viewer.lua: apply_link_marks`)
+- Following a link:
+  - same-RFC section → jump in the current buffer
+  - reference entry → jump to the reference line
+  - RFC / rfc-editor URL → open in a new tab (or switch to an existing tab)
+  - external URL / mailto → `vim.ui.open`
+- Following a link shows a notification (`Opening RFC2119`, `Jumped to Section 5.2`, ...)
+- Figures and tables are not jump targets yet, so they are not highlighted
+
+## Keymaps
+
+- `q` / `<C-c>`: close all windows, keep tab state
+- `x`: close the current RFC tab (Home cannot be closed)
+- `gt` / `gT`: next / previous tab
+- `gh`: go to Home
+- `i` / `a`: enter insert mode in the search prompt
+- `<CR>`: follow the link under the cursor / open the selected entry
+- `s`: focus the search prompt, `b`: bookmarks, `r`: recent, `f`: filters
+- `m`: add/remove bookmark, `C`: add/remove cache
+
+## Notifications
+
+- Use `util.notify()` (wraps `vim.notify` with an `[rfc-browser]` prefix)
+- RFCBrowser zindex must stay below 50 so notifications and other plugins appear above it
 
 # Development
 
@@ -58,9 +111,11 @@ make test  # Dependency-free tests
 ```
 
 Tests run with `nvim --headless -l`. HTTP and index access are stubbed or use fixtures so tests do not depend on the network.
+Coverage includes fuzzy search, link resolution and highlighting, zindex, frame layout, filters, tabs, home, viewer, and rendering.
 
 # Future Work
 
+- Figure and table jump targets (highlight them once they are followable)
 - Full-text search
 - Bookmark reordering and tagging
 - Reverse reference lookup
