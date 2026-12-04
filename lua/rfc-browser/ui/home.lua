@@ -70,31 +70,31 @@ local function compute_layout()
     local recent_height = math.max(bottom_border - recent_row - 1, 1)
 
     local left_col = inner.left
-    local right_col = left_col + lists_width + gap_x
+    local right_col = left_col + search_width + gap_x
 
     return {
         top = top,
         prompt = {
             row = top,
-            col = right_col,
+            col = left_col,
             width = search_width,
             height = prompt_height,
         },
         results = {
             row = results_row,
-            col = right_col,
+            col = left_col,
             width = search_width,
             height = results_height,
         },
         bookmarks = {
             row = top,
-            col = left_col,
+            col = right_col,
             width = lists_width,
             height = bookmarks_height,
         },
         recent = {
             row = recent_row,
-            col = left_col,
+            col = right_col,
             width = lists_width,
             height = recent_height,
         },
@@ -266,7 +266,7 @@ local function update_footer(state)
     local close_help = ("%s/%s close all"):format(km.close_all, km.close_all_alt)
     local text
     if win == state.prompt_win then
-        text = ("<CR> results  Tab next  f filters  %s  %s"):format(tab_help, close_help)
+        text = ("i insert  <CR> results  Tab next  f filters  %s  %s"):format(tab_help, close_help)
     elseif win == state.results_win then
         text = ("<CR> open  Tab next  s search  f filters  b bookmarks  r recent  %s  %s"):format(tab_help, close_help)
     elseif win == state.bookmarks_win then
@@ -441,7 +441,12 @@ local function focus_window(state, win, insert)
 end
 
 local function focus_prompt(state)
-    focus_window(state, state.prompt_win, true)
+    focus_window(state, state.prompt_win, false)
+    -- ノーマルモードで開くので、挿入開始位置を末尾に合わせる
+    if state.prompt_win and vim.api.nvim_win_is_valid(state.prompt_win) then
+        local line = vim.api.nvim_buf_get_lines(state.prompt_buf, 0, 1, false)[1] or ""
+        pcall(vim.api.nvim_win_set_cursor, state.prompt_win, { 1, math.max(#line - 1, 0) })
+    end
 end
 
 local function focus_results(state)
@@ -459,7 +464,7 @@ end
 -- Tab で次のウィンドウへ移動する
 local function cycle(state, direction)
     local order = {}
-    for _, win in ipairs({ state.bookmarks_win, state.recent_win, state.prompt_win, state.results_win }) do
+    for _, win in ipairs({ state.prompt_win, state.results_win, state.bookmarks_win, state.recent_win }) do
         if win and vim.api.nvim_win_is_valid(win) then
             order[#order + 1] = win
         end
@@ -481,9 +486,6 @@ local function cycle(state, direction)
     local win = order[next_index]
     pcall(vim.cmd, "stopinsert")
     vim.api.nvim_set_current_win(win)
-    if win == state.prompt_win then
-        vim.cmd("startinsert")
-    end
     update_footer(state)
 end
 
@@ -653,6 +655,12 @@ local function set_prompt_keymaps(state)
         focus_results(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Search results" })
 
+    local start_insert = function()
+        vim.cmd("startinsert!")
+    end
+    vim.keymap.set("n", "i", start_insert, { buffer = buf, nowait = true, desc = "RFC: Insert search text" })
+    vim.keymap.set("n", "a", start_insert, { buffer = buf, nowait = true, desc = "RFC: Insert search text" })
+
     vim.keymap.set("n", "s", function()
         focus_prompt(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Search prompt" })
@@ -804,7 +812,7 @@ function M.activate(state)
     render_bookmarks(state)
     render_recent(state)
     update_results(state)
-    focus_bookmarks(state)
+    focus_prompt(state)
 end
 
 -- トップページを非アクティブにする（バッファは保持する）

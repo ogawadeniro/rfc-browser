@@ -48,7 +48,7 @@ tabs.home_tab()
 local list, active = tabs.list()
 t.eq(#list, 1, "home tab")
 t.eq(active.kind, "home", "home active")
-t.eq(active.state.layout.tabbar.col, active.state.layout.bookmarks.col, "home tab left aligned")
+t.eq(active.state.layout.tabbar.col, active.state.layout.prompt.col, "home tab left aligned")
 t.eq(active.state.layout.tabbar.row + 1, active.state.layout.prompt.row, "home tab touches window")
 t.eq(active.state.layout.tabbar.width, active.state.layout.footer.width, "home tab width")
 
