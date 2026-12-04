@@ -1,179 +1,163 @@
-# 概要
+# Overview
 
-RFC を読むための Neovim プラグイン。
+A Neovim plugin for reading RFCs.
 
-ブラウザのように RFC を検索・閲覧・ブックマークできて、複数の RFC をタブで同時に開けるターミナル版 RFC リーダーを目指しているよ。
+Search, read, and bookmark RFCs, and keep multiple RFCs open in tabs at the same time.
 
-## 主な機能
+## Features
 
-- トップページで RFC を検索（番号・タイトル）
-- ブックマークと最近開いた RFC を表示
-- ブラウザ風タブで複数の RFC を同時に開ける
-- 本文と目次をフローティングウィンドウで横に並べて表示
-- 画面幅が狭いときは目次を隠して本文を優先
-- XML → HTML → TXT の順で本文をフォールバック
-- 目次、セクションジャンプ、参照リンク
-- BCP 14 キーワード（MUST / SHOULD / MAY など）をハイライト
-- RFC 参照や Section / Appendix / Table / Figure 参照をハイライト
-- index は ETag で更新確認し、通信できなければキャッシュへフォールバック
-- 本文は `C` キーで明示的にキャッシュできる（通常は自動保存しない）
+- Search RFCs from the home page (by number or title)
+- Bookmark RFCs
+- Open RFCs from your recent history
+- Keep multiple RFCs open in tabs
+- Fall back through XML → HTML → TXT for body content
+- Table of contents, section jumps, and reference links
+- Highlight BCP 14 keywords (MUST / SHOULD / MAY, etc.)
+- Highlight RFC references and Section / Appendix / Table / Figure references
+- Check index updates with ETags, falling back to cache when offline
+- Cache bodies explicitly with `C` (no automatic body caching by default)
 
-# 必要環境
+# Requirements
 
-- Neovim 0.10 以上
+- Neovim 0.10 or later
 - `curl`
 
-# 使い方
+# Usage
 
 ```vim
-:RFCBrowser          " トップページを開く
-:RFCBrowser home     " トップページを開く
-:RFCBrowser 9110     " RFC 9110 を新しいタブで開く
-:RFCBrowser RFC9110  " 同上
-:RFCBrowser 2119 txt " TXT を明示して開く
-:RFCBrowser 2119 html " HTML を明示して開く
-:RFCBrowser refresh  " 現在のタブを再描画する
+:RFCBrowser          " Open the home page
+:RFCBrowser home     " Open the home page
+:RFCBrowser 9110     " Open RFC 9110 in a new tab
+:RFCBrowser RFC9110  " Same as above
+:RFCBrowser 2119 txt " Force TXT
+:RFCBrowser 2119 html " Force HTML
+:RFCBrowser refresh  " Re-render the current tab
 ```
 
-同じ RFC がすでにタブで開いている場合は、新しいタブを増やさず既存タブへ切り替わるよ。
+If the same RFC is already open in a tab, the existing tab is selected instead of opening a duplicate.
 
-# トップページ
+# Home
 
-`:RFCBrowser` を引数なしで実行すると、ブラウザ風のトップページを開くよ。
+Running `:RFCBrowser` with no arguments opens a browser-like home page.
 
-左側が検索ゾーン、右側がブックマークと最近開いた RFC のゾーンになっているよ。
+## What You Can Do
 
-```
- Home   9110   8446
-╭────────────────────────────────╮╭──────── ブックマーク ────────╮
-│ 検索                           ││                              │
-╰────────────────────────────────╯│                              │
-╭────────── 検索結果 ────────────╮│                              │
-│                                │╰──────────────────────────────╯
-│                                │╭─────── 最近開いたRFC ───────╮
-│                                ││                              │
-╰────────────────────────────────╯╰──────────────────────────────╯
- <CR> 結果へ  Tab 次へ  gt/gT タブ  q 全閉じ
-```
+- Type in the search prompt to filter RFC search results in real time
+- Search by exact or prefix RFC number
+- Search by words in the title
+- Press `m` on a recent RFC to add it to bookmarks
+- Press `m` on a bookmark to remove it
 
-## できること
+## Keymaps
 
-- 検索プロンプトに入力すると、検索結果がリアルタイムに絞り込まれる
-- RFC 番号の完全一致・前方一致で検索
-- タイトルの単語一致で検索
-- 最近開いた RFC から `m` でブックマークへ追加
-- ブックマークから `m` で削除
-
-## キーマップ
-
-| キー | 動作 |
+| Key | Action |
 | --- | --- |
-| `Tab` / `<S-Tab>` | 次 / 前のウィンドウへ移動 |
-| `s` | 検索プロンプトへ移動 |
-| `<CR>` | 検索プロンプトでは検索結果へ、一覧では選択中の RFC を開く |
-| `b` | ブックマークへ移動 |
-| `r` | 最近開いた RFC へ移動 |
-| `m` | 最近開いた RFC では追加、ブックマークでは削除 |
-| `gt` / `gT` | 次 / 前のタブへ移動 |
-| `q` | すべてのウィンドウを閉じる |
+| `Tab` / `<S-Tab>` | Move to the next / previous window |
+| `s` | Move to the search prompt |
+| `<CR>` | In the prompt, move to search results; in lists, open the selected RFC |
+| `b` | Move to bookmarks |
+| `r` | Move to recent RFCs |
+| `m` | Add from recent RFCs; remove from bookmarks |
+| `gt` / `gT` | Move to the next / previous tab |
+| `q` | Close all windows |
 
-`q` で閉じてもタブ状態は保持されるよ。もう一度 `:RFCBrowser` を実行すると、閉じる前のタブ状態に復帰する。
+Pressing `q` closes the windows but keeps the tab state. Running `:RFCBrowser` again restores the tabs from before closing.
 
-タブ状態は Neovim を終了するまで保持される（セッションをまたいだ永続化はしない）よ。
+Tab state is kept until Neovim exits. It is not persisted across sessions.
 
-# タブ
+# Tabs
 
-複数の RFC をブラウザ風のタブで同時に開けるよ。
+You can keep multiple RFCs open in browser-like tabs.
 
-- タブバーは RFCBrowser の最上部に表示
-- アクティブタブは枠線色の背景、非アクティブタブは別の背景色
-- 同じ RFC を開こうとしたら既存タブへ切り替え
-- RFC タブの最大数は `tab_limit`（デフォルト 10）
-- 上限を超えた場合は、アクティブでないタブのうち最後に使っていないものを閉じる
+- The tab bar appears at the top of RFCBrowser
+- The active tab uses the border color as its background; inactive tabs use a different background
+- Opening an already-open RFC switches to its existing tab
+- The maximum number of RFC tabs is controlled by `tab_limit` (default: 10)
+- When the limit is exceeded, the least recently used non-active tab is closed
 
-## キーマップ
+## Keymaps
 
-| キー | 動作 |
+| Key | Action |
 | --- | --- |
-| `gt` | 次のタブ |
-| `gT` | 前のタブ |
-| `q` | 現在の RFC タブを閉じる |
-| `gh` | Home タブへ |
+| `gt` | Next tab |
+| `gT` | Previous tab |
+| `q` | Close the current RFC tab |
+| `gh` | Go to the Home tab |
 
-Home タブで `q` を押した場合は、すべてのウィンドウを閉じて元の Neovim ウィンドウへ戻るよ。
+Pressing `q` on the Home tab closes all windows and returns to the original Neovim window.
 
-# RFC 本文
+# RFC Reader
 
-本文と目次をフローティングウィンドウで横に並べて表示するよ。画面幅が狭いときは目次を隠して本文を優先する。
+The body and table of contents are displayed side by side in floating windows. When the screen is narrow, the table of contents is hidden and the body is prioritized.
 
-本文ウィンドウのタイトルには、取得元フォーマットが表示されるよ。
+The body window title shows the source format.
 
 ```
 RFC 9110 · HTTP Semantics  [XML]
 RFC 9110 · HTTP Semantics  [HTML] [cache]
 ```
 
-## キーマップ（本文）
+## Keymaps (Body)
 
-| キー | 動作 |
+| Key | Action |
 | --- | --- |
-| `<CR>` | カーソル下のリンクへジャンプ |
-| `]]` | 次のセクション |
-| `[[` | 前のセクション |
-| `Tab` / `gO` | 目次ウィンドウへフォーカス |
-| `m` | ブックマークの追加・削除 |
-| `C` | 本文キャッシュの追加・削除（確認あり） |
-| `gt` / `gT` | 次 / 前のタブへ移動 |
-| `gh` | Home タブへ |
-| `q` | 現在のタブを閉じる |
+| `<CR>` | Jump to the link under the cursor |
+| `]]` | Next section |
+| `[[` | Previous section |
+| `Tab` / `gO` | Focus the table of contents |
+| `m` | Add or remove a bookmark |
+| `C` | Add or remove the body cache (with confirmation) |
+| `gt` / `gT` | Move to the next / previous tab |
+| `gh` | Go to the Home tab |
+| `q` | Close the current tab |
 
-## キーマップ（目次）
+## Keymaps (Table of Contents)
 
-| キー | 動作 |
+| Key | Action |
 | --- | --- |
-| `<CR>` | 選択中のセクションへジャンプ |
-| `Tab` / `<Esc>` / `gO` | 本文へ戻る |
-| `gt` / `gT` | 次 / 前のタブへ移動 |
-| `gh` | Home タブへ |
-| `q` | 現在のタブを閉じる |
+| `<CR>` | Jump to the selected section |
+| `Tab` / `<Esc>` / `gO` | Return to the body |
+| `gt` / `gT` | Move to the next / previous tab |
+| `gh` | Go to the Home tab |
+| `q` | Close the current tab |
 
-## リンクとハイライト
+## Links and Highlighting
 
-- `<CR>` で飛べるリンクにはリンク色を付ける
-- BCP 14（RFC 2119 / RFC 8174）のキーワードをハイライト
+- Highlight links that can be followed with `<CR>`
+- Highlight BCP 14 (RFC 2119 / RFC 8174) keywords
   - `MUST` `MUST NOT` `REQUIRED` `SHALL` `SHALL NOT`
   - `SHOULD` `SHOULD NOT` `RECOMMENDED` `NOT RECOMMENDED`
   - `MAY` `OPTIONAL`
-- すべて大文字のときだけ対象（小文字の `must` は対象外）
-- RFC 参照やセクション参照もハイライト
+- Only all-uppercase forms are highlighted (lowercase `must` is ignored)
+- Highlight RFC references and section references
   - `[RFC2119]` `[BCP14]`
   - `RFC 2119` `BCP 14`
   - `Section 5.2` `§5.2`
   - `Appendix A` `Table 1` `Figure 1`
-- コードや artwork の中はキーワードハイライトの対象外
+- Keyword highlighting is disabled inside code and artwork
 
-# 設定
+# Configuration
 
 ```lua
 require("rfc-browser").setup({
-    -- キャッシュ保存先
+    -- Cache directory
     cache_dir = vim.fn.stdpath("cache") .. "/rfc-browser",
-    -- HTTP タイムアウト（秒）
+    -- HTTP timeout (seconds)
     request_timeout = 60,
-    -- 本文の折り返し幅。nil ならウィンドウ幅に追従
-    -- 指定した幅が画面に収まらない場合は目次を隠して本文を優先する
+    -- Body wrap width. nil follows the window width
+    -- If the requested width does not fit, hide the table of contents and prioritize the body
     text_width = nil,
-    -- 最近開いた RFC として保持する件数
+    -- Number of recent RFCs to keep
     recent_limit = 10,
-    -- 検索結果の最大件数
+    -- Maximum number of search results
     search_limit = 30,
-    -- 同時に開ける RFC タブの最大数
+    -- Maximum number of simultaneously open RFC tabs
     tab_limit = 10,
-    -- ブックマーク・履歴の保存先。nil なら stdpath("data")/rfc-browser/state.json
+    -- Bookmark/history path. nil uses stdpath("data")/rfc-browser/state.json
     state_file = nil,
-    -- status-of-memo / copyright などを表示するか
+    -- Show status-of-memo / copyright, etc.
     show_boilerplate = false,
-    -- 取得先
+    -- Sources
     index_url = "https://www.rfc-editor.org/rfc-index.xml",
     xml_url = function(number)
         return ("https://www.rfc-editor.org/rfc/rfc%d.xml"):format(number)
@@ -184,53 +168,53 @@ require("rfc-browser").setup({
     txt_url = function(number)
         return ("https://www.rfc-editor.org/rfc/rfc%d.txt"):format(number)
     end,
-    -- バッファローカルのキーマップ
+    -- Buffer-local keymaps
     keymaps = {
         follow = "<CR>",
         next_section = "]]",
         prev_section = "[[",
         toc = "gO",
-        -- Home タブへ戻る
+        -- Return to the Home tab
         home = "gh",
-        -- タブ操作
+        -- Tab operations
         tab_next = "gt",
         tab_prev = "gT",
         tab_close = "q",
-        -- ブックマークの追加・削除
+        -- Add/remove a bookmark
         bookmark = "m",
-        -- 本文キャッシュの追加・削除（確認あり）
+        -- Add/remove the body cache (with confirmation)
         cache = "C",
     },
 })
 ```
 
-# 本文フォーマット
+# Body Formats
 
-XML はセクション・参照・図表の情報が HTML より豊富なので、`xml -> html -> txt` の順でフォールバックするよ。
+XML is richer than HTML for sections, references, and figures, so fall back in `xml -> html -> txt` order.
 
-- XML がある RFC は XML を使う
-- XML が使えなければ HTML を使う
-- HTML が `<pre>` だけの HTML 化テキストの場合は、HTML ソースのままテキストとして表示する
-- HTML が取得できない、または中身がない場合は TXT を使う
-- index は引き続き XML を情報源にする
+- Use XML when the RFC has it
+- Use HTML when XML is unavailable
+- If the HTML is `<pre>`-only HTMLized text, display the HTML source as text
+- Use TXT when HTML cannot be fetched or has no content
+- The index continues to use XML as its source
 
-# キャッシュと通信
+# Caching and Networking
 
-## index
+## Index
 
-- `stdpath("cache")/rfc-browser/index.json` に解析済み index を保存
-- セッション初回に ETag で更新確認
-- 変更がなければ index を再取得しない
-- 通信に失敗した場合はキャッシュへフォールバック
+- Save the parsed index to `stdpath("cache")/rfc-browser/index.json`
+- Check for updates with ETags on the first use in a session
+- Do not re-fetch the index when it has not changed
+- Fall back to cache when the network request fails
 
-## 本文
+## Bodies
 
-- 通常の取得では本文を自動保存しない
-- `C` キーで明示的にキャッシュしたものだけを保存
-- キャッシュ済みの本文は通信せずに使う
-- キャッシュから読んだ場合はタイトルに `[cache]` を表示
+- Do not automatically save bodies during normal fetching
+- Only save bodies explicitly cached with `C`
+- Use cached bodies without network access
+- Show `[cache]` in the title when a body was read from cache
 
-保存先は以下。
+Storage locations:
 
 ```
 stdpath("cache")/rfc-browser/
@@ -240,88 +224,88 @@ stdpath("cache")/rfc-browser/
   txt/rfc2119.txt
 ```
 
-ブックマークと閲覧履歴はキャッシュではなく、ここに保存するよ。
+Bookmarks and reading history are not cache; they are stored here:
 
 ```
 stdpath("data")/rfc-browser/state.json
 ```
 
-通信には `curl` を使用する。
+Networking uses `curl`.
 
-# RFC 情報源
+# RFC Sources
 
-- index
+- Index
 
     <https://www.rfc-editor.org/rfc-index.xml>
 
-- 本文
+- Bodies
 
     <https://www.rfc-editor.org/rfc/rfc9110.xml>
     <https://www.rfc-editor.org/rfc/rfc9110.html>
     <https://www.rfc-editor.org/rfc/rfc9110.txt>
 
-# 設計
+# Design
 
 ## UI
 
 Neovim Buffer / Window / Keymap / Highlight
 
-- トップページ（検索・ブックマーク・閲覧履歴）をフローティング表示
-- 検索プロンプトと検索結果、ブックマーク、最近開いた RFC をそれぞれ独立したウィンドウで表示
-- 最上部にブラウザ風のタブバーを表示
-- RFCBrowser のウィンドウ下部にキーヘルプを常時表示
-- 本文と目次をフローティングウィンドウで横に並べて表示（枠は接する）
-- 画面幅が狭いときは目次を隠して本文を優先
-- 本文のカーソル位置に合わせて目次の現在位置を追従
-- extmark で見出し・強調・リンク・要求キーワードを装飾
-- リンク情報は Lua 側で保持し、`<CR>` でジャンプ
+- Display the home page (search, bookmarks, reading history) in a floating UI
+- Display the search prompt, search results, bookmarks, and recent RFCs in separate windows
+- Display a browser-like tab bar at the top
+- Always show key help at the bottom of the RFCBrowser windows
+- Display the body and table of contents side by side in floating windows (borders touch)
+- Hide the table of contents and prioritize the body when the screen is narrow
+- Keep the table of contents in sync with the body cursor
+- Use extmarks for headings, emphasis, links, and requirement keywords
+- Keep link information in Lua and jump with `<CR>`
 
 ## Reader
 
-RFC 表示・目次・参照
+RFC rendering, table of contents, and references
 
-- XML / HTML 本文を AST に変換してから描画
-- TXT は行ベースで整形
-- 段落はウィンドウ幅で折り返し
-- 図（artwork）と表は折り返さずに保持
-- `xref` はセクション番号や参考文献ラベルに解決
+- Parse XML / HTML bodies into an AST before rendering
+- Format TXT with a line-based renderer
+- Wrap paragraphs to the window width
+- Keep figures (artwork) and tables unwrapped
+- Resolve `xref` to section numbers and reference labels
 
 ## Core
 
-RFC 取得・XML / HTML 解析・データ変換
+RFC fetching, XML / HTML parsing, and data conversion
 
-- `lua/rfc-browser/core/fetch.lua`: curl による HTTP 取得
-- `lua/rfc-browser/core/cache.lua`: キャッシュの読み書き
-- `lua/rfc-browser/core/index.lua`: index の取得・ETag 更新確認・検索
-- `lua/rfc-browser/core/rfc.lua`: 本文取得と XML → HTML → TXT フォールバック
-- `lua/rfc-browser/core/store.lua`: ブックマーク・閲覧履歴
-- `lua/rfc-browser/xml/parser.lua`: 依存なしの XML パーサ
-- `lua/rfc-browser/render/ast.lua`: xml2rfc v3 の AST 変換
-- `lua/rfc-browser/html/ast.lua`: RFC HTML の AST 変換
-- `lua/rfc-browser/render/text.lua`: テキスト行 + extmark の生成
-- `lua/rfc-browser/render/txt.lua`: プレーンテキスト RFC の整形
-- `lua/rfc-browser/render/highlight.lua`: BCP 14 キーワードと参照のハイライト
+- `lua/rfc-browser/core/fetch.lua`: HTTP fetching via curl
+- `lua/rfc-browser/core/cache.lua`: cache reads and writes
+- `lua/rfc-browser/core/index.lua`: index fetching, ETag checks, and search
+- `lua/rfc-browser/core/rfc.lua`: body fetching and XML → HTML → TXT fallback
+- `lua/rfc-browser/core/store.lua`: bookmarks and reading history
+- `lua/rfc-browser/xml/parser.lua`: dependency-free XML parser
+- `lua/rfc-browser/render/ast.lua`: xml2rfc v3 AST conversion
+- `lua/rfc-browser/html/ast.lua`: RFC HTML AST conversion
+- `lua/rfc-browser/render/text.lua`: text lines + extmark generation
+- `lua/rfc-browser/render/txt.lua`: plain-text RFC formatting
+- `lua/rfc-browser/render/highlight.lua`: BCP 14 keyword and reference highlighting
 
-## UI モジュール
+## UI Modules
 
-- `lua/rfc-browser/ui/tabs.lua`: タブ管理・復帰
-- `lua/rfc-browser/ui/tabbar.lua`: タブバー描画
-- `lua/rfc-browser/ui/home.lua`: トップページ
-- `lua/rfc-browser/ui/viewer.lua`: 本文＋目次
-- `lua/rfc-browser/ui/actions.lua`: ジャンプ・ブックマーク・キャッシュ操作
-- `lua/rfc-browser/ui/footer.lua`: キーヘルプ
+- `lua/rfc-browser/ui/tabs.lua`: tab management and restoration
+- `lua/rfc-browser/ui/tabbar.lua`: tab bar rendering
+- `lua/rfc-browser/ui/home.lua`: home page
+- `lua/rfc-browser/ui/viewer.lua`: body + table of contents
+- `lua/rfc-browser/ui/actions.lua`: jumps, bookmarks, and cache actions
+- `lua/rfc-browser/ui/footer.lua`: key help
 
-# 開発
+# Development
 
 ```sh
-make run   # ローカルのコードで Neovim を起動
-make test  # 依存なしのテスト
+make run   # Start Neovim with the local code
+make test  # Dependency-free tests
 ```
 
-テストは `nvim --headless -l` で実行する。ネットワークに依存しないよう、HTTP や index はスタブ・フィクスチャを使っているよ。
+Tests run with `nvim --headless -l`. HTTP and index access are stubbed or use fixtures so tests do not depend on the network.
 
-# 今後
+# Future Work
 
-- 全文検索
-- ブックマークの並び替え・タグ付け
-- 参照の逆引き
+- Full-text search
+- Bookmark reordering and tagging
+- Reverse reference lookup
