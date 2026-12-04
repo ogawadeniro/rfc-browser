@@ -3,6 +3,7 @@ local config = require("rfc-browser.config")
 local util = require("rfc-browser.util")
 local rfc = require("rfc-browser.core.rfc")
 local footer_ui = require("rfc-browser.ui.footer")
+local highlight = require("rfc-browser.render.highlight")
 
 local M = {}
 
@@ -27,6 +28,12 @@ local function define_highlights()
         RfcBrowserStrong = "@markup.bold",
         RfcBrowserCode = "@markup.raw",
         RfcBrowserUnderline = "@markup.underline",
+        -- BCP 14 の要求キーワード
+        RfcBrowserRequirementMust = "DiagnosticError",
+        RfcBrowserRequirementShould = "DiagnosticWarn",
+        RfcBrowserRequirementMay = "DiagnosticInfo",
+        -- RFC・Section などの参照
+        RfcBrowserReference = "@markup.link",
     }
     for name, link in pairs(groups) do
         vim.api.nvim_set_hl(0, name, { link = link, default = true })
@@ -94,6 +101,7 @@ local function render_into(buf, doc, width)
     vim.bo[buf].modifiable = false
 
     apply_marks(buf, result)
+    highlight.apply(buf, result, ns)
     return result
 end
 
