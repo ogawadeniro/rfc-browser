@@ -249,6 +249,10 @@ function M.close_active()
     if not active then
         return
     end
+    if active.kind == "home" then
+        util.notify("Homeタブは閉じられません", vim.log.levels.INFO)
+        return
+    end
 
     local entry = active
     local index = remove(entry) or 1

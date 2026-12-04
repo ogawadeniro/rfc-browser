@@ -207,5 +207,6 @@ vim.cmd("runtime! plugin/rfc-browser.lua")
 vim.cmd("RFCBrowser")
 t.eq(vim.bo.filetype, "rfc-home", "bare command opens home")
 press("q")
+t.eq(vim.bo.filetype, "rfc-home", "q does not close home")
 
 print("home_test: ok")

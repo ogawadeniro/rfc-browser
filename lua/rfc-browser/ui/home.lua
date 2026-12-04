@@ -266,15 +266,15 @@ local function update_footer(state)
     local tab_help = ("%s/%s タブ"):format(km.tab_next, km.tab_prev)
     local text
     if win == state.prompt_win then
-        text = ("<CR> 結果へ  Tab 次へ  %s  %s 閉じる"):format(tab_help, km.tab_close)
+        text = ("<CR> 結果へ  Tab 次へ  %s"):format(tab_help)
     elseif win == state.results_win then
-        text = ("<CR> 開く  Tab 次へ  s 検索へ  b ブクマ  r 最近  %s  %s 閉じる"):format(tab_help, km.tab_close)
+        text = ("<CR> 開く  Tab 次へ  s 検索へ  b ブクマ  r 最近  %s"):format(tab_help)
     elseif win == state.bookmarks_win then
-        text = ("<CR> 開く  m 削除  Tab 次へ  s 検索へ  r 最近  %s  %s 閉じる"):format(tab_help, km.tab_close)
+        text = ("<CR> 開く  m 削除  Tab 次へ  s 検索へ  r 最近  %s"):format(tab_help)
     elseif win == state.recent_win then
-        text = ("<CR> 開く  m 追加  Tab 次へ  s 検索へ  b ブクマ  %s  %s 閉じる"):format(tab_help, km.tab_close)
+        text = ("<CR> 開く  m 追加  Tab 次へ  s 検索へ  b ブクマ  %s"):format(tab_help)
     else
-        text = ("Tab 次へ  s 検索へ  b ブクマ  r 最近  %s  %s 閉じる"):format(tab_help, km.tab_close)
+        text = ("Tab 次へ  s 検索へ  b ブクマ  r 最近  %s"):format(tab_help)
     end
     footer_ui.set(state.footer, text)
 end
@@ -498,13 +498,10 @@ local function remove_bookmark_from_list(state)
     update_footer(state)
 end
 
--- タブ操作（単体表示のときは従来どおり閉じる）
-local function close_current_tab(state)
-    local tabs = require("rfc-browser.ui.tabs")
-    if tabs.has_active() then
-        return tabs.close_active()
-    end
-    M.close(state.buf)
+-- タブ操作
+local function close_current_tab(_state)
+    -- Homeタブは閉じられない
+    util.notify("Homeタブは閉じられません", vim.log.levels.INFO)
 end
 
 local function switch_tab(direction)
