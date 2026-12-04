@@ -41,7 +41,7 @@ If the same RFC is already open in a tab, the existing tab is selected instead o
 
 # Home
 
-Running `:RFCBrowser` with no arguments opens a browser-like home page.
+Running `:RFCBrowser` with no arguments opens a browser-like home page. Bookmarks and recent RFCs are on the left, and the search zone is on the right. Initial focus is in Bookmarks.
 
 ## What You Can Do
 

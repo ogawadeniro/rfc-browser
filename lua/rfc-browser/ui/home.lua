@@ -47,15 +47,15 @@ local function compute_layout()
 
     local total_width = math.max(inner.width - 2, 4)
     local gap_x = 2
-    local left_width = math.floor((total_width - gap_x) * 0.55)
-    local right_width = total_width - gap_x - left_width
+    local search_width = math.floor((total_width - gap_x) * 0.55)
+    local lists_width = total_width - gap_x - search_width
 
     -- 両側の最低幅を確保する
-    left_width = math.max(left_width, 24)
-    right_width = math.max(right_width, 24)
-    if left_width + right_width + gap_x > total_width then
-        left_width = math.floor((total_width - gap_x) / 2)
-        right_width = total_width - gap_x - left_width
+    lists_width = math.max(lists_width, 24)
+    search_width = math.max(search_width, 24)
+    if lists_width + search_width + gap_x > total_width then
+        lists_width = math.floor((total_width - gap_x) / 2)
+        search_width = total_width - gap_x - lists_width
     end
 
     local prompt_height = 1
@@ -70,32 +70,32 @@ local function compute_layout()
     local recent_height = math.max(bottom_border - recent_row - 1, 1)
 
     local left_col = inner.left
-    local right_col = left_col + left_width + gap_x
+    local right_col = left_col + lists_width + gap_x
 
     return {
         top = top,
         prompt = {
             row = top,
-            col = left_col,
-            width = left_width,
+            col = right_col,
+            width = search_width,
             height = prompt_height,
         },
         results = {
             row = results_row,
-            col = left_col,
-            width = left_width,
+            col = right_col,
+            width = search_width,
             height = results_height,
         },
         bookmarks = {
             row = top,
-            col = right_col,
-            width = right_width,
+            col = left_col,
+            width = lists_width,
             height = bookmarks_height,
         },
         recent = {
             row = recent_row,
-            col = right_col,
-            width = right_width,
+            col = left_col,
+            width = lists_width,
             height = recent_height,
         },
         footer = {
@@ -459,7 +459,7 @@ end
 -- Tab で次のウィンドウへ移動する
 local function cycle(state, direction)
     local order = {}
-    for _, win in ipairs({ state.prompt_win, state.results_win, state.bookmarks_win, state.recent_win }) do
+    for _, win in ipairs({ state.bookmarks_win, state.recent_win, state.prompt_win, state.results_win }) do
         if win and vim.api.nvim_win_is_valid(win) then
             order[#order + 1] = win
         end
@@ -788,7 +788,7 @@ function M.activate(state)
     render_bookmarks(state)
     render_recent(state)
     update_results(state)
-    focus_prompt(state)
+    focus_bookmarks(state)
 end
 
 -- トップページを非アクティブにする（バッファは保持する）

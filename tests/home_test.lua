@@ -79,7 +79,8 @@ t.ok(win_title(state.recent_win):find("Recent RFCs", 1, true), "recent title")
 t.ok(state.footer, "home footer exists")
 local footer_cfg = vim.api.nvim_win_get_config(state.footer.win)
 t.eq(footer_cfg.focusable, false, "footer is not focusable")
-t.ok(buf_lines(state.footer.buf)[1]:find("results", 1, true), "prompt footer help")
+t.ok(buf_lines(state.footer.buf)[1]:find("remove", 1, true), "bookmarks footer help")
+t.eq(vim.api.nvim_get_current_win(), state.bookmarks_win, "initial focus is bookmarks")
 
 -- 各ウィンドウの枠線が重ならず、画面内に収まること
 local function border_box(cfg)
@@ -97,14 +98,14 @@ local bookmarks_box = border_box(state.layout.bookmarks)
 local recent_box = border_box(state.layout.recent)
 t.ok(prompt_box.bottom < results_box.top, "prompt and results borders do not overlap")
 t.ok(bookmarks_box.bottom < recent_box.top, "bookmarks and recent borders do not overlap")
-t.ok(prompt_box.right < bookmarks_box.left, "left and right columns do not overlap")
+t.ok(bookmarks_box.right < prompt_box.left, "left and right columns do not overlap")
 t.ok(results_box.bottom < state.layout.footer.row, "results border fits above footer")
 t.ok(recent_box.bottom < state.layout.footer.row, "recent border fits above footer")
 t.ok(prompt_box.top >= 0, "prompt border is inside screen")
 
 -- フッターは画面全体ではなくRFCBrowserのウィンドウ幅に合わせる
-t.eq(footer_cfg.col, prompt_box.left, "footer aligns with RFCBrowser left edge")
-t.eq(footer_cfg.width, recent_box.right - prompt_box.left + 1, "footer aligns with RFCBrowser width")
+t.eq(footer_cfg.col, bookmarks_box.left, "footer aligns with RFCBrowser left edge")
+t.eq(footer_cfg.width, prompt_box.right - bookmarks_box.left + 1, "footer aligns with RFCBrowser width")
 t.eq(footer_cfg.row, results_box.bottom + 1, "footer touches results border")
 t.eq(footer_cfg.row, recent_box.bottom + 1, "footer touches recent border")
 t.ok(footer_cfg.row + 1 < vim.o.lines - vim.o.cmdheight, "footer is inside the frame")
@@ -247,12 +248,12 @@ vim.fn.delete(vim.fs.dirname(state_file), "rf")
 -- :RFCBrowser 単体でトップページが開くこと
 vim.cmd("runtime! plugin/rfc-browser.lua")
 vim.cmd("RFCBrowser")
-t.eq(vim.bo.filetype, "rfc-home", "bare command opens home")
+t.eq(vim.bo.filetype, "rfc-home-list", "bare command opens home")
 press("q")
 t.ok(vim.bo.filetype ~= "rfc-home", "q closes all windows without prompt")
 
 -- もう一度開くとHomeが復帰する
 vim.cmd("RFCBrowser")
-t.eq(vim.bo.filetype, "rfc-home", "reopen restores home")
+t.eq(vim.bo.filetype, "rfc-home-list", "reopen restores home")
 
 print("home_test: ok")
