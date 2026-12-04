@@ -133,8 +133,8 @@ local function compute_layout(override_width)
     local usable_lines = vim.o.lines - vim.o.cmdheight
     local margin_x = math.max(2, math.min(8, math.floor(cols * 0.03)))
     local tabbar_row = 0
-    -- フローティングウィンドウの row は上枠線の位置
-    local top = tabbar_row + 1
+    -- タブバーは上枠＋1行の内容。ウィンドウ枠はその下に置く
+    local top = tabbar_row + 2
     -- 画面下端に余白を残し、フッターはRFCBrowserの一番下へ置く
     local bottom_margin = 2
     local footer_row = math.max(usable_lines - 1 - bottom_margin, top + 3)
@@ -207,8 +207,8 @@ local function compute_layout(override_width)
         -- 最上部のタブバー
         tabbar = {
             row = tabbar_row,
-            col = start_col,
-            width = body_col + body_width - start_col + 1,
+            col = start_col + 1,
+            width = body_col + body_width - start_col - 1,
         },
     }
 end

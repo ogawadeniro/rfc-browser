@@ -69,8 +69,9 @@ t.eq(footer_cfg.col, left_border, "footer aligns with RFCBrowser left edge")
 t.eq(footer_cfg.width, right_border - left_border + 1, "footer aligns with RFCBrowser width")
 t.eq(footer_cfg.row, body_cfg.row + body_cfg.height + 3, "footer has one gap below body border")
 t.ok(footer_cfg.row + 2 < vim.o.lines - vim.o.cmdheight, "footer is not at screen bottom")
-t.eq(state.layout.tabbar.row + 1, state.layout.body.row, "tabbar touches window border")
-t.eq(state.layout.tabbar.col, state.layout.toc.col - 1, "tabbar left aligns with window")
+t.eq(state.layout.tabbar.row + 2, state.layout.body.row, "tabbar border touches window border")
+t.eq(state.layout.tabbar.width + 2, state.layout.footer.width, "tabbar border width")
+t.eq(state.layout.tabbar.col, state.layout.toc.col, "tabbar left aligns with window")
 
 -- 本文バッファには目次を含めない
 for _, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do

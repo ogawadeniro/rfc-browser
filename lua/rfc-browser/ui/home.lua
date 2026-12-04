@@ -42,8 +42,8 @@ local function compute_layout()
     local bottom_margin = 2
     local footer_row = math.max(usable_lines - 1 - bottom_margin, 5)
     local tabbar_row = 0
-    -- フローティングウィンドウの row は上枠線の位置
-    local top = tabbar_row + 1
+    -- タブバーは上枠＋1行の内容。ウィンドウ枠はその下に置く
+    local top = tabbar_row + 2
     -- フッターとの間に1行空けて、枠線とフッターの両方を見せる
     local bottom_border = math.max(footer_row - 2, top + 4)
     local max_content = math.max(bottom_border - top - 3, 3)
@@ -110,8 +110,8 @@ local function compute_layout()
         -- 最上部のタブバー
         tabbar = {
             row = tabbar_row,
-            col = left_col - 1,
-            width = right_col + right_width - (left_col - 1) + 1,
+            col = left_col,
+            width = right_col + right_width - (left_col - 1) - 1,
         },
     }
 end

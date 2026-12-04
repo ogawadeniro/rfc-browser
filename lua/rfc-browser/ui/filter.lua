@@ -71,7 +71,7 @@ local function build_view(items, selected)
     for _, item in ipairs(items) do
         if item.kind == "toggle" then
             local checked = selected[item.key] and "x" or " "
-            push((" [%s] %s"):format(checked, item.label))
+            push(("   [%s] %s"):format(checked, item.label))
             line_items[#lines] = item
             selectable_lines[#selectable_lines + 1] = #lines
         elseif item.kind == "header" then
