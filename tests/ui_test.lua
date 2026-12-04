@@ -1,0 +1,69 @@
+-- フローティングUI（本文＋目次）のテスト
+local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
+vim.opt.rtp:prepend(root)
+local t = dofile(root .. "/tests/helpers.lua")
+local parser = require("rfc-browser.xml.parser")
+local ast = require("rfc-browser.render.ast")
+local viewer = require("rfc-browser.ui.viewer")
+
+-- ネットワークに依存しないテスト用ドキュメント
+local doc = {
+    number = 9999,
+    format = "xml",
+    meta = { title = "Sample RFC" },
+    ast = ast.parse(parser.parse(t.fixture(root, "sample.xml"))),
+}
+
+local parent = vim.api.nvim_get_current_win()
+local buf = viewer.show(doc, {})
+local state = viewer.states[buf]
+t.ok(state, "state exists")
+
+-- 本文と目次が両方フローティングウィンドウであること
+local body_cfg = vim.api.nvim_win_get_config(state.body_win)
+local toc_cfg = vim.api.nvim_win_get_config(state.toc_win)
+t.eq(body_cfg.relative, "editor", "body is floating")
+t.eq(toc_cfg.relative, "editor", "toc is floating")
+
+-- 横に並んでいて、枠と枠の間に隙間がないこと
+t.eq(body_cfg.col, toc_cfg.col + toc_cfg.width + 2, "no gap between toc and body")
+
+-- 本文バッファには目次を含めない
+for _, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
+    t.ok(not line:find("Table of Contents", 1, true), "body has no inline toc")
+end
+
+-- 目次バッファの行数がセクション数と一致すること
+t.eq(vim.api.nvim_buf_line_count(state.toc_buf), #state.result.sections, "toc line count")
+
+-- 目次の <CR> で本文のセクションへジャンプすること
+local index = math.min(3, #state.result.sections)
+local section = state.result.sections[index]
+vim.api.nvim_set_current_win(state.toc_win)
+vim.api.nvim_win_set_cursor(state.toc_win, { index, 0 })
+vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<CR>", true, false, true), "x", false)
+t.eq(vim.api.nvim_get_current_win(), state.body_win, "focus returns to body")
+t.eq(vim.api.nvim_win_get_cursor(state.body_win)[1], section.line, "toc jump line")
+
+-- 本文のカーソル移動に目次が追従すること
+local sync_index = #state.result.sections
+vim.api.nvim_win_set_cursor(state.body_win, { state.result.sections[sync_index].line, 0 })
+vim.api.nvim_exec_autocmds("CursorMoved", { buffer = buf })
+t.eq(vim.api.nvim_win_get_cursor(state.toc_win)[1], sync_index, "toc follows body")
+
+-- q で本文・目次ともに閉じること
+vim.api.nvim_set_current_win(state.body_win)
+vim.api.nvim_feedkeys("q", "x", false)
+t.ok(not vim.api.nvim_win_is_valid(state.body_win), "body closed")
+t.ok(not state.toc_win or not vim.api.nvim_win_is_valid(state.toc_win), "toc closed")
+t.eq(viewer.states[buf], nil, "state cleared")
+t.eq(vim.api.nvim_get_current_win(), parent, "focus returns to parent")
+
+-- width オプションが本文幅に反映されること
+local buf2 = viewer.show(doc, { width = 50 })
+local state2 = viewer.states[buf2]
+t.eq(state2.width, 50, "content width")
+t.eq(vim.api.nvim_win_get_config(state2.body_win).width, 52, "window width includes padding")
+viewer.close(buf2)
+
+print("ui_test: ok")
