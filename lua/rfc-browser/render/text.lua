@@ -671,13 +671,18 @@ function M.render(doc, opts)
     -- 見出しのラベル（xref用）
     ctx.labels = {}
     for _, section in ipairs(flat) do
+        local label = {
+            kind = "section",
+            number = section.number,
+            title = section.title,
+            depth = section.depth,
+        }
         if section.anchor then
-            ctx.labels[section.anchor] = {
-                kind = "section",
-                number = section.number,
-                title = section.title,
-                depth = section.depth,
-            }
+            ctx.labels[section.anchor] = label
+        end
+        -- HTMLでは div 側の id から参照されることがある
+        for _, alias in ipairs(section.aliases or {}) do
+            ctx.labels[alias] = label
         end
     end
     -- 参考文献のラベル（xref用）
@@ -763,6 +768,9 @@ function M.render(doc, opts)
             sections[#sections + 1] = entry
             if section.anchor then
                 section_by_anchor[section.anchor] = entry
+            end
+            for _, alias in ipairs(section.aliases or {}) do
+                section_by_anchor[alias] = entry
             end
         end
     end

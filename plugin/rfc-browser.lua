@@ -21,7 +21,7 @@ vim.api.nvim_create_user_command("RFCBrowser", function(args)
     end
 
     local opts = {}
-    if parts[2] == "txt" or parts[2] == "xml" then
+    if parts[2] == "txt" or parts[2] == "xml" or parts[2] == "html" then
         opts.format = parts[2]
     end
 

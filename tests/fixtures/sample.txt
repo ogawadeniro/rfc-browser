@@ -1,0 +1,6 @@
+RFC 9999                    Sample TXT RFC                 January 2000
+
+
+1. Introduction
+
+   Hello from text.

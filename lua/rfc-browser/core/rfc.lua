@@ -5,6 +5,7 @@ local fetch = require("rfc-browser.core.fetch")
 local cache = require("rfc-browser.core.cache")
 local parser = require("rfc-browser.xml.parser")
 local ast = require("rfc-browser.render.ast")
+local html_ast = require("rfc-browser.html.ast")
 local render_text = require("rfc-browser.render.text")
 local render_txt = require("rfc-browser.render.txt")
 
@@ -19,6 +20,8 @@ end
 local function body_url(number, format)
     if format == "xml" then
         return config.options.xml_url(number)
+    elseif format == "html" then
+        return config.options.html_url(number)
     end
     return config.options.txt_url(number)
 end
@@ -38,8 +41,25 @@ local function build_document(number, meta, format, raw, from_cache)
     if format == "xml" then
         local root = parser.parse(raw)
         doc.ast = ast.parse(root)
+    elseif format == "html" then
+        doc.ast = html_ast.parse(raw, meta)
     end
     return doc
+end
+
+-- フォールバック順を決める
+-- XMLは節・参照・図表の情報がHTMLより豊富なので、XMLを優先する
+local function format_order(meta, requested)
+    if requested then
+        return { requested }
+    end
+    if meta and meta.formats and meta.formats.XML then
+        return { "xml", "html", "txt" }
+    end
+    if meta and meta.formats and meta.formats.HTML then
+        return { "html", "txt" }
+    end
+    return { "txt" }
 end
 
 -- 本文を取得してドキュメント化する
@@ -49,57 +69,45 @@ function M.load(number, opts, cb)
     -- index からメタデータを取得（失敗しても本文取得は続行する）
     index.ensure(function(_, entries)
         local meta = entries and entries[tostring(number)] or nil
+        local formats = format_order(meta, opts.format)
+        local errors = {}
 
-        -- 明示指定がなければ、XMLの有無で形式を決める
-        local preferred = opts.format
-        local allow_fallback = false
-        if not preferred then
-            allow_fallback = true
-            if meta and meta.formats and meta.formats.XML then
-                preferred = "xml"
-            elseif meta then
-                preferred = "txt"
-            else
-                preferred = "xml"
-            end
-        end
-
-        local load_body
-
-        -- 取得した本文をドキュメントにして返す
-        local function finish(format, raw, from_cache, can_fallback)
-            local ok, doc = pcall(build_document, number, meta, format, raw, from_cache)
-            if not ok then
-                if can_fallback then
-                    return load_body("txt", false)
+        local function try(index)
+            local format = formats[index]
+            if not format then
+                local message = ("RFC%d の取得に失敗しました"):format(number)
+                if #errors > 0 then
+                    message = message .. ": " .. table.concat(errors, " / ")
                 end
-                return cb(("RFC%d の本文の解析に失敗しました: %s"):format(number, tostring(doc)), nil)
+                return cb(message, nil)
             end
-            cb(nil, doc)
-        end
 
-        load_body = function(format, can_fallback)
-            local key = body_key(number, format)
+            local function finish(raw, from_cache)
+                local ok, doc = pcall(build_document, number, meta, format, raw, from_cache)
+                if not ok then
+                    errors[#errors + 1] = format .. " の解析に失敗: " .. tostring(doc)
+                    return try(index + 1)
+                end
+                cb(nil, doc)
+            end
 
             -- ユーザーが明示的に保存したキャッシュは常に使う
-            local cached = cache.read(key)
+            local cached = cache.read(body_key(number, format))
             if cached then
-                return finish(format, cached, true, can_fallback)
+                return finish(cached, true)
             end
 
             -- キャッシュがなければ取得する。取得だけでは保存しない
             fetch.fetch(body_url(number, format), function(err, raw)
                 if err then
-                    if can_fallback then
-                        return load_body("txt", false)
-                    end
-                    return cb(("RFC%d の取得に失敗しました: %s"):format(number, err), nil)
+                    errors[#errors + 1] = format .. ": " .. tostring(err)
+                    return try(index + 1)
                 end
-                finish(format, raw, false, can_fallback)
+                finish(raw, false)
             end)
         end
 
-        load_body(preferred, allow_fallback)
+        try(1)
     end)
 end
 
@@ -137,7 +145,7 @@ end
 function M.render(doc, opts)
     opts = opts or {}
     opts.meta = doc.meta
-    if doc.format == "xml" then
+    if doc.format == "xml" or doc.format == "html" then
         return render_text.render(doc.ast, opts)
     end
     return render_txt.render(doc, opts)

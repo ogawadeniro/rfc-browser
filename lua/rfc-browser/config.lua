@@ -23,6 +23,10 @@ M.defaults = {
     xml_url = function(number)
         return ("https://www.rfc-editor.org/rfc/rfc%d.xml"):format(number)
     end,
+    -- 本文HTMLの取得先
+    html_url = function(number)
+        return ("https://www.rfc-editor.org/rfc/rfc%d.html"):format(number)
+    end,
     -- 本文TXTの取得先
     txt_url = function(number)
         return ("https://www.rfc-editor.org/rfc/rfc%d.txt"):format(number)
