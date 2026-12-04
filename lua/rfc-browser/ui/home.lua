@@ -53,22 +53,17 @@ local function compute_layout()
         right_width = total_width - gap_x - left_width
     end
 
-    local prompt_height = 3
-    local gap_y = 1
-    local results_height = math.max(available - prompt_height - gap_y, 3)
+    local prompt_height = 1
+    local results_row = top + prompt_height + 1
+    -- 枠線はウィンドウの外側に描かれるので、下端の枠をフッターに重ねない
+    local results_height = math.max(footer_row - top - prompt_height - 2, 3)
 
-    local right_gap = 1
-    local bookmarks_height = math.max(math.floor((available - right_gap) * 0.4), 3)
-    local recent_height = math.max(available - right_gap - bookmarks_height, 3)
-    -- 右側が収まらない場合は最近側を詰める
-    if bookmarks_height + recent_height + right_gap > available then
-        recent_height = math.max(available - right_gap - bookmarks_height, 3)
-    end
+    local bookmarks_height = math.max(math.floor((footer_row - top - 1) * 0.4), 3)
+    local recent_row = top + bookmarks_height + 1
+    local recent_height = math.max(footer_row - top - 2 - bookmarks_height, 3)
 
     local left_col = margin_x
     local right_col = left_col + left_width + gap_x
-    local results_row = top + prompt_height + gap_y
-    local recent_row = top + bookmarks_height + right_gap
 
     return {
         top = top,
@@ -256,15 +251,15 @@ local function update_footer(state)
     local win = vim.api.nvim_get_current_win()
     local text
     if win == state.prompt_win then
-        text = "<CR> 結果へ  Tab 次へ  Esc 閉じる"
+        text = "<CR> 結果へ  Tab 次へ  q 閉じる"
     elseif win == state.results_win then
-        text = "<CR> 開く  Tab 次へ  / 検索へ  b ブックマーク  r 最近  q 閉じる"
+        text = "<CR> 開く  Tab 次へ  s 検索へ  b ブックマーク  r 最近  q 閉じる"
     elseif win == state.bookmarks_win then
-        text = "<CR> 開く  m 削除  Tab 次へ  / 検索へ  r 最近  q 閉じる"
+        text = "<CR> 開く  m 削除  Tab 次へ  s 検索へ  r 最近  q 閉じる"
     elseif win == state.recent_win then
-        text = "<CR> 開く  m 追加  Tab 次へ  / 検索へ  b ブックマーク  q 閉じる"
+        text = "<CR> 開く  m 追加  Tab 次へ  s 検索へ  b ブックマーク  q 閉じる"
     else
-        text = "Tab 次へ  / 検索へ  b ブックマーク  r 最近  q 閉じる"
+        text = "Tab 次へ  s 検索へ  b ブックマーク  r 最近  q 閉じる"
     end
     footer_ui.set(state.footer, text)
 end
@@ -514,10 +509,6 @@ local function set_list_keymaps(state, buf, kind)
         focus_prompt(state)
     end, { buffer = buf, nowait = true, desc = "RFC: 検索プロンプトへ" })
 
-    vim.keymap.set("n", "/", function()
-        focus_prompt(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: 検索プロンプトへ" })
-
     vim.keymap.set("n", "b", function()
         focus_bookmarks(state)
     end, { buffer = buf, nowait = true, desc = "RFC: ブックマークへ" })
@@ -527,10 +518,6 @@ local function set_list_keymaps(state, buf, kind)
     end, { buffer = buf, nowait = true, desc = "RFC: 最近開いたRFCへ" })
 
     vim.keymap.set("n", "q", function()
-        M.close(state.buf)
-    end, { buffer = buf, nowait = true, desc = "RFC: 閉じる" })
-
-    vim.keymap.set("n", "<Esc>", function()
         M.close(state.buf)
     end, { buffer = buf, nowait = true, desc = "RFC: 閉じる" })
 
@@ -561,14 +548,6 @@ local function set_prompt_keymaps(state)
         focus_results(state)
     end, { buffer = buf, nowait = true, desc = "RFC: 検索結果へ" })
 
-    vim.keymap.set("i", "<Esc>", function()
-        M.close(state.buf)
-    end, { buffer = buf, nowait = true, desc = "RFC: 閉じる" })
-
-    vim.keymap.set("i", "<C-c>", function()
-        M.close(state.buf)
-    end, { buffer = buf, nowait = true, desc = "RFC: 閉じる" })
-
     vim.keymap.set("n", "<Tab>", function()
         cycle(state, 1)
     end, { buffer = buf, nowait = true, desc = "RFC: 次のウィンドウ" })
@@ -585,10 +564,6 @@ local function set_prompt_keymaps(state)
         focus_prompt(state)
     end, { buffer = buf, nowait = true, desc = "RFC: 検索プロンプトへ" })
 
-    vim.keymap.set("n", "/", function()
-        focus_prompt(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: 検索プロンプトへ" })
-
     vim.keymap.set("n", "b", function()
         focus_bookmarks(state)
     end, { buffer = buf, nowait = true, desc = "RFC: ブックマークへ" })
@@ -598,10 +573,6 @@ local function set_prompt_keymaps(state)
     end, { buffer = buf, nowait = true, desc = "RFC: 最近開いたRFCへ" })
 
     vim.keymap.set("n", "q", function()
-        M.close(state.buf)
-    end, { buffer = buf, nowait = true, desc = "RFC: 閉じる" })
-
-    vim.keymap.set("n", "<Esc>", function()
         M.close(state.buf)
     end, { buffer = buf, nowait = true, desc = "RFC: 閉じる" })
 end
@@ -682,9 +653,6 @@ function M.open()
     -- Enter で検索結果へ移す
     vim.fn.prompt_setcallback(prompt_buf, function()
         focus_results(state)
-    end)
-    vim.fn.prompt_setinterrupt(prompt_buf, function()
-        M.close(state.buf)
     end)
 
     set_prompt_keymaps(state)

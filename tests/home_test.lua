@@ -54,6 +54,7 @@ local buf = home.open()
 local state = home.states[buf]
 t.ok(state, "home state")
 t.eq(vim.api.nvim_win_get_config(state.prompt_win).relative, "editor", "prompt is floating")
+t.eq(vim.api.nvim_win_get_config(state.prompt_win).height, 1, "prompt is one line")
 t.eq(vim.bo[state.prompt_buf].buftype, "prompt", "prompt buffer")
 t.eq(vim.bo[state.prompt_buf].filetype, "rfc-home", "prompt filetype")
 t.ok(state.results_win and vim.api.nvim_win_is_valid(state.results_win), "results window")
@@ -101,8 +102,12 @@ press("b")
 t.eq(vim.api.nvim_get_current_win(), state.bookmarks_win, "b moves to bookmarks")
 press("r")
 t.eq(vim.api.nvim_get_current_win(), state.recent_win, "r moves to recent")
-press("/")
-t.eq(vim.api.nvim_get_current_win(), state.prompt_win, "/ moves to prompt")
+press("s")
+t.eq(vim.api.nvim_get_current_win(), state.prompt_win, "s moves to prompt")
+
+-- Esc ではブラウザを閉じないこと
+press("<Esc>")
+t.ok(home.states[buf] == state, "esc does not close home")
 
 -- 最近開いたRFCで m を押すとブックマークへ追加されること
 vim.api.nvim_set_current_win(state.recent_win)
