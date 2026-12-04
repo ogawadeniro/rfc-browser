@@ -234,26 +234,27 @@ end
 -- 本文ウィンドウ用のフッターテキスト
 local function body_footer_text()
     local km = config.options.keymaps
-    return ("%s links  %s/%s sections  Tab/%s contents  %s bookmark  %s cache  %s/%s tabs  %s home  %s/%s close all  %s close tab"):format(
-        km.follow,
-        km.next_section,
-        km.prev_section,
-        km.toc,
-        km.bookmark,
-        km.cache,
-        km.tab_next,
-        km.tab_prev,
-        km.home,
-        km.close_all,
-        km.close_all_alt,
-        km.tab_close
-    )
+    return ("%s:links %s/%s:sections <Tab>/%s:contents %s:bookmark %s:cache %s/%s:tabs %s:home %s/%s:close all %s:close tab")
+        :format(
+            km.follow,
+            km.next_section,
+            km.prev_section,
+            km.toc,
+            km.bookmark,
+            km.cache,
+            km.tab_next,
+            km.tab_prev,
+            km.home,
+            km.close_all,
+            km.close_all_alt,
+            km.tab_close
+        )
 end
 
 -- 目次ウィンドウ用のフッターテキスト
 local function toc_footer_text()
     local km = config.options.keymaps
-    return ("<CR> jump  Tab/Esc/%s body  %s/%s tabs  %s home  %s/%s close all  %s close tab"):format(
+    return ("<CR>:jump <Tab>/<Esc>/%s:body %s/%s:tabs %s:home %s/%s:close all %s:close tab"):format(
         km.toc,
         km.tab_next,
         km.tab_prev,

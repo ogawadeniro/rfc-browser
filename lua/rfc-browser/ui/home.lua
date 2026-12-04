@@ -262,19 +262,19 @@ local function update_footer(state)
 
     local win = vim.api.nvim_get_current_win()
     local km = config.options.keymaps
-    local tab_help = ("%s/%s tabs"):format(km.tab_next, km.tab_prev)
-    local close_help = ("%s/%s close all"):format(km.close_all, km.close_all_alt)
+    local tab_help = ("%s/%s:tabs"):format(km.tab_next, km.tab_prev)
+    local close_help = ("%s/%s:close all"):format(km.close_all, km.close_all_alt)
     local text
     if win == state.prompt_win then
-        text = ("i insert  <CR> results  Tab next  f filters  %s  %s"):format(tab_help, close_help)
+        text = ("i:insert <CR>:results <Tab>:next f:filters %s %s"):format(tab_help, close_help)
     elseif win == state.results_win then
-        text = ("<CR> open  Tab next  s search  f filters  b bookmarks  r recent  %s  %s"):format(tab_help, close_help)
+        text = ("<CR>:open <Tab>:next s:search f:filters b:bookmarks r:recent %s %s"):format(tab_help, close_help)
     elseif win == state.bookmarks_win then
-        text = ("<CR> open  m remove  Tab next  s search  f filters  r recent  %s  %s"):format(tab_help, close_help)
+        text = ("<CR>:open m:remove <Tab>:next s:search f:filters r:recent %s %s"):format(tab_help, close_help)
     elseif win == state.recent_win then
-        text = ("<CR> open  m add  Tab next  s search  f filters  b bookmarks  %s  %s"):format(tab_help, close_help)
+        text = ("<CR>:open m:add <Tab>:next s:search f:filters b:bookmarks %s %s"):format(tab_help, close_help)
     else
-        text = ("Tab next  s search  f filters  b bookmarks  r recent  %s  %s"):format(tab_help, close_help)
+        text = ("<Tab>:next s:search f:filters b:bookmarks r:recent %s %s"):format(tab_help, close_help)
     end
     footer_ui.set(state.footer, text)
 end
