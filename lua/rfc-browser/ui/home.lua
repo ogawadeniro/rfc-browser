@@ -37,12 +37,13 @@ local function compute_layout()
     local usable_lines = math.max(vim.o.lines - vim.o.cmdheight, 10)
     -- RFCBrowserの下に少し余白を残し、フッターはUIの一番下へ置く
     local bottom_margin = 2
-    local footer_row = math.max(usable_lines - 1 - bottom_margin, 3)
-    local top = 2
+    local footer_row = math.max(usable_lines - 1 - bottom_margin, 5)
+    local tabbar_row = 0
+    -- フローティングウィンドウの row は上枠線の位置
+    local top = tabbar_row + 1
     -- フッターとの間に1行空けて、枠線とフッターの両方を見せる
-    local content_bottom = math.max(footer_row - 3, top)
-    local content_height = math.max(content_bottom - top + 1, 1)
-    local overhead = 2
+    local bottom_border = math.max(footer_row - 2, top + 4)
+    local max_content = math.max(bottom_border - top - 3, 3)
 
     local margin_x = math.max(2, math.min(6, math.floor(cols * 0.03)))
     local total_width = math.max(cols - margin_x * 2, 40)
@@ -60,15 +61,14 @@ local function compute_layout()
 
     local prompt_height = 1
     -- プロンプト下枠、空行、検索結果上枠の分を空ける
-    local results_row = top + prompt_height + overhead
-    local results_height = math.max(content_bottom - results_row + 1, 1)
+    local results_row = top + prompt_height + 2
+    local results_height = math.max(bottom_border - results_row - 1, 1)
 
     -- ブックマーク下枠、空行、最近開いたRFC上枠の分を空ける
-    local split_overhead = overhead
-    local bookmarks_height = math.max(math.floor((content_height - split_overhead) * 0.4), 1)
-    bookmarks_height = math.min(bookmarks_height, math.max(content_height - split_overhead - 1, 1))
-    local recent_row = top + bookmarks_height + split_overhead
-    local recent_height = math.max(content_bottom - recent_row + 1, 1)
+    local bookmarks_height = math.max(math.floor(max_content * 0.4), 1)
+    bookmarks_height = math.min(bookmarks_height, math.max(max_content - 1, 1))
+    local recent_row = top + bookmarks_height + 2
+    local recent_height = math.max(bottom_border - recent_row - 1, 1)
 
     local left_col = margin_x
     local right_col = left_col + left_width + gap_x
@@ -106,7 +106,7 @@ local function compute_layout()
         },
         -- 最上部のタブバー
         tabbar = {
-            row = math.max(top - 2, 0),
+            row = tabbar_row,
             col = left_col - 1,
             width = right_col + right_width - (left_col - 1) + 1,
         },

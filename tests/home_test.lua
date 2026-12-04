@@ -70,8 +70,8 @@ t.ok(buf_lines(state.footer.buf)[1]:find("結果へ", 1, true), "prompt footer h
 -- 各ウィンドウの枠線が重ならず、画面内に収まること
 local function border_box(cfg)
     return {
-        top = cfg.row - 1,
-        bottom = cfg.row + cfg.height,
+        top = cfg.row,
+        bottom = cfg.row + cfg.height + 1,
         left = cfg.col - 1,
         right = cfg.col + cfg.width,
     }
