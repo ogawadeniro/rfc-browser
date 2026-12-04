@@ -1,4 +1,4 @@
--- 画面下部にキーバインドのヘルプを表示するフッター
+-- RFCBrowserウィンドウの下部にキーバインドのヘルプを表示するフッター
 local util = require("rfc-browser.util")
 
 local M = {}

@@ -105,8 +105,10 @@ local function compute_layout(override_width)
     local margin_x = math.max(2, math.min(8, math.floor(cols * 0.03)))
     local margin_y = math.max(1, math.min(3, math.floor(usable_lines * 0.04)))
     local top = margin_y + 1
-    -- 枠と下部の余白を考慮した内側の高さ
-    local height = math.max(5, usable_lines - top - 4)
+    -- 画面下端に余白を残し、フッターはRFCBrowserの一番下へ置く
+    local bottom_margin = 2
+    local footer_row = math.max(usable_lines - 1 - bottom_margin, top + 3)
+    local height = math.max(footer_row - 1 - top, 1)
 
     local show_toc = cols >= 80
     local toc_width = show_toc and math.min(40, math.max(22, math.floor(cols * 0.22))) or 0
@@ -164,11 +166,11 @@ local function compute_layout(override_width)
             width = body_width,
             height = height,
         },
-        -- 画面下部に常時表示するキーヘルプ
+        -- RFCBrowserウィンドウの一番下に表示するキーヘルプ
         footer = {
-            row = footer_ui.row(),
-            col = 0,
-            width = cols,
+            row = footer_row,
+            col = start_col,
+            width = body_col + body_width - start_col + 1,
         },
     }
 end

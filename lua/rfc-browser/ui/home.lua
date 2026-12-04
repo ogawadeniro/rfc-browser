@@ -34,8 +34,10 @@ define_highlights()
 -- 画面サイズから各ゾーンの配置を計算する
 local function compute_layout()
     local cols = vim.o.columns
-    local footer_row = footer_ui.row()
-    -- ウィンドウ同士の余白は取らない
+    local usable_lines = math.max(vim.o.lines - vim.o.cmdheight, 10)
+    -- RFCBrowserの下に少し余白を残し、フッターはUIの一番下へ置く
+    local bottom_margin = 2
+    local footer_row = math.max(usable_lines - 1 - bottom_margin, 3)
     local top = 1
     local content_bottom = math.max(footer_row - 2, top)
     local content_height = math.max(content_bottom - top + 1, 1)
@@ -98,8 +100,8 @@ local function compute_layout()
         },
         footer = {
             row = footer_row,
-            col = 0,
-            width = cols,
+            col = left_col - 1,
+            width = right_col + right_width - (left_col - 1) + 1,
         },
     }
 end

@@ -63,7 +63,8 @@ t.ok(state.recent_win and vim.api.nvim_win_is_valid(state.recent_win), "recent w
 t.ok(win_title(state.bookmarks_win):find("ブックマーク", 1, true), "bookmarks title")
 t.ok(win_title(state.recent_win):find("最近開いたRFC", 1, true), "recent title")
 t.ok(state.footer, "home footer exists")
-t.eq(vim.api.nvim_win_get_config(state.footer.win).focusable, false, "footer is not focusable")
+local footer_cfg = vim.api.nvim_win_get_config(state.footer.win)
+t.eq(footer_cfg.focusable, false, "footer is not focusable")
 t.ok(buf_lines(state.footer.buf)[1]:find("結果へ", 1, true), "prompt footer help")
 
 -- 各ウィンドウの枠線が重ならず、画面内に収まること
@@ -86,6 +87,13 @@ t.ok(prompt_box.right < bookmarks_box.left, "left and right columns do not overl
 t.ok(results_box.bottom < state.layout.footer.row, "results border fits above footer")
 t.ok(recent_box.bottom < state.layout.footer.row, "recent border fits above footer")
 t.ok(prompt_box.top >= 0, "prompt border is inside screen")
+
+-- フッターは画面全体ではなくRFCBrowserのウィンドウ幅に合わせる
+t.eq(footer_cfg.col, prompt_box.left, "footer aligns with RFCBrowser left edge")
+t.eq(footer_cfg.width, recent_box.right - prompt_box.left + 1, "footer aligns with RFCBrowser width")
+t.eq(footer_cfg.row, results_box.bottom + 1, "footer is below results border")
+t.eq(footer_cfg.row, recent_box.bottom + 1, "footer is below recent border")
+t.ok(footer_cfg.row + 2 < vim.o.lines - vim.o.cmdheight, "footer is not at screen bottom")
 
 -- 右側の一覧にブックマークと履歴が表示されること
 local bm_lines = buf_lines(state.bookmarks_buf)

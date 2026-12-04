@@ -37,6 +37,14 @@ t.eq(toc_cfg.relative, "editor", "toc is floating")
 -- 横に並んでいて、枠と枠の間に隙間がないこと
 t.eq(body_cfg.col, toc_cfg.col + toc_cfg.width + 2, "no gap between toc and body")
 
+-- フッターは画面全体ではなくRFCBrowserのウィンドウ幅に合わせること
+local left_border = state.layout.show_toc and (toc_cfg.col - 1) or (body_cfg.col - 1)
+local right_border = body_cfg.col + body_cfg.width
+t.eq(footer_cfg.col, left_border, "footer aligns with RFCBrowser left edge")
+t.eq(footer_cfg.width, right_border - left_border + 1, "footer aligns with RFCBrowser width")
+t.eq(footer_cfg.row, body_cfg.row + body_cfg.height + 1, "footer is below body border")
+t.ok(footer_cfg.row + 2 < vim.o.lines - vim.o.cmdheight, "footer is not at screen bottom")
+
 -- 本文バッファには目次を含めない
 for _, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, -1, false)) do
     t.ok(not line:find("Table of Contents", 1, true), "body has no inline toc")
