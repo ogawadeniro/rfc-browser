@@ -19,6 +19,15 @@ local buf = viewer.show(doc, {})
 local state = viewer.states[buf]
 t.ok(state, "state exists")
 
+-- 画面下部のキーヘルプが表示されていること
+t.ok(state.footer, "footer exists")
+local footer_cfg = vim.api.nvim_win_get_config(state.footer.win)
+t.eq(footer_cfg.relative, "editor", "footer is floating")
+t.eq(footer_cfg.focusable, false, "footer is not focusable")
+t.ok(vim.wo[state.footer.win].winhighlight:find("RfcBrowserHelp", 1, true), "footer highlight")
+local footer_line = vim.api.nvim_buf_get_lines(state.footer.buf, 0, -1, false)[1]
+t.ok(footer_line:find("キャッシュ", 1, true), "footer shows cache key")
+
 -- 本文と目次が両方フローティングウィンドウであること
 local body_cfg = vim.api.nvim_win_get_config(state.body_win)
 local toc_cfg = vim.api.nvim_win_get_config(state.toc_win)
@@ -39,11 +48,15 @@ t.eq(vim.api.nvim_buf_line_count(state.toc_buf), #state.result.sections, "toc li
 -- 目次の <CR> で本文のセクションへジャンプすること
 local index = math.min(3, #state.result.sections)
 local section = state.result.sections[index]
-vim.api.nvim_set_current_win(state.toc_win)
+viewer.focus_toc(buf)
+footer_line = vim.api.nvim_buf_get_lines(state.footer.buf, 0, -1, false)[1]
+t.ok(footer_line:find("ジャンプ", 1, true), "footer shows toc help")
 vim.api.nvim_win_set_cursor(state.toc_win, { index, 0 })
 vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<CR>", true, false, true), "x", false)
 t.eq(vim.api.nvim_get_current_win(), state.body_win, "focus returns to body")
 t.eq(vim.api.nvim_win_get_cursor(state.body_win)[1], section.line, "toc jump line")
+footer_line = vim.api.nvim_buf_get_lines(state.footer.buf, 0, -1, false)[1]
+t.ok(footer_line:find("キャッシュ", 1, true), "footer returns to body help")
 
 -- 本文のカーソル移動に目次が追従すること
 local sync_index = #state.result.sections
@@ -56,6 +69,7 @@ vim.api.nvim_set_current_win(state.body_win)
 vim.api.nvim_feedkeys("q", "x", false)
 t.ok(not vim.api.nvim_win_is_valid(state.body_win), "body closed")
 t.ok(not state.toc_win or not vim.api.nvim_win_is_valid(state.toc_win), "toc closed")
+t.ok(not state.footer or not vim.api.nvim_win_is_valid(state.footer.win), "footer closed")
 t.eq(viewer.states[buf], nil, "state cleared")
 t.eq(vim.api.nvim_get_current_win(), parent, "focus returns to parent")
 

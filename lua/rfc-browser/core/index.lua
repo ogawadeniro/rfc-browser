@@ -7,7 +7,7 @@ local xml = require("rfc-browser.xml.parser")
 local M = {}
 
 -- キャッシュ形式のバージョン（構造を変えたら上げる）
-local SCHEMA_VERSION = 1
+local SCHEMA_VERSION = 2
 
 local MONTHS = {
     january = 1,
@@ -26,6 +26,14 @@ local MONTHS = {
 
 -- 読み込み済みのエントリ（キーは文字列の番号）
 local entries = nil
+-- index の取得元メタ情報（ETag など）
+local source = nil
+-- このセッションで更新チェック済みか
+local checked = false
+-- 初回読み込み中か
+local fetching = false
+-- 初回読み込み待ちのコールバック
+local waiters = nil
 
 -- doc-id の一覧を返す（obsoletes / updates など）
 local function collect_doc_ids(node, name)
@@ -149,43 +157,94 @@ function M.parse(xml_text)
 end
 
 -- 解析済みキャッシュを読み込む
-local function load_cached(allow_stale)
+local function load_cached()
     local raw = cache.read("index.json")
     if not raw then
         return nil
     end
     local ok, data = pcall(vim.json.decode, raw)
-    if not ok or type(data) ~= "table" or data.schema ~= SCHEMA_VERSION then
+    if not ok or type(data) ~= "table" or type(data.entries) ~= "table" then
         return nil
     end
-    if not allow_stale then
-        local age = cache.age("index.json")
-        if age and age > config.options.cache_ttl then
-            return nil
-        end
+    -- schema 1 も読めるが、source が無いので次の更新チェックで取り直す
+    if data.schema ~= SCHEMA_VERSION and data.schema ~= 1 then
+        return nil
     end
-    return data.entries
+    return {
+        entries = data.entries,
+        source = type(data.source) == "table" and data.source or {},
+    }
+end
+
+-- レスポンスヘッダから保存用のメタ情報を作る
+local function source_from_headers(headers)
+    headers = headers or {}
+    return {
+        etag = headers.etag,
+        last_modified = headers["last-modified"],
+        updated_at = headers["last-modified"] or os.date("!%Y-%m-%dT%H:%M:%SZ"),
+        checked_at = os.time(),
+    }
+end
+
+-- 解析済みインデックスをキャッシュへ書き込む
+local function save_cache()
+    cache.write("index.json", vim.json.encode({
+        schema = SCHEMA_VERSION,
+        source = source or {},
+        entries = entries,
+    }))
 end
 
 -- index を取得・解析して差し替える
-local function refresh(cb)
-    fetch.cached("index.xml", config.options.index_url, config.options.cache_ttl, function(err, raw)
+-- cb(err, entries, not_modified)
+local function refresh(cb, conditional)
+    local headers = {}
+    if conditional and source and source.etag then
+        headers["If-None-Match"] = source.etag
+    end
+
+    fetch.request(config.options.index_url, { headers = headers }, function(err, body, status, response_headers)
         if err then
-            return cb(err, nil)
+            return cb(err, nil, false)
         end
 
-        local ok, map = pcall(M.parse, raw)
+        -- 変更なし。ETag だけ更新しておく
+        if status == 304 then
+            source = source or {}
+            if response_headers and response_headers.etag then
+                source.etag = response_headers.etag
+            end
+            source.checked_at = os.time()
+            save_cache()
+            return cb(nil, entries, true)
+        end
+
+        if not body then
+            return cb(("index の取得に失敗しました (HTTP %s)"):format(tostring(status)), nil, false)
+        end
+
+        local ok, map = pcall(M.parse, body)
         if not ok then
-            return cb("index.xml の解析に失敗しました: " .. tostring(map), nil)
+            return cb("index.xml の解析に失敗しました: " .. tostring(map), nil, false)
         end
 
         entries = map
-        cache.write("index.json", vim.json.encode({
-            schema = SCHEMA_VERSION,
-            entries = entries,
-        }))
-        cb(nil, entries)
+        source = source_from_headers(response_headers)
+        save_cache()
+        cb(nil, entries, false)
     end)
+end
+
+-- キャッシュを使いながら、裏で index の更新を確認する
+local function check_update()
+    if checked then
+        return
+    end
+    checked = true
+
+    -- 通信できなければキャッシュのまま（通知も出さない）
+    refresh(function() end, true)
 end
 
 -- index を必ず使える状態にする。cb(err, entries)
@@ -194,23 +253,34 @@ function M.ensure(cb)
         return cb(nil, entries)
     end
 
-    -- 新しいキャッシュがあればそのまま使う
-    local cached = load_cached(false)
-    if cached then
-        entries = cached
-        return cb(nil, entries)
-    end
-
-    -- 古いキャッシュでもあれば即座に使い、裏で更新する
-    local stale = load_cached(true)
-    if stale then
-        entries = stale
-        cb(nil, entries)
-        refresh(function() end)
+    -- 初回取得中なら完了を待つ
+    if fetching then
+        waiters = waiters or {}
+        waiters[#waiters + 1] = cb
         return
     end
 
-    refresh(cb)
+    -- キャッシュがあれば即座に使う
+    local cached = load_cached()
+    if cached then
+        entries = cached.entries
+        source = cached.source
+        cb(nil, entries)
+        check_update()
+        return
+    end
+
+    -- キャッシュがなければ取得を待つ
+    fetching = true
+    refresh(function(err, map)
+        fetching = false
+        local queued = waiters or {}
+        waiters = nil
+        cb(err, map)
+        for _, waiter in ipairs(queued) do
+            waiter(err, map)
+        end
+    end, false)
 end
 
 -- 読み込み済みのメタデータを返す
@@ -219,6 +289,11 @@ function M.get(number)
         return nil
     end
     return entries[tostring(number)]
+end
+
+-- index が読み込み済みかどうか
+function M.is_ready()
+    return entries ~= nil
 end
 
 -- クエリに一致するエントリを検索する
@@ -307,6 +382,10 @@ end
 -- テスト用に内部状態をリセットする
 function M._reset()
     entries = nil
+    source = nil
+    checked = false
+    fetching = false
+    waiters = nil
 end
 
 -- テスト用にエントリを直接設定する

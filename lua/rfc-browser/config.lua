@@ -3,10 +3,8 @@ local M = {}
 
 -- デフォルト設定
 M.defaults = {
-    -- キャッシュ保存先（index.xml や本文をここに置く）
+    -- キャッシュ保存先（index.json や明示的に保存した本文をここに置く）
     cache_dir = vim.fn.stdpath("cache") .. "/rfc-browser",
-    -- index.xml を再取得するまでの秒数（デフォルト7日）
-    cache_ttl = 7 * 24 * 60 * 60,
     -- HTTPリクエストのタイムアウト秒
     request_timeout = 60,
     -- 本文の折り返し幅。nil ならウィンドウ幅に追従する
@@ -40,6 +38,8 @@ M.defaults = {
         home = "gh",
         -- ブックマークの追加・削除
         bookmark = "m",
+        -- 本文キャッシュの追加・削除（確認プロンプトあり）
+        cache = "C",
     },
 }
 

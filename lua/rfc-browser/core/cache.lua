@@ -40,6 +40,11 @@ function M.write(key, data)
     return true
 end
 
+-- キャッシュファイルが存在するか
+function M.exists(key)
+    return vim.uv.fs_stat(M.path(key)) ~= nil
+end
+
 -- キャッシュファイルの経過秒数。存在しなければ nil
 function M.age(key)
     local stat = vim.uv.fs_stat(M.path(key))

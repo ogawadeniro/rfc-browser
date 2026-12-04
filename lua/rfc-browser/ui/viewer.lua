@@ -2,6 +2,7 @@
 local config = require("rfc-browser.config")
 local util = require("rfc-browser.util")
 local rfc = require("rfc-browser.core.rfc")
+local footer_ui = require("rfc-browser.ui.footer")
 
 local M = {}
 
@@ -163,6 +164,12 @@ local function compute_layout(override_width)
             width = body_width,
             height = height,
         },
+        -- 画面下部に常時表示するキーヘルプ
+        footer = {
+            row = footer_ui.row(),
+            col = 0,
+            width = cols,
+        },
     }
 end
 
@@ -177,7 +184,44 @@ local function body_title(doc, width)
     if title and title ~= "" then
         text = text .. " · " .. title
     end
+    -- キャッシュから読んだ場合はタイトルで分かるようにする
+    if doc.from_cache then
+        text = text .. " [cache]"
+    end
     return " " .. util.truncate(text, math.max(width - 4, 10)) .. " "
+end
+
+-- 本文ウィンドウ用のフッターテキスト
+local function body_footer_text()
+    local km = config.options.keymaps
+    return ("%s リンク  %s 次  %s 前  %s 目次  %s ブクマ  %s キャッシュ  %s トップ  %s 閉じる"):format(
+        km.follow,
+        km.next_section,
+        km.prev_section,
+        km.toc,
+        km.bookmark,
+        km.cache,
+        km.home,
+        km.close
+    )
+end
+
+-- 目次ウィンドウ用のフッターテキスト
+local function toc_footer_text()
+    return "<CR> ジャンプ  q/Esc 本文へ"
+end
+
+-- 現在のフォーカスに合わせてフッターを更新する
+local function update_footer(state)
+    if not state or not state.footer then
+        return
+    end
+    local text = body_footer_text()
+    if state.toc_win and vim.api.nvim_win_is_valid(state.toc_win)
+        and vim.api.nvim_get_current_win() == state.toc_win then
+        text = toc_footer_text()
+    end
+    footer_ui.set(state.footer, text)
 end
 
 -- 目次の表示行を組み立てる
@@ -239,17 +283,16 @@ local function open_toc(state)
             pcall(vim.api.nvim_win_set_cursor, state.body_win, { section.line, 0 })
             M.sync_toc(state.body_buf, section.line)
             vim.api.nvim_set_current_win(state.body_win)
+            update_footer(state)
         end
     end, { buffer = buf, nowait = true, desc = "RFC: セクションへジャンプ" })
 
     local focus_body = function()
-        if state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
-            vim.api.nvim_set_current_win(state.body_win)
-        end
+        M.focus_body(state.body_buf)
     end
     vim.keymap.set("n", "q", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
     vim.keymap.set("n", "<Esc>", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
-    vim.keymap.set("n", "gO", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
+    vim.keymap.set("n", "<Tab>", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
 end
 
 -- 本文ウィンドウを開く
@@ -301,6 +344,10 @@ local function set_body_keymaps(state)
         actions.toggle_bookmark(buf)
     end, { buffer = buf, nowait = true, desc = "RFC: ブックマーク切替" })
 
+    vim.keymap.set("n", km.cache, function()
+        actions.toggle_cache(buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: 本文キャッシュ切替" })
+
     vim.keymap.set("n", km.home, function()
         actions.back_home(buf)
     end, { buffer = buf, nowait = true, desc = "RFC: トップページへ" })
@@ -341,9 +388,18 @@ function M.show(doc, opts)
     open_toc(state)
     state.body_win = open_body(state)
 
+    -- 画面下部にキーヘルプを常時表示する
+    state.footer = footer_ui.open({
+        row = layout.footer.row,
+        col = layout.footer.col,
+        width = layout.footer.width,
+        text = "",
+    })
+
     set_body_keymaps(state)
     M.sync_toc(buf, 1)
     vim.api.nvim_win_set_cursor(state.body_win, { 1, 0 })
+    update_footer(state)
     return buf
 end
 
@@ -355,6 +411,7 @@ function M.focus_toc(buf)
     end
     if state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) then
         vim.api.nvim_set_current_win(state.toc_win)
+        update_footer(state)
     else
         util.notify("目次ウィンドウがありません（画面幅が狭い可能性）", vim.log.levels.INFO)
     end
@@ -365,7 +422,23 @@ function M.focus_body(buf)
     local state = states[buf]
     if state and state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
         vim.api.nvim_set_current_win(state.body_win)
+        update_footer(state)
     end
+end
+
+-- 本文タイトルとフッターを更新する
+function M.refresh_title(buf)
+    local state = states[buf]
+    if not state then
+        return
+    end
+    if state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
+        pcall(vim.api.nvim_win_set_config, state.body_win, {
+            title = body_title(state.doc, state.layout.body.width),
+            title_pos = "left",
+        })
+    end
+    update_footer(state)
 end
 
 -- 本文のカーソル位置に合わせて目次を同期する
@@ -418,6 +491,7 @@ function M.close(buf)
     end
 
     states[buf] = nil
+    footer_ui.close(state.footer)
     if state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) then
         pcall(vim.api.nvim_win_close, state.toc_win, true)
     end
@@ -458,6 +532,15 @@ function M.refresh(buf)
         })
     end
 
+    -- フッターも画面下部に追従させる
+    if state.footer then
+        footer_ui.resize(state.footer, {
+            row = layout.footer.row,
+            col = layout.footer.col,
+            width = layout.footer.width,
+        })
+    end
+
     if layout.show_toc then
         if not state.toc_win or not vim.api.nvim_win_is_valid(state.toc_win) then
             open_toc(state)
@@ -493,7 +576,21 @@ function M.refresh(buf)
             cursor[2],
         })
     end
+    update_footer(state)
 end
+
+-- フォーカスが本文・目次へ移ったらフッターの文言を更新する
+vim.api.nvim_create_autocmd("WinEnter", {
+    callback = function()
+        local current_buf = vim.api.nvim_get_current_buf()
+        for _, state in pairs(states) do
+            if state.body_buf == current_buf or state.toc_buf == current_buf then
+                update_footer(state)
+                return
+            end
+        end
+    end,
+})
 
 -- リサイズ時に自動で再レイアウトする
 vim.api.nvim_create_autocmd("VimResized", {
@@ -514,6 +611,7 @@ vim.api.nvim_create_autocmd("BufWipeout", {
         local state = states[event.buf]
         if state then
             states[event.buf] = nil
+            footer_ui.close(state.footer)
             if state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) then
                 pcall(vim.api.nvim_win_close, state.toc_win, true)
             end

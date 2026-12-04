@@ -142,6 +142,15 @@ function M.open_toc(buf)
     require("rfc-browser.ui.viewer").focus_toc(buf)
 end
 
+-- はい / いいえ の確認プロンプトを出す
+local function confirm(prompt, on_yes)
+    vim.ui.select({ "はい", "いいえ" }, { prompt = prompt }, function(choice)
+        if choice == "はい" then
+            on_yes()
+        end
+    end)
+end
+
 -- 現在のRFCをブックマークへ追加・削除する
 function M.toggle_bookmark(buf)
     local state = get_state(buf)
@@ -163,6 +172,44 @@ function M.toggle_bookmark(buf)
     else
         util.notify(("RFC%d のブックマークを外しました"):format(doc.number), vim.log.levels.INFO)
     end
+end
+
+-- 現在のRFC本文のキャッシュを追加・削除する
+function M.toggle_cache(buf)
+    local state = get_state(buf)
+    if not state then
+        return
+    end
+
+    local viewer = require("rfc-browser.ui.viewer")
+    local rfc = require("rfc-browser.core.rfc")
+    local doc = state.doc
+    local cached = rfc.has_body_cache(doc)
+
+    if cached then
+        confirm(("RFC%d の本文キャッシュを削除しますか？"):format(doc.number), function()
+            -- 確認中に画面が閉じられていたら何もしない
+            if viewer.states[buf] ~= state then
+                return
+            end
+            rfc.uncache_body(doc)
+            util.notify(("RFC%d の本文キャッシュを削除しました"):format(doc.number), vim.log.levels.INFO)
+            viewer.refresh_title(buf)
+        end)
+        return
+    end
+
+    confirm(("RFC%d の本文をキャッシュしますか？"):format(doc.number), function()
+        if viewer.states[buf] ~= state then
+            return
+        end
+        if rfc.cache_body(doc) then
+            util.notify(("RFC%d の本文をキャッシュしました"):format(doc.number), vim.log.levels.INFO)
+        else
+            util.notify(("RFC%d のキャッシュ保存に失敗しました"):format(doc.number), vim.log.levels.ERROR)
+        end
+        viewer.refresh_title(buf)
+    end)
 end
 
 -- 本文を閉じてトップページへ戻る

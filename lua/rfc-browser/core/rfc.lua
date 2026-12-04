@@ -2,6 +2,7 @@
 local config = require("rfc-browser.config")
 local index = require("rfc-browser.core.index")
 local fetch = require("rfc-browser.core.fetch")
+local cache = require("rfc-browser.core.cache")
 local parser = require("rfc-browser.xml.parser")
 local ast = require("rfc-browser.render.ast")
 local render_text = require("rfc-browser.render.text")
@@ -23,12 +24,16 @@ local function body_url(number, format)
 end
 
 -- 取得した本文からドキュメントを組み立てる
-local function build_document(number, meta, format, raw)
+local function build_document(number, meta, format, raw, from_cache)
     local doc = {
         number = number,
         meta = meta,
         format = format,
         raw = raw,
+        -- キャッシュから読んだかどうか（タイトル表示などに使う）
+        from_cache = from_cache or false,
+        -- この本文のキャッシュキー
+        cache_key = body_key(number, format),
     }
     if format == "xml" then
         local root = parser.parse(raw)
@@ -59,36 +64,73 @@ function M.load(number, opts, cb)
             end
         end
 
-        local function load_body(format, can_fallback)
-            fetch.cached(body_key(number, format), body_url(number, format), nil, function(err, raw)
+        local load_body
+
+        -- 取得した本文をドキュメントにして返す
+        local function finish(format, raw, from_cache, can_fallback)
+            local ok, doc = pcall(build_document, number, meta, format, raw, from_cache)
+            if not ok then
+                if can_fallback then
+                    return load_body("txt", false)
+                end
+                return cb(("RFC%d の本文の解析に失敗しました: %s"):format(number, tostring(doc)), nil)
+            end
+            cb(nil, doc)
+        end
+
+        load_body = function(format, can_fallback)
+            local key = body_key(number, format)
+
+            -- ユーザーが明示的に保存したキャッシュは常に使う
+            local cached = cache.read(key)
+            if cached then
+                return finish(format, cached, true, can_fallback)
+            end
+
+            -- キャッシュがなければ取得する。取得だけでは保存しない
+            fetch.fetch(body_url(number, format), function(err, raw)
                 if err then
                     if can_fallback then
                         return load_body("txt", false)
                     end
                     return cb(("RFC%d の取得に失敗しました: %s"):format(number, err), nil)
                 end
-
-                if format == "xml" then
-                    local ok, doc = pcall(build_document, number, meta, format, raw)
-                    if not ok then
-                        if can_fallback then
-                            return load_body("txt", false)
-                        end
-                        return cb(("RFC%d のXML解析に失敗しました: %s"):format(number, tostring(doc)), nil)
-                    end
-                    return cb(nil, doc)
-                end
-
-                local ok, doc = pcall(build_document, number, meta, format, raw)
-                if not ok then
-                    return cb(("RFC%d の解析に失敗しました: %s"):format(number, tostring(doc)), nil)
-                end
-                cb(nil, doc)
+                finish(format, raw, false, can_fallback)
             end)
         end
 
         load_body(preferred, allow_fallback)
     end)
+end
+
+-- 本文のキャッシュが存在するか
+function M.has_body_cache(doc)
+    if not doc or not doc.cache_key then
+        return false
+    end
+    return cache.exists(doc.cache_key)
+end
+
+-- 現在の本文をキャッシュへ保存する
+function M.cache_body(doc)
+    if not doc or not doc.cache_key or not doc.raw then
+        return false
+    end
+    if not cache.write(doc.cache_key, doc.raw) then
+        return false
+    end
+    doc.from_cache = true
+    return true
+end
+
+-- 現在の本文のキャッシュを削除する
+function M.uncache_body(doc)
+    if not doc or not doc.cache_key then
+        return false
+    end
+    cache.remove(doc.cache_key)
+    doc.from_cache = false
+    return true
 end
 
 -- ドキュメントをレンダリングする
