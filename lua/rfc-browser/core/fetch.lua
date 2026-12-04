@@ -47,14 +47,14 @@ function M.fetch(url, cb)
         vim.schedule(function()
             if obj.code ~= 0 then
                 local stderr = (obj.stderr or ""):gsub("%s+$", "")
-                cb(("取得に失敗しました (%s) %s"):format(obj.code, stderr), nil)
+                cb(("Request failed (%s) %s"):format(obj.code, stderr), nil)
                 return
             end
             cb(nil, obj.stdout)
         end)
     end)
     if not ok then
-        cb("curl を起動できませんでした: " .. tostring(err), nil)
+        cb("Failed to start curl: " .. tostring(err), nil)
     end
 end
 
@@ -105,7 +105,7 @@ function M.request(url, opts, cb)
 
             if obj.code ~= 0 then
                 local stderr = (obj.stderr or ""):gsub("%s+$", "")
-                cb(("取得に失敗しました (%s) %s"):format(obj.code, stderr), nil, status, headers)
+                cb(("Request failed (%s) %s"):format(obj.code, stderr), nil, status, headers)
                 return
             end
             if status and status >= 400 then
@@ -117,7 +117,7 @@ function M.request(url, opts, cb)
     end)
     if not ok then
         cleanup()
-        cb("curl を起動できませんでした: " .. tostring(err), nil, nil, {})
+        cb("Failed to start curl: " .. tostring(err), nil, nil, {})
     end
 end
 

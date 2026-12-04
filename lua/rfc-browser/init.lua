@@ -37,7 +37,7 @@ end
 function M.open(input, opts)
     local number = util.normalize_number(input)
     if not number then
-        util.notify("RFC番号を指定してください（例: :RFCBrowser 9110）", vim.log.levels.ERROR)
+        util.notify("Please specify an RFC number (e.g. :RFCBrowser 9110)", vim.log.levels.ERROR)
         return
     end
 

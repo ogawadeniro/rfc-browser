@@ -196,7 +196,7 @@ local function render_entries(buf, win, entries, lines_map, width, empty_text)
     end
 
     if #entries == 0 then
-        lines[1] = "  " .. (empty_text or "(まだありません)")
+        lines[1] = "  " .. (empty_text or "(none yet)")
         marks[1] = { line = 1, col = 0, end_col = #lines[1], hl = "RfcBrowserHomeHint" }
     else
         for _, entry in ipairs(entries) do
@@ -238,7 +238,7 @@ local function render_bookmarks(state)
         store.bookmarks(),
         state.bookmark_lines,
         width,
-        "(まだありません)"
+        "(none yet)"
     )
 end
 
@@ -254,7 +254,7 @@ local function render_recent(state)
         store.recent(),
         state.recent_lines,
         width,
-        "(まだありません)"
+        "(none yet)"
     )
 end
 
@@ -266,19 +266,19 @@ local function update_footer(state)
 
     local win = vim.api.nvim_get_current_win()
     local km = config.options.keymaps
-    local tab_help = ("%s/%s タブ"):format(km.tab_next, km.tab_prev)
-    local close_help = ("%s 全閉じ"):format(km.tab_close)
+    local tab_help = ("%s/%s tabs"):format(km.tab_next, km.tab_prev)
+    local close_help = ("%s close all"):format(km.tab_close)
     local text
     if win == state.prompt_win then
-        text = ("<CR> 結果へ  Tab 次へ  f フィルタ  %s  %s"):format(tab_help, close_help)
+        text = ("<CR> results  Tab next  f filters  %s  %s"):format(tab_help, close_help)
     elseif win == state.results_win then
-        text = ("<CR> 開く  Tab 次へ  s 検索へ  f フィルタ  b ブクマ  r 最近  %s  %s"):format(tab_help, close_help)
+        text = ("<CR> open  Tab next  s search  f filters  b bookmarks  r recent  %s  %s"):format(tab_help, close_help)
     elseif win == state.bookmarks_win then
-        text = ("<CR> 開く  m 削除  Tab 次へ  s 検索へ  f フィルタ  r 最近  %s  %s"):format(tab_help, close_help)
+        text = ("<CR> open  m remove  Tab next  s search  f filters  r recent  %s  %s"):format(tab_help, close_help)
     elseif win == state.recent_win then
-        text = ("<CR> 開く  m 追加  Tab 次へ  s 検索へ  f フィルタ  b ブクマ  %s  %s"):format(tab_help, close_help)
+        text = ("<CR> open  m add  Tab next  s search  f filters  b bookmarks  %s  %s"):format(tab_help, close_help)
     else
-        text = ("Tab 次へ  s 検索へ  f フィルタ  b ブクマ  r 最近  %s  %s"):format(tab_help, close_help)
+        text = ("Tab next  s search  f filters  b bookmarks  r recent  %s  %s"):format(tab_help, close_help)
     end
     footer_ui.set(state.footer, text)
 end
@@ -335,7 +335,7 @@ local function update_results(state)
 
     local lines, marks = {}, {}
     local entries = {}
-    local title = " 検索結果 "
+    local title = " Search Results "
 
     local function hint(text)
         lines[#lines + 1] = "  " .. text
@@ -352,13 +352,13 @@ local function update_results(state)
     end
 
     if query == "" then
-        hint("検索語を入力してください")
-        hint("例: 9110 / http semantics")
+        hint("Type a search query")
+        hint("e.g. 9110 / http semantics")
     elseif not index.is_ready() then
         if state.index_error then
-            hint("インデックスを取得できませんでした")
+            hint("Failed to load the index")
         else
-            hint("インデックスを読み込み中...")
+            hint("Loading index...")
             index.ensure(function(err)
                 if states[state.buf] ~= state then
                     return
@@ -375,7 +375,7 @@ local function update_results(state)
         entries = index.search(query, config.options.search_limit, state.filters)
         state.results = entries
         if #entries == 0 then
-            hint("一致する RFC がありません")
+            hint("No matching RFCs")
         else
             local width = state.layout.results.width - 2
             for _, entry in ipairs(entries) do
@@ -392,7 +392,7 @@ local function update_results(state)
                 state.result_lines[#lines] = entry.number
             end
         end
-        title = (" 検索結果 (%d件) "):format(#entries)
+        title = (" Search Results (%d) "):format(#entries)
     end
 
     set_lines(state.results_buf, lines)
@@ -412,7 +412,7 @@ end
 -- フィルターウィンドウを開く
 local function open_filter_window(state)
     if not index.is_ready() then
-        util.notify("インデックスを読み込み中です", vim.log.levels.INFO)
+        util.notify("Loading the index", vim.log.levels.INFO)
         index.ensure(function(err)
             if not err and states[state.buf] == state then
                 open_filter_window(state)
@@ -494,7 +494,7 @@ end
 -- 選択中のRFCを開く
 local function open_entry(state, number)
     if not number then
-        util.notify("カーソル位置にRFCがありません", vim.log.levels.INFO)
+        util.notify("No RFC under the cursor", vim.log.levels.INFO)
         return
     end
 
@@ -515,11 +515,11 @@ end
 local function add_bookmark_from_recent(state)
     local number = cursor_number(state.recent_lines)
     if not number then
-        util.notify("カーソル位置にRFCがありません", vim.log.levels.INFO)
+        util.notify("No RFC under the cursor", vim.log.levels.INFO)
         return
     end
     if store.is_bookmarked(number) then
-        util.notify(("RFC%d はすでにブックマーク済みです"):format(number), vim.log.levels.INFO)
+        util.notify(("RFC%d is already bookmarked"):format(number), vim.log.levels.INFO)
         return
     end
 
@@ -531,7 +531,7 @@ local function add_bookmark_from_recent(state)
         end
     end
     store.add_bookmark(number, title)
-    util.notify(("RFC%d をブックマークに追加しました"):format(number), vim.log.levels.INFO)
+    util.notify(("Added RFC%d to bookmarks"):format(number), vim.log.levels.INFO)
     render_bookmarks(state)
     update_footer(state)
 end
@@ -540,13 +540,13 @@ end
 local function remove_bookmark_from_list(state)
     local number = cursor_number(state.bookmark_lines)
     if not number then
-        util.notify("カーソル位置にブックマークがありません", vim.log.levels.INFO)
+        util.notify("No bookmark under the cursor", vim.log.levels.INFO)
         return
     end
     if store.remove_bookmark(number) then
-        util.notify(("RFC%d のブックマークを外しました"):format(number), vim.log.levels.INFO)
+        util.notify(("Removed RFC%d from bookmarks"):format(number), vim.log.levels.INFO)
     else
-        util.notify(("RFC%d はブックマークされていません"):format(number), vim.log.levels.INFO)
+        util.notify(("RFC%d is not bookmarked"):format(number), vim.log.levels.INFO)
     end
     render_bookmarks(state)
     update_footer(state)
@@ -572,52 +572,52 @@ local function set_list_keymaps(state, buf, kind)
 
     vim.keymap.set("n", "<Tab>", function()
         cycle(state, 1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 次のウィンドウ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Next window" })
 
     vim.keymap.set("n", "<S-Tab>", function()
         cycle(state, -1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 前のウィンドウ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Previous window" })
 
     vim.keymap.set("n", "<CR>", function()
         open_entry(state, cursor_number(lines_map))
-    end, { buffer = buf, nowait = true, desc = "RFC: 選択中のRFCを開く" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Open selected RFC" })
 
     vim.keymap.set("n", "s", function()
         focus_prompt(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: 検索プロンプトへ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Search prompt" })
 
     vim.keymap.set("n", "b", function()
         focus_bookmarks(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: ブックマークへ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Bookmarks" })
 
     vim.keymap.set("n", "r", function()
         focus_recent(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: 最近開いたRFCへ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Recent RFCs" })
 
     vim.keymap.set("n", "f", function()
         open_filter_window(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: ステータスで絞り込む" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Filter by status" })
 
     vim.keymap.set("n", config.options.keymaps.tab_close, function()
         close_all_tabs()
-    end, { buffer = buf, nowait = true, desc = "RFC: タブを閉じる" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
 
     vim.keymap.set("n", config.options.keymaps.tab_next, function()
         switch_tab(1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 次のタブ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Next tab" })
 
     vim.keymap.set("n", config.options.keymaps.tab_prev, function()
         switch_tab(-1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 前のタブ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Previous tab" })
 
     if kind == "bookmarks" then
         vim.keymap.set("n", "m", function()
             remove_bookmark_from_list(state)
-        end, { buffer = buf, nowait = true, desc = "RFC: ブックマークを削除" })
+        end, { buffer = buf, nowait = true, desc = "RFC: Remove bookmark" })
     elseif kind == "recent" then
         vim.keymap.set("n", "m", function()
             add_bookmark_from_recent(state)
-        end, { buffer = buf, nowait = true, desc = "RFC: ブックマークに追加" })
+        end, { buffer = buf, nowait = true, desc = "RFC: Add bookmark" })
     end
 end
 
@@ -627,55 +627,55 @@ local function set_prompt_keymaps(state)
 
     vim.keymap.set("i", "<Tab>", function()
         cycle(state, 1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 次のウィンドウ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Next window" })
 
     vim.keymap.set("i", "<S-Tab>", function()
         cycle(state, -1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 前のウィンドウ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Previous window" })
 
     vim.keymap.set("i", "<CR>", function()
         focus_results(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: 検索結果へ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Search results" })
 
     vim.keymap.set("n", "<Tab>", function()
         cycle(state, 1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 次のウィンドウ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Next window" })
 
     vim.keymap.set("n", "<S-Tab>", function()
         cycle(state, -1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 前のウィンドウ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Previous window" })
 
     vim.keymap.set("n", "<CR>", function()
         focus_results(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: 検索結果へ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Search results" })
 
     vim.keymap.set("n", "s", function()
         focus_prompt(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: 検索プロンプトへ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Search prompt" })
 
     vim.keymap.set("n", "b", function()
         focus_bookmarks(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: ブックマークへ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Bookmarks" })
 
     vim.keymap.set("n", "r", function()
         focus_recent(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: 最近開いたRFCへ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Recent RFCs" })
 
     vim.keymap.set("n", "f", function()
         open_filter_window(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: ステータスで絞り込む" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Filter by status" })
 
     vim.keymap.set("n", config.options.keymaps.tab_close, function()
         close_all_tabs()
-    end, { buffer = buf, nowait = true, desc = "RFC: タブを閉じる" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
 
     vim.keymap.set("n", config.options.keymaps.tab_next, function()
         switch_tab(1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 次のタブ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Next tab" })
 
     vim.keymap.set("n", config.options.keymaps.tab_prev, function()
         switch_tab(-1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 前のタブ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Previous tab" })
 end
 
 -- トップページの状態を作る（ウィンドウはまだ開かない）
@@ -768,15 +768,15 @@ function M.activate(state)
 
     state.prompt_win = open_window(state.prompt_buf, state.layout.prompt, { cursorline = false })
     state.results_win = open_window(state.results_buf, state.layout.results, {
-        title = " 検索結果 ",
+        title = " Search Results ",
         cursorline = true,
     })
     state.bookmarks_win = open_window(state.bookmarks_buf, state.layout.bookmarks, {
-        title = " ブックマーク ",
+        title = " Bookmarks ",
         cursorline = true,
     })
     state.recent_win = open_window(state.recent_buf, state.layout.recent, {
-        title = " 最近開いたRFC ",
+        title = " Recent RFCs ",
         cursorline = true,
     })
 
@@ -856,9 +856,9 @@ end
 -- 検索結果のタイトルを組み立てる
 local function results_title(state)
     if state.query and state.query ~= "" and index.is_ready() then
-        return (" 検索結果 (%d件) "):format(#state.results)
+        return (" Search Results (%d) "):format(#state.results)
     end
-    return " 検索結果 "
+    return " Search Results "
 end
 
 -- 画面サイズに合わせて各ウィンドウを再配置する
@@ -888,8 +888,8 @@ function M.refresh(buf)
 
     move(state.prompt_win, layout.prompt, nil)
     move(state.results_win, layout.results, results_title(state))
-    move(state.bookmarks_win, layout.bookmarks, " ブックマーク ")
-    move(state.recent_win, layout.recent, " 最近開いたRFC ")
+    move(state.bookmarks_win, layout.bookmarks, " Bookmarks ")
+    move(state.recent_win, layout.recent, " Recent RFCs ")
 
     if state.footer then
         footer_ui.resize(state.footer, {

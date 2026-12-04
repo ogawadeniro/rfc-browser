@@ -133,7 +133,7 @@ end
 -- 返り値: { name = タグ名, attrs = {}, children = { 要素 | 文字列 } }
 function M.parse(xml)
     if type(xml) ~= "string" then
-        error("XML文字列が必要です")
+        error("XML text is required")
     end
 
     local root

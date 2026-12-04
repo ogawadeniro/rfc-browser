@@ -71,7 +71,7 @@ local body_buf = viewer.show(second, {})
 local state = viewer.states[body_buf]
 local original_select = vim.ui.select
 local prompts = {}
-local replies = { "いいえ", "はい", "はい" }
+local replies = { "No", "Yes", "Yes" }
 local call_count = 0
 
 vim.ui.select = function(_, opts, cb)
@@ -83,7 +83,7 @@ end
 -- いいえでは保存しない
 actions.toggle_cache(body_buf)
 t.eq(call_count, 1, "confirm shown")
-t.ok(prompts[1]:find("キャッシュしますか", 1, true), "cache confirm prompt")
+t.ok(prompts[1]:find("Cache the body", 1, true), "cache confirm prompt")
 t.eq(cache.exists("xml/rfc9999.xml"), false, "no cache on cancel")
 
 -- はいで保存する
@@ -102,7 +102,7 @@ t.ok(title_text:find("[XML]", 1, true), "source format in title")
 -- はいで削除する
 actions.toggle_cache(body_buf)
 t.eq(call_count, 3, "delete confirm shown")
-t.ok(prompts[3]:find("削除しますか", 1, true), "delete confirm prompt")
+t.ok(prompts[3]:find("Remove the cached body", 1, true), "delete confirm prompt")
 t.eq(cache.exists("xml/rfc9999.xml"), false, "cache deleted on yes")
 
 vim.ui.select = original_select

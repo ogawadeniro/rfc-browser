@@ -74,12 +74,12 @@ t.eq(vim.bo[state.prompt_buf].filetype, "rfc-home", "prompt filetype")
 t.ok(state.results_win and vim.api.nvim_win_is_valid(state.results_win), "results window")
 t.ok(state.bookmarks_win and vim.api.nvim_win_is_valid(state.bookmarks_win), "bookmarks window")
 t.ok(state.recent_win and vim.api.nvim_win_is_valid(state.recent_win), "recent window")
-t.ok(win_title(state.bookmarks_win):find("ブックマーク", 1, true), "bookmarks title")
-t.ok(win_title(state.recent_win):find("最近開いたRFC", 1, true), "recent title")
+t.ok(win_title(state.bookmarks_win):find("Bookmarks", 1, true), "bookmarks title")
+t.ok(win_title(state.recent_win):find("Recent RFCs", 1, true), "recent title")
 t.ok(state.footer, "home footer exists")
 local footer_cfg = vim.api.nvim_win_get_config(state.footer.win)
 t.eq(footer_cfg.focusable, false, "footer is not focusable")
-t.ok(buf_lines(state.footer.buf)[1]:find("結果へ", 1, true), "prompt footer help")
+t.ok(buf_lines(state.footer.buf)[1]:find("results", 1, true), "prompt footer help")
 
 -- 各ウィンドウの枠線が重ならず、画面内に収まること
 local function border_box(cfg)
@@ -122,7 +122,7 @@ t.eq(state.recent_lines[recent_line], 9110, "recent number")
 -- 検索語を入れると結果が絞り込まれること
 home._set_query(state, "http")
 t.eq(state.query, "http", "query")
-t.ok(win_title(state.results_win):find("検索結果", 1, true), "results title")
+t.ok(win_title(state.results_win):find("Search Results", 1, true), "results title")
 local result_lines = buf_lines(state.results_buf)
 t.ok(find_line(result_lines, "HTTP Semantics"), "result entry")
 local result_line = find_line(result_lines, "RFC 9110  HTTP Semantics")
@@ -161,7 +161,7 @@ t.ok(find_line(buf_lines(state.results_buf), "RFC 9111"), "unfiltered result res
 vim.api.nvim_set_current_win(state.prompt_win)
 press("<Tab>")
 t.eq(vim.api.nvim_get_current_win(), state.results_win, "tab moves to results")
-t.ok(buf_lines(state.footer.buf)[1]:find("開く", 1, true), "results footer help")
+t.ok(buf_lines(state.footer.buf)[1]:find("open", 1, true), "results footer help")
 
 -- Enter で検索プロンプトから結果へ移動すること
 vim.api.nvim_set_current_win(state.prompt_win)

@@ -428,7 +428,7 @@ end
 -- RFC XML 全体を解析してASTを返す
 function M.parse(root)
     if not xml.is_element(root) or root.name ~= "rfc" then
-        error("rfc 要素が見つかりません")
+        error("rfc element not found")
     end
 
     local doc = {

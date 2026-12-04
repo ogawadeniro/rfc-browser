@@ -200,12 +200,12 @@ function M.open_doc(doc, opts)
             end
         end
         if not oldest then
-            util.notify("タブの上限に達しています", vim.log.levels.WARN)
+            util.notify("Tab limit reached", vim.log.levels.WARN)
             return nil
         end
         remove(oldest)
         destroy(oldest)
-        util.notify(("タブ上限のため RFC%d を閉じました"):format(oldest.number), vim.log.levels.INFO)
+        util.notify(("Closed RFC%d because the tab limit was reached"):format(oldest.number), vim.log.levels.INFO)
     end
 
     if not origin_win then
@@ -250,7 +250,7 @@ function M.close_active()
         return
     end
     if active.kind == "home" then
-        util.notify("Homeタブは閉じられません", vim.log.levels.INFO)
+        util.notify("The Home tab cannot be closed", vim.log.levels.INFO)
         return
     end
 

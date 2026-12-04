@@ -568,7 +568,7 @@ end
 function M.parse(html, meta)
     local root = xml.parse(prepare_html(html))
     if not root then
-        error("HTMLの解析に失敗しました")
+        error("Failed to parse HTML")
     end
 
     local doc = {
@@ -607,7 +607,7 @@ function M.parse(html, meta)
             doc.preformatted_text = text
             return doc
         end
-        error("HTMLにセクションが見つかりません")
+        error("No sections found in HTML")
     end
     return doc
 end

@@ -221,12 +221,12 @@ local function refresh(cb, conditional)
         end
 
         if not body then
-            return cb(("index の取得に失敗しました (HTTP %s)"):format(tostring(status)), nil, false)
+            return cb(("Failed to fetch the index (HTTP %s)"):format(tostring(status)), nil, false)
         end
 
         local ok, map = pcall(M.parse, body)
         if not ok then
-            return cb("index.xml の解析に失敗しました: " .. tostring(map), nil, false)
+            return cb("Failed to parse index.xml: " .. tostring(map), nil, false)
         end
 
         entries = map

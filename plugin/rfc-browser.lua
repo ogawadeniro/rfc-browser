@@ -28,5 +28,5 @@ vim.api.nvim_create_user_command("RFCBrowser", function(args)
     require("rfc-browser").open(input, opts)
 end, {
     nargs = "*",
-    desc = "トップページを開く / RFCを開く（例: :RFCBrowser 9110）",
+    desc = "Open the home page / Open an RFC (e.g. :RFCBrowser 9110)",
 })

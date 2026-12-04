@@ -55,7 +55,7 @@ function M.jump(buf, target)
         return
     end
 
-    util.notify("リンク先が見つかりません: " .. tostring(target), vim.log.levels.WARN)
+    util.notify("Link target not found: " .. tostring(target), vim.log.levels.WARN)
 end
 
 -- カーソル位置のリンクを開く
@@ -87,7 +87,7 @@ function M.follow(buf)
     end
 
     if not chosen then
-        util.notify("カーソル位置にリンクがありません", vim.log.levels.WARN)
+        util.notify("No link under the cursor", vim.log.levels.WARN)
         return
     end
 
@@ -130,7 +130,7 @@ function M.goto_section_offset(buf, direction)
     end
 
     if not target then
-        util.notify(direction > 0 and "次のセクションがありません" or "前のセクションがありません", vim.log.levels.INFO)
+        util.notify(direction > 0 and "No next section" or "No previous section", vim.log.levels.INFO)
         return
     end
     jump_to_line(buf, target.line)
@@ -144,8 +144,8 @@ end
 
 -- はい / いいえ の確認プロンプトを出す
 local function confirm(prompt, on_yes)
-    vim.ui.select({ "はい", "いいえ" }, { prompt = prompt }, function(choice)
-        if choice == "はい" then
+    vim.ui.select({ "Yes", "No" }, { prompt = prompt }, function(choice)
+        if choice == "Yes" then
             on_yes()
         end
     end)
@@ -168,9 +168,9 @@ function M.toggle_bookmark(buf)
     local store = require("rfc-browser.core.store")
     local added = store.toggle_bookmark(doc.number, title or "")
     if added then
-        util.notify(("RFC%d をブックマークに追加しました"):format(doc.number), vim.log.levels.INFO)
+        util.notify(("Added RFC%d to bookmarks"):format(doc.number), vim.log.levels.INFO)
     else
-        util.notify(("RFC%d のブックマークを外しました"):format(doc.number), vim.log.levels.INFO)
+        util.notify(("Removed RFC%d from bookmarks"):format(doc.number), vim.log.levels.INFO)
     end
 end
 
@@ -187,26 +187,26 @@ function M.toggle_cache(buf)
     local cached = rfc.has_body_cache(doc)
 
     if cached then
-        confirm(("RFC%d の本文キャッシュを削除しますか？"):format(doc.number), function()
+        confirm(("Remove the cached body for RFC%d?"):format(doc.number), function()
             -- 確認中に画面が閉じられていたら何もしない
             if viewer.states[buf] ~= state then
                 return
             end
             rfc.uncache_body(doc)
-            util.notify(("RFC%d の本文キャッシュを削除しました"):format(doc.number), vim.log.levels.INFO)
+            util.notify(("Removed the body cache for RFC%d"):format(doc.number), vim.log.levels.INFO)
             viewer.refresh_title(buf)
         end)
         return
     end
 
-    confirm(("RFC%d の本文をキャッシュしますか？"):format(doc.number), function()
+    confirm(("Cache the body for RFC%d?"):format(doc.number), function()
         if viewer.states[buf] ~= state then
             return
         end
         if rfc.cache_body(doc) then
-            util.notify(("RFC%d の本文をキャッシュしました"):format(doc.number), vim.log.levels.INFO)
+            util.notify(("Cached the body for RFC%d"):format(doc.number), vim.log.levels.INFO)
         else
-            util.notify(("RFC%d のキャッシュ保存に失敗しました"):format(doc.number), vim.log.levels.ERROR)
+            util.notify(("Failed to cache RFC%d"):format(doc.number), vim.log.levels.ERROR)
         end
         viewer.refresh_title(buf)
     end)

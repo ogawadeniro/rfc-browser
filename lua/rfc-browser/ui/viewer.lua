@@ -238,7 +238,7 @@ end
 -- 本文ウィンドウ用のフッターテキスト
 local function body_footer_text()
     local km = config.options.keymaps
-    return ("%s リンク  %s/%s 移動  Tab/%s 目次  %s ブクマ  %s キャッシュ  %s/%s タブ  %s トップ  %s 閉じる"):format(
+    return ("%s links  %s/%s sections  Tab/%s contents  %s bookmark  %s cache  %s/%s tabs  %s home  %s close"):format(
         km.follow,
         km.next_section,
         km.prev_section,
@@ -255,7 +255,7 @@ end
 -- 目次ウィンドウ用のフッターテキスト
 local function toc_footer_text()
     local km = config.options.keymaps
-    return ("<CR> ジャンプ  Tab/Esc/%s 本文  %s/%s タブ  %s トップ  %s 閉じる"):format(
+    return ("<CR> jump  Tab/Esc/%s body  %s/%s tabs  %s home  %s close"):format(
         km.toc,
         km.tab_next,
         km.tab_prev,
@@ -365,7 +365,7 @@ local function open_toc(state)
             vim.api.nvim_set_current_win(state.body_win)
             update_footer(state)
         end
-    end, { buffer = buf, nowait = true, desc = "RFC: セクションへジャンプ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Jump to section" })
 
     local focus_body = function()
         M.focus_body(state.body_buf)
@@ -373,22 +373,22 @@ local function open_toc(state)
     local km = config.options.keymaps
     vim.keymap.set("n", km.home, function()
         go_home_tab(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: トップページへ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Go to Home tab" })
     vim.keymap.set("n", km.tab_next, function()
         switch_tab(1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 次のタブ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Next tab" })
     vim.keymap.set("n", km.tab_prev, function()
         switch_tab(-1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 前のタブ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Previous tab" })
     vim.keymap.set("n", km.tab_close, function()
         close_current_tab(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: タブを閉じる" })
-    vim.keymap.set("n", "<Tab>", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
-    vim.keymap.set("n", "<Esc>", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Close tab" })
+    vim.keymap.set("n", "<Tab>", focus_body, { buffer = buf, nowait = true, desc = "RFC: Back to body" })
+    vim.keymap.set("n", "<Esc>", focus_body, { buffer = buf, nowait = true, desc = "RFC: Back to body" })
     vim.keymap.set("n", km.toc, focus_body, {
         buffer = buf,
         nowait = true,
-        desc = "RFC: 本文へ戻る",
+        desc = "RFC: Back to body",
     })
 end
 
@@ -419,47 +419,47 @@ local function set_body_keymaps(state)
 
     vim.keymap.set("n", km.follow, function()
         actions.follow(buf)
-    end, { buffer = buf, nowait = true, desc = "RFC: リンクへジャンプ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Follow link" })
 
     vim.keymap.set("n", km.next_section, function()
         actions.goto_section_offset(buf, 1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 次のセクション" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Next section" })
 
     vim.keymap.set("n", km.prev_section, function()
         actions.goto_section_offset(buf, -1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 前のセクション" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Previous section" })
 
     vim.keymap.set("n", km.toc, function()
         M.focus_toc(buf)
-    end, { buffer = buf, nowait = true, desc = "RFC: 目次へ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Table of contents" })
 
     vim.keymap.set("n", "<Tab>", function()
         M.focus_toc(buf)
-    end, { buffer = buf, nowait = true, desc = "RFC: 目次へ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Table of contents" })
 
     vim.keymap.set("n", km.bookmark, function()
         actions.toggle_bookmark(buf)
-    end, { buffer = buf, nowait = true, desc = "RFC: ブックマーク切替" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Toggle bookmark" })
 
     vim.keymap.set("n", km.cache, function()
         actions.toggle_cache(buf)
-    end, { buffer = buf, nowait = true, desc = "RFC: 本文キャッシュ切替" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Toggle body cache" })
 
     vim.keymap.set("n", km.home, function()
         go_home_tab(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: トップページへ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Go to Home tab" })
 
     vim.keymap.set("n", km.tab_next, function()
         switch_tab(1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 次のタブ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Next tab" })
 
     vim.keymap.set("n", km.tab_prev, function()
         switch_tab(-1)
-    end, { buffer = buf, nowait = true, desc = "RFC: 前のタブ" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Previous tab" })
 
     vim.keymap.set("n", km.tab_close, function()
         close_current_tab(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: タブを閉じる" })
+    end, { buffer = buf, nowait = true, desc = "RFC: Close tab" })
 
     -- カーソル移動に合わせて目次を同期する
     local group = vim.api.nvim_create_augroup("RfcBrowserSync" .. buf, { clear = true })
@@ -570,7 +570,7 @@ function M.focus_toc(buf)
         vim.api.nvim_set_current_win(state.toc_win)
         update_footer(state)
     else
-        util.notify("目次ウィンドウがありません（画面幅が狭い可能性）", vim.log.levels.INFO)
+        util.notify("No table of contents window (the screen may be too narrow)", vim.log.levels.INFO)
     end
 end
 

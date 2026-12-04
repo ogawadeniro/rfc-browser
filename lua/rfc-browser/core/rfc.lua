@@ -76,7 +76,7 @@ function M.load(number, opts, cb)
         local function try(index)
             local format = formats[index]
             if not format then
-                local message = ("RFC%d の取得に失敗しました"):format(number)
+                local message = ("Failed to fetch RFC%d"):format(number)
                 if #errors > 0 then
                     message = message .. ": " .. table.concat(errors, " / ")
                 end
@@ -86,7 +86,7 @@ function M.load(number, opts, cb)
             local function finish(raw, from_cache)
                 local ok, doc = pcall(build_document, number, meta, format, raw, from_cache)
                 if not ok then
-                    errors[#errors + 1] = format .. " の解析に失敗: " .. tostring(doc)
+                    errors[#errors + 1] = format .. " parse failed: " .. tostring(doc)
                     return try(index + 1)
                 end
                 cb(nil, doc)
