@@ -53,9 +53,10 @@ end
 -- 見出し行かどうか判定する
 -- 返り値: number, title, depth
 local function match_heading(line)
-    local number, title = line:match("^(%d+[%d%.]*)%s+(.+)$")
-    if number then
-        -- "1." や "1.1." のような番号
+    -- 数字だけの行（"69  decimal ..." など）を見出しにしないよう、
+    -- 数字部分に必ず "." を含める
+    local number, title = line:match("^(%d[%d%.]*)%s+(.+)$")
+    if number and number:find("%.") then
         local depth = select(2, number:gsub("%.", ""))
         return (number:gsub("%.$", "")), title, depth
     end

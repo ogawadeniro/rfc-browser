@@ -21,6 +21,12 @@ local raw = table.concat({
     "",
     "   Body text.",
     "",
+    "69  decimal  (105  octal)  on  the  serving  host.",
+    "",
+    "0  and  511  bytes of data.",
+    "",
+    "0         Not defined, see error message (if any).",
+    "",
     "1.1.  Details",
     "",
     "   More text.",
@@ -62,6 +68,10 @@ t.eq(result.sections[1].number, "1", "section number")
 t.eq(result.sections[1].title, "Introduction", "section title")
 t.eq(result.sections[2].number, "1.1", "subsection number")
 t.eq(result.sections[3].number, "2", "second section")
+
+-- 数字で始まる本文を目次にしないこと
+t.ok(find_line("69  decimal"), "numeric body remains")
+t.ok(find_line("0         Not defined"), "error code body remains")
 
 for _, line in ipairs(result.lines) do
     t.ok(not line:find("%[Page"), "page footer removed")
