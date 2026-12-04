@@ -275,6 +275,32 @@ function M.close_active()
     activate(entries[index])
 end
 
+-- すべてのタブを閉じる
+function M.close_all()
+    active = nil
+    while #entries > 0 do
+        local entry = table.remove(entries)
+        if entry then
+            destroy(entry)
+        end
+    end
+    tabbar.close(bar)
+    bar = nil
+    if origin_win and vim.api.nvim_win_is_valid(origin_win) then
+        pcall(vim.api.nvim_set_current_win, origin_win)
+    end
+    origin_win = nil
+end
+
+-- 確認してからすべてのタブを閉じる
+function M.confirm_close_all()
+    vim.ui.select({ "はい", "いいえ" }, { prompt = "RFCBrowserをすべて閉じますか？" }, function(choice)
+        if choice == "はい" then
+            M.close_all()
+        end
+    end)
+end
+
 -- テスト用にタブ状態をリセットする
 function M._reset()
     while #entries > 0 do

@@ -264,17 +264,18 @@ local function update_footer(state)
     local win = vim.api.nvim_get_current_win()
     local km = config.options.keymaps
     local tab_help = ("%s/%s タブ"):format(km.tab_next, km.tab_prev)
+    local close_help = ("%s 全閉じ"):format(km.tab_close)
     local text
     if win == state.prompt_win then
-        text = ("<CR> 結果へ  Tab 次へ  %s"):format(tab_help)
+        text = ("<CR> 結果へ  Tab 次へ  %s  %s"):format(tab_help, close_help)
     elseif win == state.results_win then
-        text = ("<CR> 開く  Tab 次へ  s 検索へ  b ブクマ  r 最近  %s"):format(tab_help)
+        text = ("<CR> 開く  Tab 次へ  s 検索へ  b ブクマ  r 最近  %s  %s"):format(tab_help, close_help)
     elseif win == state.bookmarks_win then
-        text = ("<CR> 開く  m 削除  Tab 次へ  s 検索へ  r 最近  %s"):format(tab_help)
+        text = ("<CR> 開く  m 削除  Tab 次へ  s 検索へ  r 最近  %s  %s"):format(tab_help, close_help)
     elseif win == state.recent_win then
-        text = ("<CR> 開く  m 追加  Tab 次へ  s 検索へ  b ブクマ  %s"):format(tab_help)
+        text = ("<CR> 開く  m 追加  Tab 次へ  s 検索へ  b ブクマ  %s  %s"):format(tab_help, close_help)
     else
-        text = ("Tab 次へ  s 検索へ  b ブクマ  r 最近  %s"):format(tab_help)
+        text = ("Tab 次へ  s 検索へ  b ブクマ  r 最近  %s  %s"):format(tab_help, close_help)
     end
     footer_ui.set(state.footer, text)
 end
@@ -498,10 +499,10 @@ local function remove_bookmark_from_list(state)
     update_footer(state)
 end
 
--- タブ操作
-local function close_current_tab(_state)
-    -- Homeタブは閉じられない
-    util.notify("Homeタブは閉じられません", vim.log.levels.INFO)
+-- Homeタブのqは、確認してからRFCBrowser全体を閉じる
+local function close_all_tabs()
+    local tabs = require("rfc-browser.ui.tabs")
+    tabs.confirm_close_all()
 end
 
 local function switch_tab(direction)
@@ -542,7 +543,7 @@ local function set_list_keymaps(state, buf, kind)
     end, { buffer = buf, nowait = true, desc = "RFC: 最近開いたRFCへ" })
 
     vim.keymap.set("n", config.options.keymaps.tab_close, function()
-        close_current_tab(state)
+        close_all_tabs()
     end, { buffer = buf, nowait = true, desc = "RFC: タブを閉じる" })
 
     vim.keymap.set("n", config.options.keymaps.tab_next, function()
@@ -605,7 +606,7 @@ local function set_prompt_keymaps(state)
     end, { buffer = buf, nowait = true, desc = "RFC: 最近開いたRFCへ" })
 
     vim.keymap.set("n", config.options.keymaps.tab_close, function()
-        close_current_tab(state)
+        close_all_tabs()
     end, { buffer = buf, nowait = true, desc = "RFC: タブを閉じる" })
 
     vim.keymap.set("n", config.options.keymaps.tab_next, function()

@@ -151,8 +151,33 @@ tabs.close_active()
 list, active = tabs.list()
 t.eq(#list, 1, "home cannot be closed")
 t.eq(active.kind, "home", "home stays active")
+
+-- 確認で「いいえ」ならすべて閉じない
+local original_select = vim.ui.select
+local prompts = 0
+vim.ui.select = function(_, opts, cb)
+    prompts = prompts + 1
+    t.contains(opts.prompt, "すべて閉じ", "close all prompt")
+    cb("いいえ")
+end
+tabs.confirm_close_all()
+list, active = tabs.list()
+t.eq(#list, 1, "close all cancelled")
+t.eq(active.kind, "home", "home remains after cancel")
+
+-- 確認で「はい」ならすべて閉じる
+vim.ui.select = function(_, _, cb)
+    prompts = prompts + 1
+    cb("はい")
+end
+tabs.confirm_close_all()
+list, active = tabs.list()
+t.eq(#list, 0, "close all closes every tab")
+t.eq(active, nil, "no active tab after close all")
+t.eq(tabs._bar(), nil, "tabbar closed after close all")
+t.eq(prompts, 2, "confirmation shown twice")
+vim.ui.select = original_select
 tabs._reset()
-t.eq(tabs._bar(), nil, "tabbar closed after reset")
 
 vim.fn.delete(vim.fs.dirname(state_file), "rf")
 print("tabs_test: ok")

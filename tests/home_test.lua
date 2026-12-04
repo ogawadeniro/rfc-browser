@@ -206,7 +206,15 @@ vim.fn.delete(vim.fs.dirname(state_file), "rf")
 vim.cmd("runtime! plugin/rfc-browser.lua")
 vim.cmd("RFCBrowser")
 t.eq(vim.bo.filetype, "rfc-home", "bare command opens home")
+local original_select = vim.ui.select
+local prompted = false
+vim.ui.select = function(_, _, cb)
+    prompted = true
+    cb("はい")
+end
 press("q")
-t.eq(vim.bo.filetype, "rfc-home", "q does not close home")
+vim.ui.select = original_select
+t.ok(prompted, "q asks before closing all")
+t.ok(vim.bo.filetype ~= "rfc-home", "q closes all windows")
 
 print("home_test: ok")
