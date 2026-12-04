@@ -87,6 +87,23 @@ t.eq(#result.statuses, 0, "cleared statuses")
 t.eq(#result.streams, 0, "cleared streams")
 t.eq(result.hide_obsoleted, false, "cleared hide obsoleted")
 
+-- 選択解除して適用できる
+result = nil
+filter.open(
+    { statuses = { "INTERNET STANDARD", "PROPOSED STANDARD" }, streams = {}, hide_obsoleted = false },
+    { "INTERNET STANDARD", "PROPOSED STANDARD" },
+    { "IETF" },
+    function(value)
+        result = value
+    end
+)
+press("j")
+press("<Space>")
+press("<CR>")
+t.ok(result, "deselected filter applied")
+t.eq(#result.statuses, 1, "deselected status removed")
+t.eq(result.statuses[1], "PROPOSED STANDARD", "remaining status")
+
 -- Escでキャンセル
 result = "not nil"
 filter.open(

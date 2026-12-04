@@ -34,11 +34,15 @@ local function export_filters(selected)
         streams = {},
         hide_obsoleted = selected.hide_obsoleted,
     }
-    for value in pairs(selected.statuses) do
-        out.statuses[#out.statuses + 1] = value
+    for value, enabled in pairs(selected.statuses) do
+        if enabled then
+            out.statuses[#out.statuses + 1] = value
+        end
     end
-    for value in pairs(selected.streams) do
-        out.streams[#out.streams + 1] = value
+    for value, enabled in pairs(selected.streams) do
+        if enabled then
+            out.streams[#out.streams + 1] = value
+        end
     end
     table.sort(out.statuses)
     table.sort(out.streams)
@@ -241,7 +245,11 @@ function M.open(filters, statuses, streams, cb)
             selected[item.key] = not selected[item.key]
             rebuild()
         elseif item.kind == "option" then
-            selected[item.category][item.value] = not selected[item.category][item.value]
+            if selected[item.category][item.value] then
+                selected[item.category][item.value] = nil
+            else
+                selected[item.category][item.value] = true
+            end
             rebuild()
         elseif item.kind == "clear" then
             clear()
