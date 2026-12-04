@@ -108,7 +108,8 @@ local function compute_layout(override_width)
     -- 画面下端に余白を残し、フッターはRFCBrowserの一番下へ置く
     local bottom_margin = 2
     local footer_row = math.max(usable_lines - 1 - bottom_margin, top + 3)
-    local height = math.max(footer_row - 1 - top, 1)
+    -- フッターとの間に1行空けて、枠線とフッターの両方を見せる
+    local height = math.max(footer_row - 2 - top, 1)
 
     local show_toc = cols >= 80
     local toc_width = show_toc and math.min(40, math.max(22, math.floor(cols * 0.22))) or 0
@@ -196,21 +197,21 @@ end
 -- 本文ウィンドウ用のフッターテキスト
 local function body_footer_text()
     local km = config.options.keymaps
-    return ("%s リンク  %s 次  %s 前  %s 目次  %s ブクマ  %s キャッシュ  %s トップ  %s 閉じる"):format(
+    return ("%s リンク  %s 次  %s 前  %s 目次  %s ブクマ  %s キャッシュ  %s トップ"):format(
         km.follow,
         km.next_section,
         km.prev_section,
         km.toc,
         km.bookmark,
         km.cache,
-        km.home,
-        km.close
+        km.home
     )
 end
 
 -- 目次ウィンドウ用のフッターテキスト
 local function toc_footer_text()
-    return "<CR> ジャンプ  q/Esc 本文へ"
+    local km = config.options.keymaps
+    return ("<CR> ジャンプ  %s トップ  Esc/%s 本文へ"):format(km.home, km.toc)
 end
 
 -- 現在のフォーカスに合わせてフッターを更新する
@@ -292,9 +293,15 @@ local function open_toc(state)
     local focus_body = function()
         M.focus_body(state.body_buf)
     end
-    vim.keymap.set("n", "q", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
+    vim.keymap.set("n", config.options.keymaps.home, function()
+        require("rfc-browser.ui.actions").back_home(state.body_buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: トップページへ" })
     vim.keymap.set("n", "<Esc>", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
-    vim.keymap.set("n", "<Tab>", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
+    vim.keymap.set("n", config.options.keymaps.toc, focus_body, {
+        buffer = buf,
+        nowait = true,
+        desc = "RFC: 本文へ戻る",
+    })
 end
 
 -- 本文ウィンドウを開く
@@ -321,10 +328,6 @@ local function set_body_keymaps(state)
     local buf = state.body_buf
     local actions = require("rfc-browser.ui.actions")
     local km = config.options.keymaps
-
-    vim.keymap.set("n", km.close, function()
-        M.close(buf)
-    end, { buffer = buf, nowait = true, desc = "RFC: 閉じる" })
 
     vim.keymap.set("n", km.follow, function()
         actions.follow(buf)

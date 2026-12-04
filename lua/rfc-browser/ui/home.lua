@@ -39,7 +39,8 @@ local function compute_layout()
     local bottom_margin = 2
     local footer_row = math.max(usable_lines - 1 - bottom_margin, 3)
     local top = 1
-    local content_bottom = math.max(footer_row - 2, top)
+    -- フッターとの間に1行空けて、枠線とフッターの両方を見せる
+    local content_bottom = math.max(footer_row - 3, top)
     local content_height = math.max(content_bottom - top + 1, 1)
     local overhead = 2
 

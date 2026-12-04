@@ -29,13 +29,12 @@ M.defaults = {
     end,
     -- バッファローカルのキーマップ
     keymaps = {
-        close = "q",
         follow = "<CR>",
         next_section = "]]",
         prev_section = "[[",
         toc = "gO",
         -- トップページへ戻る
-        home = "gh",
+        home = "q",
         -- ブックマークの追加・削除
         bookmark = "m",
         -- 本文キャッシュの追加・削除（確認プロンプトあり）

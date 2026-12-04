@@ -91,8 +91,8 @@ t.ok(prompt_box.top >= 0, "prompt border is inside screen")
 -- フッターは画面全体ではなくRFCBrowserのウィンドウ幅に合わせる
 t.eq(footer_cfg.col, prompt_box.left, "footer aligns with RFCBrowser left edge")
 t.eq(footer_cfg.width, recent_box.right - prompt_box.left + 1, "footer aligns with RFCBrowser width")
-t.eq(footer_cfg.row, results_box.bottom + 1, "footer is below results border")
-t.eq(footer_cfg.row, recent_box.bottom + 1, "footer is below recent border")
+t.eq(footer_cfg.row, results_box.bottom + 2, "footer has one gap below results border")
+t.eq(footer_cfg.row, recent_box.bottom + 2, "footer has one gap below recent border")
 t.ok(footer_cfg.row + 2 < vim.o.lines - vim.o.cmdheight, "footer is not at screen bottom")
 
 -- 右側の一覧にブックマークと履歴が表示されること
