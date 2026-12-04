@@ -294,7 +294,7 @@ end
 
 -- 確認してからすべてのタブを閉じる
 function M.confirm_close_all()
-    vim.ui.select({ "はい", "いいえ" }, { prompt = "RFCBrowserをすべて閉じますか？" }, function(choice)
+    require("rfc-browser.ui.confirm").ask("RFCBrowserをすべて閉じますか？", function(choice)
         if choice == "はい" then
             M.close_all()
         end

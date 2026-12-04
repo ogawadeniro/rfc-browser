@@ -153,11 +153,12 @@ t.eq(#list, 1, "home cannot be closed")
 t.eq(active.kind, "home", "home stays active")
 
 -- 確認で「いいえ」ならすべて閉じない
-local original_select = vim.ui.select
+local confirm = require("rfc-browser.ui.confirm")
+local original_ask = confirm.ask
 local prompts = 0
-vim.ui.select = function(_, opts, cb)
+confirm.ask = function(prompt, cb)
     prompts = prompts + 1
-    t.contains(opts.prompt, "すべて閉じ", "close all prompt")
+    t.contains(prompt, "すべて閉じ", "close all prompt")
     cb("いいえ")
 end
 tabs.confirm_close_all()
@@ -166,7 +167,7 @@ t.eq(#list, 1, "close all cancelled")
 t.eq(active.kind, "home", "home remains after cancel")
 
 -- 確認で「はい」ならすべて閉じる
-vim.ui.select = function(_, _, cb)
+confirm.ask = function(_, cb)
     prompts = prompts + 1
     cb("はい")
 end
@@ -176,7 +177,7 @@ t.eq(#list, 0, "close all closes every tab")
 t.eq(active, nil, "no active tab after close all")
 t.eq(tabs._bar(), nil, "tabbar closed after close all")
 t.eq(prompts, 2, "confirmation shown twice")
-vim.ui.select = original_select
+confirm.ask = original_ask
 tabs._reset()
 
 vim.fn.delete(vim.fs.dirname(state_file), "rf")
