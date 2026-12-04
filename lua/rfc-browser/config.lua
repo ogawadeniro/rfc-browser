@@ -11,6 +11,12 @@ M.defaults = {
     request_timeout = 60,
     -- 本文の折り返し幅。nil ならウィンドウ幅に追従する
     text_width = nil,
+    -- 最近開いたRFCとして保持する件数
+    recent_limit = 10,
+    -- 検索結果の最大件数
+    search_limit = 30,
+    -- ブックマーク・履歴の保存先。nil なら stdpath("data")/rfc-browser/state.json
+    state_file = nil,
     -- status-of-memo / copyright などを表示するか
     show_boilerplate = false,
     -- RFC index の取得先
@@ -30,6 +36,10 @@ M.defaults = {
         next_section = "]]",
         prev_section = "[[",
         toc = "gO",
+        -- トップページへ戻る
+        home = "gh",
+        -- ブックマークの追加・削除
+        bookmark = "m",
     },
 }
 
