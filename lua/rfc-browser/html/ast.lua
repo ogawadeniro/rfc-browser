@@ -475,6 +475,22 @@ parse_section = function(node, depth, aliases)
     return section
 end
 
+-- pre 要素のテキストを集める（HTML化テキスト用）
+local function collect_pres(node, out)
+    if not node or type(node) == "string" then
+        return
+    end
+    if node.name == "pre" then
+        out[#out + 1] = raw_text(node)
+        return
+    end
+    for _, child in ipairs(node.children or {}) do
+        if xml.is_element(child) then
+            collect_pres(child, out)
+        end
+    end
+end
+
 -- セクションを再帰的に集める
 collect_sections = function(node, depth, out, aliases, front)
     for _, child in ipairs(node and node.children or {}) do
@@ -509,9 +525,12 @@ end
 local function prepare_html(html)
     local body_start = html:find("<body", 1, true)
     local body_end = html:find("</body>", 1, true)
-    local body = html
+    local body
     if body_start then
         body = html:sub(body_start, body_end and (body_end + 6) or #html)
+    else
+        -- <body> がないHTML化テキストでも、複数の <pre> を拾えるように包む
+        body = "<body>" .. html .. "</body>"
     end
 
     body = body:gsub("<!%-%-.-%-%->", "")
@@ -580,6 +599,14 @@ function M.parse(html, meta)
 
     collect_sections(root, 1, doc.sections, {}, doc.front)
     if #doc.sections == 0 then
+        -- 古いRFCのHTMLは <pre> だけのHTML化テキストになっている
+        local pres = {}
+        collect_pres(root, pres)
+        local text = table.concat(pres, "\n"):gsub("^%s*\n", ""):gsub("\n%s*$", "")
+        if text ~= "" then
+            doc.preformatted_text = text
+            return doc
+        end
         error("HTMLにセクションが見つかりません")
     end
     return doc

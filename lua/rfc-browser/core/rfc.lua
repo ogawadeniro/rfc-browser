@@ -146,7 +146,17 @@ end
 function M.render(doc, opts)
     opts = opts or {}
     opts.meta = doc.meta
-    if doc.format == "xml" or doc.format == "html" then
+    if doc.format == "xml" then
+        return render_text.render(doc.ast, opts)
+    elseif doc.format == "html" then
+        if doc.ast.preformatted_text then
+            -- HTML化テキストは中身をTXTと同じように整形する
+            return render_txt.render({
+                number = doc.number,
+                meta = doc.meta,
+                raw = doc.ast.preformatted_text,
+            }, opts)
+        end
         return render_text.render(doc.ast, opts)
     end
     return render_txt.render(doc, opts)
