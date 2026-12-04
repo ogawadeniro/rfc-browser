@@ -701,7 +701,7 @@ function M.render(doc, opts)
     head:flush()
 
     local toc = Builder.new()
-    local has_toc = #flat > 0
+    local has_toc = opts.show_toc ~= false and #flat > 0
     if has_toc then
         render_toc(toc, flat, doc.toc_depth)
     end

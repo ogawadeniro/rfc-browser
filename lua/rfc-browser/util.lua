@@ -54,6 +54,44 @@ function M.split_by_width(text, width)
     return chunks
 end
 
+-- セクション番号を表示用に整形する
+function M.format_section_number(number, depth)
+    if not number then
+        return nil
+    end
+    local appendix = number:match("^appendix%.(.+)$")
+    if appendix then
+        if depth == 1 then
+            return "Appendix " .. appendix:upper()
+        end
+        return appendix:upper()
+    end
+    return number
+end
+
+-- 表示幅で文字列を切り詰める
+function M.truncate(text, width)
+    if width <= 0 then
+        return ""
+    end
+    if M.display_width(text) <= width then
+        return text
+    end
+    local out = {}
+    local w = 0
+    local count = vim.fn.strchars(text)
+    for i = 0, count - 1 do
+        local ch = vim.fn.strcharpart(text, i, 1)
+        local cw = M.display_width(ch)
+        if w + cw > width - 1 then
+            break
+        end
+        out[#out + 1] = ch
+        w = w + cw
+    end
+    return table.concat(out) .. "…"
+end
+
 -- 文字列を行に分割する（改行コードを吸収）
 function M.split_lines(text)
     local lines = {}

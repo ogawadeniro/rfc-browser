@@ -1,12 +1,14 @@
--- RFCの表示バッファとウィンドウを管理するモジュール
+-- RFC表示用のフローティングウィンドウ（本文＋目次）を管理するモジュール
 local config = require("rfc-browser.config")
 local util = require("rfc-browser.util")
 local rfc = require("rfc-browser.core.rfc")
 
 local M = {}
 
--- extmark用の名前空間
+-- 本文のextmark用名前空間
 M.namespace = vim.api.nvim_create_namespace("rfc-browser")
+-- 目次の現在位置表示用名前空間
+local toc_namespace = vim.api.nvim_create_namespace("rfc-browser-toc")
 
 -- バッファごとの表示状態
 local states = setmetatable({}, { __mode = "k" })
@@ -31,6 +33,29 @@ local function define_highlights()
 end
 
 define_highlights()
+
+-- スクラッチバッファの基本設定
+local function init_scratch(buf, filetype)
+    vim.bo[buf].buftype = "nofile"
+    vim.bo[buf].bufhidden = "wipe"
+    vim.bo[buf].swapfile = false
+    vim.bo[buf].undolevels = -1
+    vim.bo[buf].filetype = filetype
+end
+
+-- フローティングウィンドウの見た目を整える
+local function configure_window(win, opts)
+    opts = opts or {}
+    vim.wo[win].wrap = false
+    vim.wo[win].number = false
+    vim.wo[win].relativenumber = false
+    vim.wo[win].signcolumn = "no"
+    vim.wo[win].foldcolumn = "0"
+    vim.wo[win].list = false
+    vim.wo[win].spell = false
+    vim.wo[win].cursorline = opts.cursorline or false
+    vim.wo[win].winhighlight = "Normal:NormalFloat,FloatBorder:FloatBorder,FloatTitle:Title"
+end
 
 -- extmarkをバッファへ適用する
 local function apply_marks(buf, result)
@@ -57,6 +82,8 @@ local function render_into(buf, doc, width)
     local result = rfc.render(doc, {
         width = width,
         show_boilerplate = config.options.show_boilerplate,
+        -- 目次は専用ウィンドウに表示する
+        show_toc = false,
     })
 
     local ns = M.namespace
@@ -69,21 +96,189 @@ local function render_into(buf, doc, width)
     return result
 end
 
--- ウィンドウに合わせた本文幅を計算する
-local function calc_width(win)
-    if config.options.text_width then
-        return config.options.text_width
+-- 画面サイズから本文・目次の配置を計算する
+-- override_width: 本文の内容幅を明示したい場合（設定より優先）
+local function compute_layout(override_width)
+    local cols = vim.o.columns
+    local usable_lines = vim.o.lines - vim.o.cmdheight
+    local margin_x = math.max(2, math.min(8, math.floor(cols * 0.03)))
+    local margin_y = math.max(1, math.min(3, math.floor(usable_lines * 0.04)))
+    local top = margin_y + 1
+    -- 枠と下部の余白を考慮した内側の高さ
+    local height = math.max(5, usable_lines - top - 4)
+
+    local show_toc = cols >= 80
+    local toc_width = show_toc and math.min(40, math.max(22, math.floor(cols * 0.22))) or 0
+    local body_width = cols - margin_x * 2 - 4
+    if show_toc then
+        -- 目次と本文の枠が接するように間隔を空けない
+        body_width = cols - (margin_x + toc_width + 2) - margin_x - 4
     end
-    return math.max(vim.api.nvim_win_get_width(win) - 4, 20)
+
+    -- 本文が狭すぎる場合は目次を諦める
+    if show_toc and body_width < 30 then
+        show_toc = false
+        toc_width = 0
+        body_width = cols - margin_x * 2 - 4
+    end
+
+    -- 本文の最大幅を設定・引数で制限する
+    local requested = override_width or config.options.text_width
+    if requested and show_toc and requested + 2 > body_width then
+        -- 指定幅を確保するために目次を諦める
+        show_toc = false
+        toc_width = 0
+        body_width = cols - margin_x * 2 - 4
+    end
+    if requested then
+        body_width = math.min(body_width, requested + 2)
+    end
+    body_width = math.max(body_width, 20)
+
+    -- 枠（左右1列ずつ）を含めた全体幅を求めて中央に寄せる
+    local outer_width = body_width + 2
+    if show_toc then
+        outer_width = outer_width + toc_width + 2
+    end
+    local start_col = math.max(margin_x - 1, math.floor((cols - outer_width) / 2))
+    local toc_col = start_col + 1
+    local body_col = toc_col
+    if show_toc then
+        body_col = toc_col + toc_width + 2
+    end
+
+    return {
+        show_toc = show_toc,
+        top = top,
+        height = height,
+        toc = {
+            row = top,
+            col = toc_col,
+            width = toc_width,
+            height = height,
+        },
+        body = {
+            row = top,
+            col = body_col,
+            width = body_width,
+            height = height,
+        },
+    }
+end
+
+-- 本文ウィンドウのタイトルを組み立てる
+local function body_title(doc, width)
+    local meta = doc.meta or {}
+    local title = meta.title
+    if not title and doc.ast and doc.ast.front then
+        title = doc.ast.front.title
+    end
+    local text = "RFC " .. tostring(doc.number)
+    if title and title ~= "" then
+        text = text .. " · " .. title
+    end
+    return " " .. util.truncate(text, math.max(width - 4, 10)) .. " "
+end
+
+-- 目次の表示行を組み立てる
+local function build_toc_lines(state)
+    local width = math.max(state.layout.toc.width - 2, 5)
+    local lines = {}
+    for _, section in ipairs(state.result.sections) do
+        local indent = string.rep("  ", math.max(section.depth - 1, 0))
+        local number = util.format_section_number(section.number, section.depth)
+        local text = indent .. (number and (number .. "  ") or "") .. section.title
+        lines[#lines + 1] = util.truncate(text, width)
+    end
+    return lines
+end
+
+-- 目次バッファの内容を更新する
+local function update_toc(state)
+    if not state.toc_buf or not vim.api.nvim_buf_is_valid(state.toc_buf) then
+        return
+    end
+    local lines = build_toc_lines(state)
+    vim.bo[state.toc_buf].modifiable = true
+    vim.api.nvim_buf_set_lines(state.toc_buf, 0, -1, false, lines)
+    vim.bo[state.toc_buf].modifiable = false
+    M.sync_toc(state.body_buf)
+end
+
+-- 目次ウィンドウを開く
+local function open_toc(state)
+    if not state.layout.show_toc then
+        return
+    end
+
+    local buf = vim.api.nvim_create_buf(false, true)
+    init_scratch(buf, "rfc-toc")
+    state.toc_buf = buf
+
+    state.toc_win = vim.api.nvim_open_win(buf, false, {
+        relative = "editor",
+        row = state.layout.toc.row,
+        col = state.layout.toc.col,
+        width = state.layout.toc.width,
+        height = state.layout.toc.height,
+        style = "minimal",
+        border = "rounded",
+        title = " Contents ",
+        title_pos = "center",
+        zindex = 40,
+    })
+    configure_window(state.toc_win, { cursorline = true })
+
+    update_toc(state)
+
+    -- 目次側のキーマップ
+    vim.keymap.set("n", "<CR>", function()
+        local index = vim.api.nvim_win_get_cursor(state.toc_win)[1]
+        local section = state.result.sections[index]
+        if section and state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
+            pcall(vim.api.nvim_win_set_cursor, state.body_win, { section.line, 0 })
+            M.sync_toc(state.body_buf, section.line)
+            vim.api.nvim_set_current_win(state.body_win)
+        end
+    end, { buffer = buf, nowait = true, desc = "RFC: セクションへジャンプ" })
+
+    local focus_body = function()
+        if state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
+            vim.api.nvim_set_current_win(state.body_win)
+        end
+    end
+    vim.keymap.set("n", "q", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
+    vim.keymap.set("n", "<Esc>", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
+    vim.keymap.set("n", "gO", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
+end
+
+-- 本文ウィンドウを開く
+local function open_body(state)
+    local layout = state.layout
+    local win = vim.api.nvim_open_win(state.body_buf, true, {
+        relative = "editor",
+        row = layout.body.row,
+        col = layout.body.col,
+        width = layout.body.width,
+        height = layout.body.height,
+        style = "minimal",
+        border = "rounded",
+        title = body_title(state.doc, layout.body.width),
+        title_pos = "left",
+        zindex = 50,
+    })
+    configure_window(win, { cursorline = true })
+    return win
 end
 
 -- バッファローカルのキーマップを設定する
-local function set_keymaps(buf)
+local function set_body_keymaps(state)
+    local buf = state.body_buf
     local actions = require("rfc-browser.ui.actions")
     local km = config.options.keymaps
 
     vim.keymap.set("n", km.close, function()
-        pcall(vim.api.nvim_buf_delete, buf, { force = true })
+        M.close(buf)
     end, { buffer = buf, nowait = true, desc = "RFC: 閉じる" })
 
     vim.keymap.set("n", km.follow, function()
@@ -99,73 +294,201 @@ local function set_keymaps(buf)
     end, { buffer = buf, nowait = true, desc = "RFC: 前のセクション" })
 
     vim.keymap.set("n", km.toc, function()
-        actions.open_toc(buf)
-    end, { buffer = buf, nowait = true, desc = "RFC: 目次" })
+        M.focus_toc(buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: 目次へ" })
+
+    -- カーソル移動に合わせて目次を同期する
+    local group = vim.api.nvim_create_augroup("RfcBrowserSync" .. buf, { clear = true })
+    vim.api.nvim_create_autocmd("CursorMoved", {
+        group = group,
+        buffer = buf,
+        callback = function()
+            M.sync_toc(buf)
+        end,
+    })
 end
 
--- バッファの表示オプションを整える
-local function set_buffer_options(buf)
-    vim.bo[buf].buftype = "nofile"
-    vim.bo[buf].bufhidden = "wipe"
-    vim.bo[buf].swapfile = false
-    vim.bo[buf].undolevels = -1
-    vim.bo[buf].modifiable = false
-    vim.bo[buf].filetype = "rfc"
-    vim.wo.wrap = false
-    vim.wo.number = false
-    vim.wo.relativenumber = false
-    vim.wo.signcolumn = "no"
-    vim.wo.list = false
-    vim.wo.cursorline = true
-end
-
--- ドキュメントを表示する
+-- ドキュメントをフローティングUIで表示する
 function M.show(doc, opts)
     opts = opts or {}
 
+    local parent_win = vim.api.nvim_get_current_win()
     local buf = vim.api.nvim_create_buf(false, true)
-    vim.api.nvim_win_set_buf(0, buf)
-    set_buffer_options(buf)
+    init_scratch(buf, "rfc")
 
-    local win = vim.api.nvim_get_current_win()
-    local width = opts.width or calc_width(win)
-    local result = render_into(buf, doc, width)
-
-    states[buf] = {
+    local layout = compute_layout(opts.width)
+    local state = {
         doc = doc,
-        width = width,
-        result = result,
+        body_buf = buf,
+        parent_win = parent_win,
+        layout = layout,
+        width_override = opts.width,
+        width = math.max(layout.body.width - 2, 20),
     }
+    states[buf] = state
 
-    set_keymaps(buf)
-    vim.api.nvim_win_set_cursor(win, { 1, 0 })
+    state.result = render_into(buf, doc, state.width)
+
+    -- 目次を先に開き、本文を後から開いてフォーカスする
+    open_toc(state)
+    state.body_win = open_body(state)
+
+    set_body_keymaps(state)
+    M.sync_toc(buf, 1)
+    vim.api.nvim_win_set_cursor(state.body_win, { 1, 0 })
     return buf
 end
 
--- 現在のウィンドウ幅に合わせて再レンダリングする
+-- 目次ウィンドウへフォーカスを移す
+function M.focus_toc(buf)
+    local state = states[buf]
+    if not state then
+        return
+    end
+    if state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) then
+        vim.api.nvim_set_current_win(state.toc_win)
+    else
+        util.notify("目次ウィンドウがありません（画面幅が狭い可能性）", vim.log.levels.INFO)
+    end
+end
+
+-- 本文ウィンドウへフォーカスを移す
+function M.focus_body(buf)
+    local state = states[buf]
+    if state and state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
+        vim.api.nvim_set_current_win(state.body_win)
+    end
+end
+
+-- 本文のカーソル位置に合わせて目次を同期する
+function M.sync_toc(buf, line)
+    local state = states[buf]
+    if not state or not state.toc_buf or not vim.api.nvim_buf_is_valid(state.toc_buf) then
+        return
+    end
+    if not state.toc_win or not vim.api.nvim_win_is_valid(state.toc_win) then
+        return
+    end
+
+    if not line then
+        if not state.body_win or not vim.api.nvim_win_is_valid(state.body_win) then
+            return
+        end
+        line = vim.api.nvim_win_get_cursor(state.body_win)[1]
+    end
+
+    -- 現在行以前で最後のセクションを探す
+    local index = 1
+    for i, section in ipairs(state.result.sections) do
+        if section.line <= line then
+            index = i
+        else
+            break
+        end
+    end
+
+    vim.api.nvim_buf_clear_namespace(state.toc_buf, toc_namespace, 0, -1)
+    pcall(vim.api.nvim_buf_set_extmark, state.toc_buf, toc_namespace, index - 1, 0, {
+        line_hl_group = "Visual",
+        priority = 50,
+    })
+
+    -- 目次を操作中でなければカーソルも追従させる
+    if vim.api.nvim_get_current_win() ~= state.toc_win then
+        pcall(vim.api.nvim_win_set_cursor, state.toc_win, { index, 0 })
+    end
+end
+
+-- 表示を閉じる
+function M.close(buf)
+    local state = states[buf]
+    if not state then
+        if vim.api.nvim_buf_is_valid(buf) then
+            pcall(vim.api.nvim_buf_delete, buf, { force = true })
+        end
+        return
+    end
+
+    states[buf] = nil
+    if state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) then
+        pcall(vim.api.nvim_win_close, state.toc_win, true)
+    end
+    if state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
+        pcall(vim.api.nvim_win_close, state.body_win, true)
+    end
+    if vim.api.nvim_buf_is_valid(buf) then
+        pcall(vim.api.nvim_buf_delete, buf, { force = true })
+    end
+    if state.toc_buf and vim.api.nvim_buf_is_valid(state.toc_buf) then
+        pcall(vim.api.nvim_buf_delete, state.toc_buf, { force = true })
+    end
+    if state.parent_win and vim.api.nvim_win_is_valid(state.parent_win) then
+        pcall(vim.api.nvim_set_current_win, state.parent_win)
+    end
+end
+
+-- 現在のウィンドウサイズに合わせて再レイアウトする
 function M.refresh(buf)
     local state = states[buf]
     if not state then
         return
     end
-    local win = vim.fn.bufwinid(buf)
-    if win == -1 then
-        return
+
+    local layout = compute_layout(state.width_override)
+    state.layout = layout
+    state.width = math.max(layout.body.width - 2, 20)
+
+    if state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
+        vim.api.nvim_win_set_config(state.body_win, {
+            relative = "editor",
+            row = layout.body.row,
+            col = layout.body.col,
+            width = layout.body.width,
+            height = layout.body.height,
+            title = body_title(state.doc, layout.body.width),
+            title_pos = "left",
+        })
     end
-    local width = calc_width(win)
-    local cursor = vim.api.nvim_win_get_cursor(win)
-    state.width = width
-    state.result = render_into(buf, state.doc, width)
-    pcall(vim.api.nvim_win_set_cursor, win, {
-        math.min(cursor[1], #state.result.lines),
-        cursor[2],
-    })
+
+    if layout.show_toc then
+        if not state.toc_win or not vim.api.nvim_win_is_valid(state.toc_win) then
+            open_toc(state)
+        else
+            vim.api.nvim_win_set_config(state.toc_win, {
+                relative = "editor",
+                row = layout.toc.row,
+                col = layout.toc.col,
+                width = layout.toc.width,
+                height = layout.toc.height,
+            })
+        end
+    elseif state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) then
+        pcall(vim.api.nvim_win_close, state.toc_win, true)
+        state.toc_win = nil
+        if state.toc_buf and vim.api.nvim_buf_is_valid(state.toc_buf) then
+            pcall(vim.api.nvim_buf_delete, state.toc_buf, { force = true })
+        end
+        state.toc_buf = nil
+    end
+
+    local cursor = { 1, 0 }
+    if state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
+        cursor = vim.api.nvim_win_get_cursor(state.body_win)
+    end
+
+    state.result = render_into(buf, state.doc, state.width)
+    update_toc(state)
+
+    if state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
+        pcall(vim.api.nvim_win_set_cursor, state.body_win, {
+            math.min(cursor[1], #state.result.lines),
+            cursor[2],
+        })
+    end
 end
 
--- リサイズ時に自動で再レンダリングする
-local resize_group = vim.api.nvim_create_augroup("RfcBrowserResize", { clear = false })
-vim.api.nvim_create_autocmd("WinResized", {
-    group = resize_group,
+-- リサイズ時に自動で再レイアウトする
+vim.api.nvim_create_autocmd("VimResized", {
     callback = function()
         vim.schedule(function()
             for buf in pairs(states) do
@@ -174,6 +497,19 @@ vim.api.nvim_create_autocmd("WinResized", {
                 end
             end
         end)
+    end,
+})
+
+-- バッファが消えたら目次も片付ける
+vim.api.nvim_create_autocmd("BufWipeout", {
+    callback = function(event)
+        local state = states[event.buf]
+        if state then
+            states[event.buf] = nil
+            if state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) then
+                pcall(vim.api.nvim_win_close, state.toc_win, true)
+            end
+        end
     end,
 })
 
