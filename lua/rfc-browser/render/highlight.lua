@@ -17,19 +17,6 @@ local REQUIREMENTS = {
     { phrase = "OPTIONAL", hl = "RfcBrowserRequirementMay" },
 }
 
--- 参照っぽい文字列
-local REFERENCES = {
-    { pattern = "%[RFC%d+%]", hl = "RfcBrowserReference" },
-    { pattern = "%[BCP%d+%]", hl = "RfcBrowserReference" },
-    { pattern = "%f[%w]RFC %d+%f[%W]", hl = "RfcBrowserReference" },
-    { pattern = "%f[%w]BCP %d+%f[%W]", hl = "RfcBrowserReference" },
-    { pattern = "%f[%w]Section %d+[%d%.]*%f[%W]", hl = "RfcBrowserReference" },
-    { pattern = "§%s*%d+[%d%.]*", hl = "RfcBrowserReference" },
-    { pattern = "%f[%w]Appendix%s+[A-Z]%f[%W]", hl = "RfcBrowserReference" },
-    { pattern = "%f[%w]Table%s+%d+%f[%W]", hl = "RfcBrowserReference" },
-    { pattern = "%f[%w]Figure%s+%d+%f[%W]", hl = "RfcBrowserReference" },
-}
-
 -- コード・artwork 行を除外する
 local function code_lines(result)
     local skip = {}
@@ -48,26 +35,6 @@ local function add_requirement(matches, line, text)
         local init = 1
         while true do
             local start_col, end_col = text:find(pattern, init)
-            if not start_col then
-                break
-            end
-            matches[#matches + 1] = {
-                line = line,
-                start_col = start_col,
-                end_col = end_col,
-                hl = item.hl,
-            }
-            init = end_col + 1
-        end
-    end
-end
-
--- 参照っぽい文字列を探す
-local function add_reference(matches, line, text)
-    for _, item in ipairs(REFERENCES) do
-        local init = 1
-        while true do
-            local start_col, end_col = text:find(item.pattern, init)
             if not start_col then
                 break
             end
@@ -123,7 +90,6 @@ function M.apply(buf, result, ns)
     for line, text in ipairs(result.lines or {}) do
         if text ~= "" and not skip[line] then
             add_requirement(matches, line, text)
-            add_reference(matches, line, text)
         end
     end
     apply_matches(buf, ns, matches)

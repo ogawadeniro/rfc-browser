@@ -164,11 +164,6 @@ RFC 9110 · HTTP Semantics  [HTML] [cache]
   - `SHOULD` `SHOULD NOT` `RECOMMENDED` `NOT RECOMMENDED`
   - `MAY` `OPTIONAL`
 - Only all-uppercase forms are highlighted (lowercase `must` is ignored)
-- Highlight RFC references and section references
-  - `[RFC2119]` `[BCP14]`
-  - `RFC 2119` `BCP 14`
-  - `Section 5.2` `§5.2`
-  - `Appendix A` `Table 1` `Figure 1`
 - Keyword highlighting is disabled inside code and artwork
 
 # Configuration

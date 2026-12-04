@@ -1,5 +1,6 @@
 -- 表示バッファ内のジャンプや目次を扱うモジュール
 local util = require("rfc-browser.util")
+local link_ui = require("rfc-browser.core.link")
 
 local M = {}
 
@@ -26,24 +27,6 @@ local function sync_toc(buf, line)
     end
 end
 
--- RFC参照かどうかを判定し、RFC番号を返す
--- "RFC2119" や rfc-editor の URL を対象にする
-local function rfc_number(target)
-    if not target then
-        return nil
-    end
-    local number = target:match("^[Rr][Ff][Cc]%s*(%d+)$")
-    if number then
-        return tonumber(number)
-    end
-    -- rfc-editor の URL も RFC への参照として扱う
-    number = target:match("^https?://www%.rfc%-editor%.org/rfc/rfc(%d+)")
-    if number then
-        return tonumber(number)
-    end
-    return nil
-end
-
 -- セクションの表示ラベルを作る
 local function section_label(section, fallback)
     if section.number then
@@ -64,7 +47,7 @@ function M.jump(buf, target)
     end
 
     -- RFC参照なら、そのRFCを新しいタブで開く
-    local number = rfc_number(target)
+    local number = link_ui.rfc_number(target)
     if number then
         util.notify(("Opening RFC%d"):format(number), vim.log.levels.INFO)
         require("rfc-browser").open(number)
@@ -133,7 +116,7 @@ function M.follow(buf)
     end
 
     if chosen.external then
-        local number = rfc_number(chosen.target)
+        local number = link_ui.rfc_number(chosen.target)
         if number then
             util.notify(("Opening RFC%d"):format(number), vim.log.levels.INFO)
             require("rfc-browser").open(number)

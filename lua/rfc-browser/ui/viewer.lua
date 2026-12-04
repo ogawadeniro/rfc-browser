@@ -5,6 +5,7 @@ local rfc = require("rfc-browser.core.rfc")
 local footer_ui = require("rfc-browser.ui.footer")
 local highlight = require("rfc-browser.render.highlight")
 local z = require("rfc-browser.ui.zindex")
+local link_ui = require("rfc-browser.core.link")
 
 local M = {}
 
@@ -33,8 +34,6 @@ local function define_highlights()
         RfcBrowserRequirementMust = "DiagnosticError",
         RfcBrowserRequirementShould = "DiagnosticWarn",
         RfcBrowserRequirementMay = "DiagnosticInfo",
-        -- RFC・Section などの参照（リンクではないのでリンク色とは分ける）
-        RfcBrowserReference = "Comment",
     }
     for name, link in pairs(groups) do
         vim.api.nvim_set_hl(0, name, { link = link, default = true })
@@ -92,7 +91,9 @@ local function apply_link_marks(buf, result)
     local ns = M.namespace
     for _, link in ipairs(result.links or {}) do
         local text = result.lines[link.line]
-        if text then
+        local data = link.user_data or {}
+        -- 実際に飛べるリンクだけをハイライトする
+        if text and link_ui.is_followable(result, data.target) then
             local col = math.min(link.col or 0, #text)
             local end_col = math.min(link.end_col or #text, #text)
             if end_col > col then

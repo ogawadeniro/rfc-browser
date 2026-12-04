@@ -48,9 +48,7 @@ t.eq(#not_recommended, 1, "not recommended phrase count")
 t.eq(not_recommended[1].hl, "RfcBrowserRequirementShould", "not recommended highlight")
 t.eq(not_recommended[1].end_col, 15, "not recommended end")
 
-local refs = marks_on(4)
-t.eq(#refs, 2, "reference count")
-t.eq(refs[1].hl, "RfcBrowserReference", "reference highlight")
+t.eq(#marks_on(4), 0, "references are not highlighted")
 
 t.eq(#marks_on(5), 0, "code line skipped")
 t.eq(#marks_on(6), 0, "lowercase skipped")

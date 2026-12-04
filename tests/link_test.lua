@@ -4,6 +4,18 @@ vim.opt.rtp:prepend(root)
 local t = dofile(root .. "/tests/helpers.lua")
 local viewer = require("rfc-browser.ui.viewer")
 local actions = require("rfc-browser.ui.actions")
+local link_ui = require("rfc-browser.core.link")
+
+-- RFC番号の抽出とリンク先の解決
+t.eq(link_ui.rfc_number("RFC2119"), 2119, "rfc_number parses RFC")
+t.eq(link_ui.rfc_number("https://www.rfc-editor.org/rfc/rfc9110.html"), 9110, "rfc_number parses URL")
+t.eq(link_ui.rfc_number("Section 5"), nil, "rfc_number ignores sections")
+local empty = { section_by_anchor = {}, reference_lines = {} }
+t.ok(link_ui.is_followable(empty, "RFC2119"), "RFC link is followable")
+t.ok(not link_ui.is_followable(empty, "does-not-exist"), "unknown target is not followable")
+t.ok(link_ui.is_followable({ section_by_anchor = { s = {} }, reference_lines = {} }, "s"), "section is followable")
+t.ok(link_ui.is_followable({ section_by_anchor = {}, reference_lines = { BCP14 = 1 } }, "BCP14"), "reference is followable")
+t.ok(link_ui.is_followable(empty, "https://example.com"), "external URL is followable")
 
 -- rfc-browser.open と vim.ui.open を差し替えて呼び出しを記録する
 local open_calls = {}

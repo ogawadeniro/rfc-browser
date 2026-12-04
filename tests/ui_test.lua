@@ -44,15 +44,23 @@ for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, viewer.namespace, 0, -1
 end
 t.ok(link_marks > 0, "link text is highlighted")
 
--- リンクのハイライトと押せるリンク情報が一対一対応すること
+-- 実際に飛べるリンクだけがハイライトされること
+local link_ui = require("rfc-browser.core.link")
 local highlighted = {}
 for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, viewer.namespace, 0, -1, { details = true })) do
     if mark[4].hl_group == "RfcBrowserLink" then
         highlighted[#highlighted + 1] = mark
     end
 end
-t.eq(#highlighted, #state.result.links, "link highlights match link data")
-for i, link in ipairs(state.result.links) do
+local followable = {}
+for _, link in ipairs(state.result.links) do
+    local data = link.user_data or {}
+    if link_ui.is_followable(state.result, data.target) then
+        followable[#followable + 1] = link
+    end
+end
+t.eq(#highlighted, #followable, "only followable links are highlighted")
+for i, link in ipairs(followable) do
     local mark = highlighted[i]
     t.ok(mark, "link highlight exists")
     t.eq(mark[2] + 1, link.line, "link highlight line")
@@ -60,10 +68,26 @@ for i, link in ipairs(state.result.links) do
     t.eq(mark[4].end_col, link.end_col, "link highlight end_col")
 end
 
--- 押せない RFC/Section 参照はリンク色とは違う色で表示すること
-local link_hl = vim.api.nvim_get_hl(0, { name = "RfcBrowserLink", link = true })
+-- 飛び先がない fig1 はリンク情報にはあるがハイライトされないこと
+local fig_link
+for _, link in ipairs(state.result.links) do
+    if link.user_data and link.user_data.target == "fig1" then
+        fig_link = link
+        break
+    end
+end
+t.ok(fig_link, "unfollowable link exists in link data")
+local fig_highlighted = false
+for _, mark in ipairs(highlighted) do
+    if mark[2] + 1 == fig_link.line and mark[3] == fig_link.col then
+        fig_highlighted = true
+    end
+end
+t.ok(not fig_highlighted, "unfollowable link is not highlighted")
+
+-- 押せない参照のパターンハイライトは廃止されていること
 local ref_hl = vim.api.nvim_get_hl(0, { name = "RfcBrowserReference", link = true })
-t.ok(link_hl.link ~= ref_hl.link, "reference color differs from link color")
+t.eq(ref_hl.link, nil, "reference highlight is removed")
 
 -- 画面下部のキーヘルプが表示されていること
 t.ok(state.footer, "footer exists")
