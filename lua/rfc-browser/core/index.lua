@@ -296,12 +296,48 @@ function M.is_ready()
     return entries ~= nil
 end
 
--- クエリに一致するエントリを検索する
--- 数字ならRFC番号、それ以外はタイトルの単語一致で探す
-function M.search(query, limit)
+-- エントリが指定ステータスに一致するか
+local function matches_status(entry, status)
+    if not status or status == "" or status:upper() == "ALL" then
+        return true
+    end
+    local value = entry.status
+    if not value or value == "" then
+        value = entry.current_status
+    end
+    return value ~= nil and value:upper() == status:upper()
+end
+
+-- 利用可能なRFCステータス一覧を返す
+function M.statuses()
     if not entries then
         return {}
     end
+    local seen = {}
+    local out = {}
+    for _, entry in pairs(entries) do
+        local status = entry.status
+        if not status or status == "" then
+            status = entry.current_status
+        end
+        if status and status ~= "" and not seen[status] then
+            seen[status] = true
+            out[#out + 1] = status
+        end
+    end
+    table.sort(out)
+    return out
+end
+
+-- クエリに一致するエントリを検索する
+-- 数字ならRFC番号、それ以外はタイトルの単語一致で探す
+-- opts.status: RFCステータスで絞り込む
+function M.search(query, limit, opts)
+    if not entries then
+        return {}
+    end
+    opts = opts or {}
+    local status = opts.status
 
     local q = vim.trim(tostring(query or ""))
     if q == "" then
@@ -319,7 +355,7 @@ function M.search(query, limit)
 
     -- 完全一致の番号は最優先
     local exact = entries[q]
-    if exact then
+    if exact and matches_status(exact, status) then
         results[#results + 1] = exact
         seen[exact.number] = true
     end
@@ -328,7 +364,7 @@ function M.search(query, limit)
     if q:match("^%d+$") then
         -- 番号の前方一致（例: 911 -> 911, 9110..）
         for _, entry in pairs(entries) do
-            if not seen[entry.number] then
+            if not seen[entry.number] and matches_status(entry, status) then
                 local number = tostring(entry.number)
                 if number:sub(1, #q) == q then
                     list[#list + 1] = entry
@@ -351,7 +387,7 @@ function M.search(query, limit)
             words[#words + 1] = word
         end
         for _, entry in pairs(entries) do
-            if not seen[entry.number] then
+            if not seen[entry.number] and matches_status(entry, status) then
                 local title = (entry.title or ""):lower()
                 local matched = #words > 0
                 for _, word in ipairs(words) do

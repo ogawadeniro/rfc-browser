@@ -267,15 +267,15 @@ local function update_footer(state)
     local close_help = ("%s 全閉じ"):format(km.tab_close)
     local text
     if win == state.prompt_win then
-        text = ("<CR> 結果へ  Tab 次へ  %s  %s"):format(tab_help, close_help)
+        text = ("<CR> 結果へ  Tab 次へ  f ステータス  %s  %s"):format(tab_help, close_help)
     elseif win == state.results_win then
-        text = ("<CR> 開く  Tab 次へ  s 検索へ  b ブクマ  r 最近  %s  %s"):format(tab_help, close_help)
+        text = ("<CR> 開く  Tab 次へ  s 検索へ  f ステータス  b ブクマ  r 最近  %s  %s"):format(tab_help, close_help)
     elseif win == state.bookmarks_win then
-        text = ("<CR> 開く  m 削除  Tab 次へ  s 検索へ  r 最近  %s  %s"):format(tab_help, close_help)
+        text = ("<CR> 開く  m 削除  Tab 次へ  s 検索へ  f ステータス  r 最近  %s  %s"):format(tab_help, close_help)
     elseif win == state.recent_win then
-        text = ("<CR> 開く  m 追加  Tab 次へ  s 検索へ  b ブクマ  %s  %s"):format(tab_help, close_help)
+        text = ("<CR> 開く  m 追加  Tab 次へ  s 検索へ  f ステータス  b ブクマ  %s  %s"):format(tab_help, close_help)
     else
-        text = ("Tab 次へ  s 検索へ  b ブクマ  r 最近  %s  %s"):format(tab_help, close_help)
+        text = ("Tab 次へ  s 検索へ  f ステータス  b ブクマ  r 最近  %s  %s"):format(tab_help, close_help)
     end
     footer_ui.set(state.footer, text)
 end
@@ -287,6 +287,14 @@ local function get_query(state)
         line = line:sub(#PROMPT_TEXT + 1)
     end
     return vim.trim(line)
+end
+
+-- ステータスフィルタのタイトル表示
+local function status_suffix(state)
+    if state.status_filter then
+        return " [" .. state.status_filter .. "]"
+    end
+    return ""
 end
 
 -- 検索結果を更新する
@@ -304,7 +312,7 @@ local function update_results(state)
 
     local lines, marks = {}, {}
     local entries = {}
-    local title = " 検索結果 "
+    local title = " 検索結果" .. status_suffix(state) .. " "
 
     local function hint(text)
         lines[#lines + 1] = "  " .. text
@@ -341,7 +349,9 @@ local function update_results(state)
             end
         end
     else
-        entries = index.search(query, config.options.search_limit)
+        entries = index.search(query, config.options.search_limit, {
+            status = state.status_filter,
+        })
         state.results = entries
         if #entries == 0 then
             hint("一致する RFC がありません")
@@ -361,7 +371,7 @@ local function update_results(state)
                 state.result_lines[#lines] = entry.number
             end
         end
-        title = (" 検索結果 (%d件) "):format(#entries)
+        title = (" 検索結果 (%d件)%s "):format(#entries, status_suffix(state))
     end
 
     set_lines(state.results_buf, lines)
@@ -376,6 +386,36 @@ local function update_results(state)
     end
 
     update_footer(state)
+end
+
+-- ステータスフィルタを選択する
+local function pick_status_filter(state)
+    if not index.is_ready() then
+        util.notify("インデックスを読み込み中です", vim.log.levels.INFO)
+        index.ensure(function(err)
+            if not err and states[state.buf] == state then
+                pick_status_filter(state)
+            end
+        end)
+        return
+    end
+
+    local items = { "すべて" }
+    vim.list_extend(items, index.statuses())
+    require("rfc-browser.ui.picker").pick(items, {
+        title = "RFC status",
+        selected = state.status_filter or "すべて",
+    }, function(choice)
+        if not choice or states[state.buf] ~= state then
+            return
+        end
+        if choice == "すべて" then
+            state.status_filter = nil
+        else
+            state.status_filter = choice
+        end
+        update_results(state)
+    end)
 end
 
 -- ウィンドウへフォーカスを移す
@@ -541,6 +581,10 @@ local function set_list_keymaps(state, buf, kind)
         focus_recent(state)
     end, { buffer = buf, nowait = true, desc = "RFC: 最近開いたRFCへ" })
 
+    vim.keymap.set("n", "f", function()
+        pick_status_filter(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: ステータスで絞り込む" })
+
     vim.keymap.set("n", config.options.keymaps.tab_close, function()
         close_all_tabs()
     end, { buffer = buf, nowait = true, desc = "RFC: タブを閉じる" })
@@ -604,6 +648,10 @@ local function set_prompt_keymaps(state)
         focus_recent(state)
     end, { buffer = buf, nowait = true, desc = "RFC: 最近開いたRFCへ" })
 
+    vim.keymap.set("n", "f", function()
+        pick_status_filter(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: ステータスで絞り込む" })
+
     vim.keymap.set("n", config.options.keymaps.tab_close, function()
         close_all_tabs()
     end, { buffer = buf, nowait = true, desc = "RFC: タブを閉じる" })
@@ -645,6 +693,7 @@ function M.create()
         query = "",
         last_query = nil,
         index_error = nil,
+        status_filter = nil,
         results = {},
         result_lines = {},
         bookmark_lines = {},
@@ -789,9 +838,9 @@ end
 -- 検索結果のタイトルを組み立てる
 local function results_title(state)
     if state.query and state.query ~= "" and index.is_ready() then
-        return (" 検索結果 (%d件) "):format(#state.results)
+        return (" 検索結果 (%d件)%s "):format(#state.results, status_suffix(state))
     end
-    return " 検索結果 "
+    return " 検索結果" .. status_suffix(state) .. " "
 end
 
 -- 画面サイズに合わせて各ウィンドウを再配置する

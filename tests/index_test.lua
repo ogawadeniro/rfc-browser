@@ -51,4 +51,14 @@ t.eq(#no_hit, 0, "search no hit")
 local limited = index.search("9", 1)
 t.eq(#limited, 1, "search limit")
 
+-- ステータスで絞り込む
+local standard = index.search("http", nil, { status = "INTERNET STANDARD" })
+t.eq(#standard, 1, "status filter count")
+t.eq(standard[1].number, 9110, "status filter number")
+local unknown = index.search("http", nil, { status = "UNKNOWN" })
+t.eq(#unknown, 0, "status filter no hit")
+local statuses = index.statuses()
+t.eq(statuses[1], "INTERNET STANDARD", "status list first")
+t.eq(statuses[2], "UNKNOWN", "status list second")
+
 print("index_test: ok")

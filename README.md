@@ -7,6 +7,7 @@ Search, read, and bookmark RFCs, and keep multiple RFCs open in tabs at the same
 ## Features
 
 - Search RFCs from the home page (by number or title)
+- Filter search results by RFC status
 - Bookmark RFCs
 - Open RFCs from your recent history
 - Keep multiple RFCs open in tabs
@@ -45,6 +46,7 @@ Running `:RFCBrowser` with no arguments opens a browser-like home page.
 - Type in the search prompt to filter RFC search results in real time
 - Search by exact or prefix RFC number
 - Search by words in the title
+- Filter search results by RFC status with `f`
 - Press `m` on a recent RFC to add it to bookmarks
 - Press `m` on a bookmark to remove it
 
@@ -57,6 +59,7 @@ Running `:RFCBrowser` with no arguments opens a browser-like home page.
 | `<CR>` | In the prompt, move to search results; in lists, open the selected RFC |
 | `b` | Move to bookmarks |
 | `r` | Move to recent RFCs |
+| `f` | Filter search results by RFC status |
 | `m` | Add from recent RFCs; remove from bookmarks |
 | `gt` / `gT` | Move to the next / previous tab |
 | `q` | Close all windows |
