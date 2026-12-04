@@ -6,8 +6,9 @@ Neovim 上で RFC を検索・閲覧・ブックマークできるターミナ�
 現在は「特定の RFC を読む」機能を実装している。
 
 - 本文 XML（xml2rfc v3）があれば構造を活かして整形表示
-- XML がなければプレーンテキスト版にフォールバック
+- XML がなければ HTML、HTML も使えなければプレーンテキスト版にフォールバック
 - ブラウザ風のフローティングウィンドウに本文と目次を並べて表示
+- ブラウザ風タブで複数のRFCを同時に開ける
 - 目次、セクションジャンプ、参照リンク
 - index は ETag で更新を確認し、通信できなければキャッシュへフォールバック
 - 本文は `C` キーで明示的にキャッシュできる（初期状態では自動保存しない）
@@ -22,9 +23,10 @@ Neovim 上で RFC を検索・閲覧・ブックマークできるターミナ�
 ```vim
 :RFCBrowser          " トップページ（検索・ブックマーク・最近開いたRFC）
 :RFCBrowser home     " トップページ
-:RFCBrowser 9110     " RFCを直接開く
+:RFCBrowser 9110     " RFCを新しいタブで開く（既に開いていれば切り替え）
 :RFCBrowser RFC9110
 :RFCBrowser 2119 txt
+:RFCBrowser 2119 html
 ```
 
 ## トップページ
@@ -48,7 +50,10 @@ Neovim 上で RFC を検索・閲覧・ブックマークできるターミナ�
 | `b` | ブックマークへ移動 |
 | `r` | 最近開いた RFC へ移動 |
 | `m` | 最近開いた RFC ではブックマークへ追加、ブックマークでは削除 |
-| `q` | 閉じる |
+| `gt` / `gT` | 次のタブ / 前のタブへ移動 |
+| `q` | すべてのウィンドウを閉じる |
+
+`q` で閉じてもタブ状態は保持されるので、もう一度 `:RFCBrowser` を実行すると前の状態に復帰するよ。
 
 検索プロンプトに入力すると、検索結果がリアルタイムで更新される。
 
@@ -61,18 +66,22 @@ Neovim 上で RFC を検索・閲覧・ブックマークできるターミナ�
 | `<CR>` | カーソル下のリンクへジャンプ |
 | `]]` | 次のセクション |
 | `[[` | 前のセクション |
-| `gO` | 目次ウィンドウへフォーカス |
+| `Tab` / `gO` | 目次ウィンドウへフォーカス |
 | `m` | ブックマークの追加・削除 |
 | `C` | 本文キャッシュの追加・削除（確認プロンプトあり） |
+| `gt` / `gT` | 次のタブ / 前のタブへ移動 |
 | `gh` | トップページへ戻る |
-| `q` | 本文と目次を閉じる |
+| `q` | 現在のタブを閉じる |
 
 目次ウィンドウ内で有効。
 
 | キー | 動作 |
 | --- | --- |
 | `<CR>` | 選択中のセクションへジャンプ |
-| `q` / `<Esc>` / `gO` | 本文へ戻る |
+| `gt` / `gT` | 次のタブ / 前のタブへ移動 |
+| `gh` | トップページへ戻る |
+| `q` | 現在のタブを閉じる |
+| `Tab` / `<Esc>` / `gO` | 本文へ戻る |
 
 # 設定
 
@@ -89,6 +98,8 @@ require("rfc-browser").setup({
     recent_limit = 10,
     -- 検索結果の最大件数
     search_limit = 30,
+    -- 同時に開けるRFCタブの最大数
+    tab_limit = 10,
     -- ブックマーク・履歴の保存先。nil なら stdpath("data")/rfc-browser/state.json
     state_file = nil,
     -- status-of-memo / copyright を表示するか
@@ -98,18 +109,24 @@ require("rfc-browser").setup({
     xml_url = function(number)
         return ("https://www.rfc-editor.org/rfc/rfc%d.xml"):format(number)
     end,
+    html_url = function(number)
+        return ("https://www.rfc-editor.org/rfc/rfc%d.html"):format(number)
+    end,
     txt_url = function(number)
         return ("https://www.rfc-editor.org/rfc/rfc%d.txt"):format(number)
     end,
     -- バッファローカルのキーマップ
     keymaps = {
-        close = "q",
         follow = "<CR>",
         next_section = "]]",
         prev_section = "[[",
-        toc = "<Tab>",
+        toc = "gO",
         -- トップページへ戻る
         home = "gh",
+        -- タブ操作
+        tab_next = "gt",
+        tab_prev = "gT",
+        tab_close = "q",
         -- ブックマークの追加・削除
         bookmark = "m",
         -- 本文キャッシュの追加・削除（確認プロンプトあり）
@@ -117,6 +134,13 @@ require("rfc-browser").setup({
     },
 })
 ```
+
+# 本文フォーマット
+
+XML はセクション・参照・図表の情報が HTML より豊富なので、`xml -> html -> txt` の順でフォールバックする。
+HTML が `<pre>` だけの HTML 化テキストの場合は、HTML ソースのままテキストとして表示する。
+HTML が取得できない、または中身がない場合に TXT を使う。
+index は引き続き XML を情報源にする。
 
 # RFC 情報源
 
@@ -127,6 +151,7 @@ require("rfc-browser").setup({
 - 本文
 
     <https://www.rfc-editor.org/rfc/rfc9110.xml>
+    <https://www.rfc-editor.org/rfc/rfc9110.html>
     <https://www.rfc-editor.org/rfc/rfc9110.txt>
 
 # 設計
@@ -137,7 +162,8 @@ Neovim Buffer / Window / Keymap / Highlight
 
 - トップページ（検索・ブックマーク・閲覧履歴）をフローティング表示
 - 検索プロンプトと検索結果、ブックマーク、最近開いた RFC をそれぞれ独立したウィンドウで表示
-- 画面下部にキーヘルプを常時表示
+- 最上部にブラウザ風のタブバーを表示
+- RFCBrowser のウィンドウ下部にキーヘルプを常時表示
 - 本文と目次をフローティングウィンドウで横に並べて表示（枠は接する）
 - 画面幅が狭いときは目次を隠して本文を優先
 - 本文のカーソル位置に合わせて目次の現在位置を追従
@@ -148,17 +174,18 @@ Neovim Buffer / Window / Keymap / Highlight
 
 RFC 表示・目次・参照
 
-- XML 本文を AST に変換してから描画
+- XML / HTML 本文を AST に変換してから描画
 - 段落はウィンドウ幅で折り返し
 - 図（artwork）と表は折り返さずに保持
 - `xref` はセクション番号や参考文献ラベルに解決
 
 ## Core
 
-RFC 取得・XML 解析・データ変換
+RFC 取得・XML / HTML 解析・データ変換
 
 - `lua/rfc-browser/xml/parser.lua`: 依存なしの XML パーサ
 - `lua/rfc-browser/render/ast.lua`: xml2rfc v3 の AST 変換
+- `lua/rfc-browser/html/ast.lua`: RFC HTML の AST 変換
 - `lua/rfc-browser/render/text.lua`: テキスト行 + extmark の生成
 - `lua/rfc-browser/render/txt.lua`: プレーンテキスト RFC の整形
 
@@ -185,23 +212,3 @@ make test  # 依存なしのテスト
 - 全文検索
 - ブックマークの並び替え・タグ付け
 - 参照の逆引き
-
-トップページの作りを以下のように変えよう。
-左側を検索ゾーン、右側をブックマークと最近開いたRFCゾーンに分割
-検索ゾーンは、検索プロンプトを最上部に表示(入力部分は一行で、枠線で囲う)。検索結果をその下に表示(検索結果全体を枠線で囲う)
-検索ゾーンは、telescopeみたいな感じで検索できるのが理想。
-右側は、ブックマークと最近開いたRFCをそれぞれ枠線で囲う。タイトル部分にブックマーク、最近開いたRFCと表示。
-
-キーマップは以下にしよう。
-各ウィンドウはTabで移動。sで検索プロンプトに移動。検索プロンプト上でEnter押下で検索結果画面に移動。bでブックマーク画面に移動。rで最近開いたRFCゾーン二移動。
-最近開いたRFCでmで、カーソル下のエントリをブックマークに追加。ブックマークでmでカーソル下のエントリをブックマークから削除。
-
-本文のパースはxmlじゃなくてhtmlファイルを対象にしたほうが良さそう。
-htmlよりxmlのほうが情報量が多くて優れているなら、xml->html->txtの順にフォールバックしよう。もしそうでないなら、html->txtの順にフォールバックしよう。
-ただ、indexについては引き続きxmlを情報源として問題ないよ。
-
-キーバインドのヘルプの位置を変えよう。vim全体の一番下じゃなくて、RFCBrowserのウィンドウの一番下に配置するようにして。
-
-RFCの本文に含まれているページ番号って削除できたりする？単純に邪魔だから消したい。
-
-RFC本文のハイライトを調整したい。リンクや、特定の意味ある文字（MUSTとかSHOULDとか？）をハイライトしたいな。RFC上でハイライトすべきと思う文字列を上げてみてほしい。
