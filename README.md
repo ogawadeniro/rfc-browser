@@ -47,7 +47,7 @@ Running `:RFCBrowser` with no arguments opens a browser-like home page. The sear
 
 - Type in the search prompt to filter RFC search results in real time
 - Search by exact or prefix RFC number
-- Search by words in the title
+- Fuzzy search by title (subsequence matching, prefix and word-start ranking)
 - Open the filter window with `f` to choose status/stream and hide obsoleted RFCs
 - Press `m` on a recent RFC to add it to bookmarks
 - Press `m` on a bookmark to remove it

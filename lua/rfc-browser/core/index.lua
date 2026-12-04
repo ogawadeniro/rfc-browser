@@ -2,6 +2,7 @@
 local config = require("rfc-browser.config")
 local cache = require("rfc-browser.core.cache")
 local fetch = require("rfc-browser.core.fetch")
+local fuzzy = require("rfc-browser.core.fuzzy")
 local xml = require("rfc-browser.xml.parser")
 
 local M = {}
@@ -438,29 +439,43 @@ function M.search(query, limit, opts)
             return a.number < b.number
         end)
     else
-        -- 空白区切りの単語をすべてタイトルに含むもの
-        local words = {}
-        for word in q:lower():gmatch("%S+") do
-            words[#words + 1] = word
-        end
+        -- まず粗いスコアで候補を絞り、上位だけ精密スコアで並べ替える
+        local candidates = {}
         for _, entry in pairs(entries) do
             if not seen[entry.number] and matches(entry) then
-                local title = (entry.title or ""):lower()
-                local matched = #words > 0
-                for _, word in ipairs(words) do
-                    if not title:find(word, 1, true) then
-                        matched = false
-                        break
-                    end
-                end
-                if matched then
-                    list[#list + 1] = entry
+                local coarse = fuzzy.coarse_match_query(q, entry.title or "")
+                if coarse then
+                    candidates[#candidates + 1] = { entry = entry, coarse = coarse }
                 end
             end
         end
-        table.sort(list, function(a, b)
-            return a.number < b.number
+        table.sort(candidates, function(a, b)
+            if a.coarse ~= b.coarse then
+                return a.coarse > b.coarse
+            end
+            return a.entry.number < b.entry.number
         end)
+
+        -- 精密スコアを計算する候補数は limit より十分多く取る
+        local refine_count = math.min(#candidates, math.max(limit * 16, 200))
+        local refined = {}
+        for index = 1, refine_count do
+            local entry = candidates[index].entry
+            local score = fuzzy.match_query(q, entry.title or "")
+            if score then
+                refined[#refined + 1] = { entry = entry, score = score }
+            end
+        end
+        -- スコアが同じならRFC番号の小さい方を先にする
+        table.sort(refined, function(a, b)
+            if a.score ~= b.score then
+                return a.score > b.score
+            end
+            return a.entry.number < b.entry.number
+        end)
+        for _, item in ipairs(refined) do
+            list[#list + 1] = item.entry
+        end
     end
 
     for _, entry in ipairs(list) do

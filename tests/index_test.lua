@@ -92,4 +92,19 @@ local stream_list = index.streams()
 t.eq(stream_list[1], "IETF", "stream list first")
 t.eq(stream_list[2], "Legacy", "stream list second")
 
+-- あいまい検索
+index._set({
+    ["9110"] = { number = 9110, title = "HTTP Semantics", status = "INTERNET STANDARD", stream = "IETF" },
+    ["9999"] = { number = 9999, title = "Everything about HTTP", status = "INFORMATIONAL", stream = "IETF" },
+})
+local fuzzy_sub = index.search("htsem")
+t.eq(fuzzy_sub[1].number, 9110, "fuzzy subsequence search")
+local fuzzy_word = index.search("seman")
+t.eq(fuzzy_word[1].number, 9110, "fuzzy word search")
+local ranked = index.search("http")
+t.eq(ranked[1].number, 9110, "fuzzy ranks prefix match first")
+t.eq(ranked[2].number, 9999, "fuzzy keeps inner match after prefix")
+local fuzzy_none = index.search("zzzz")
+t.eq(#fuzzy_none, 0, "fuzzy no hit")
+
 print("index_test: ok")
