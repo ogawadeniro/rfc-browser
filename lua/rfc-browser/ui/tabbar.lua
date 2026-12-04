@@ -7,7 +7,7 @@ local M = {}
 local function define_highlights()
     vim.api.nvim_set_hl(0, "RfcBrowserTabbar", { link = "Pmenu", default = true })
     vim.api.nvim_set_hl(0, "RfcBrowserTabActive", { link = "PmenuSel", default = true })
-    vim.api.nvim_set_hl(0, "RfcBrowserTabSeparator", { link = "Comment", default = true })
+    vim.api.nvim_set_hl(0, "RfcBrowserTabInactive", { link = "StatusLine", default = true })
 end
 
 define_highlights()
@@ -58,28 +58,23 @@ function M.render(bar, items, width)
     end
 
     width = math.max(width or bar.width or vim.o.columns, 1)
-    local line = " "
+    local line = ""
     local marks = {}
 
     for index, item in ipairs(items or {}) do
+        -- タブ同士のマージンは背景色のスペースで表現する
         if index > 1 then
-            local sep_start = #line
-            line = line .. "│"
-            marks[#marks + 1] = {
-                col = sep_start,
-                end_col = #line,
-                hl = "RfcBrowserTabSeparator",
-            }
+            line = line .. " "
         end
+
+        -- タブ名の左右に1文字分のパディングを入れる
         local start_col = #line
-        line = line .. " " .. item.label
-        if item.active then
-            marks[#marks + 1] = {
-                col = start_col,
-                end_col = #line,
-                hl = "RfcBrowserTabActive",
-            }
-        end
+        line = line .. " " .. item.label .. " "
+        marks[#marks + 1] = {
+            col = start_col,
+            end_col = #line,
+            hl = item.active and "RfcBrowserTabActive" or "RfcBrowserTabInactive",
+        }
     end
 
     line = line .. " "

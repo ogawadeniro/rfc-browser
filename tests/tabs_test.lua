@@ -73,13 +73,18 @@ local bar_line = vim.api.nvim_buf_get_lines(bar.buf, 0, -1, false)[1]
 t.contains(bar_line, "Home", "tabbar home")
 t.contains(bar_line, "9001", "tabbar rfc1")
 t.contains(bar_line, "9002", "tabbar rfc2")
+t.ok(not bar_line:find("│", 1, true), "no text separator")
 local active_marks = 0
+local inactive_marks = 0
 for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(bar.buf, tabbar_namespace, 0, -1, { details = true })) do
     if mark[4].hl_group == "RfcBrowserTabActive" then
         active_marks = active_marks + 1
+    elseif mark[4].hl_group == "RfcBrowserTabInactive" then
+        inactive_marks = inactive_marks + 1
     end
 end
 t.eq(active_marks, 1, "active tab highlight")
+t.eq(inactive_marks, #list - 1, "inactive tab backgrounds")
 
 -- gt/gT 相当の移動
 tabs.next(1)
