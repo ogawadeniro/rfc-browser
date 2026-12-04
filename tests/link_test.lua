@@ -1,0 +1,80 @@
+-- RFC参照リンクを開くテスト
+local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
+vim.opt.rtp:prepend(root)
+local t = dofile(root .. "/tests/helpers.lua")
+local viewer = require("rfc-browser.ui.viewer")
+local actions = require("rfc-browser.ui.actions")
+
+-- rfc-browser.open と vim.ui.open を差し替えて呼び出しを記録する
+local open_calls = {}
+local real_plugin = package.loaded["rfc-browser"]
+package.loaded["rfc-browser"] = {
+    open = function(input)
+        open_calls[#open_calls + 1] = input
+    end,
+}
+
+local real_ui_open = vim.ui.open
+local ui_opens = {}
+vim.ui.open = function(url)
+    ui_opens[#ui_opens + 1] = url
+end
+
+local buf = vim.api.nvim_create_buf(false, true)
+vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "See RFC 2119 and https://example.com" })
+local state = {
+    result = {
+        sections = {},
+        section_by_anchor = {},
+        reference_lines = {},
+        links = {},
+    },
+}
+viewer.states[buf] = state
+
+-- RFC参照は新しいタブで開く
+actions.jump(buf, "RFC2119")
+t.eq(#open_calls, 1, "RFC link calls open once")
+t.eq(open_calls[1], 2119, "RFC link opens RFC2119")
+t.eq(#ui_opens, 0, "RFC link does not open a browser")
+
+-- スペース入り・小文字も受け付ける
+actions.jump(buf, "RFC 2324")
+t.eq(open_calls[2], 2324, "RFC link with space opens the RFC")
+actions.jump(buf, "rfc9000")
+t.eq(open_calls[3], 9000, "lowercase RFC link opens the RFC")
+
+-- rfc-editor の URL はプラグイン内で開く
+actions.jump(buf, "https://www.rfc-editor.org/rfc/rfc9110.html")
+t.eq(open_calls[4], 9110, "rfc-editor URL opens the RFC")
+
+-- セクションリンクは新しいRFCを開かない
+state.result.section_by_anchor["section-2"] = { line = 1 }
+actions.jump(buf, "section-2")
+t.eq(#open_calls, 4, "section link does not open a new RFC")
+
+-- 一般の外部URLはブラウザで開く
+actions.jump(buf, "https://example.com/page")
+t.eq(#ui_opens, 1, "external URL opens in the browser")
+t.eq(ui_opens[1], "https://example.com/page", "external URL is passed to ui.open")
+
+-- follow もリンク下でRFCを開く
+vim.cmd("split")
+local win = vim.api.nvim_get_current_win()
+vim.api.nvim_win_set_buf(win, buf)
+vim.api.nvim_win_set_cursor(win, { 1, 4 })
+state.result.links = {
+    { line = 1, col = 4, end_col = 12, user_data = { target = "RFC2119", external = false } },
+}
+actions.follow(buf)
+t.eq(#open_calls, 5, "follow opens the RFC link")
+t.eq(open_calls[5], 2119, "follow opens RFC2119")
+
+-- 後片付け
+viewer.states[buf] = nil
+vim.cmd("only")
+vim.api.nvim_buf_delete(buf, { force = true })
+vim.ui.open = real_ui_open
+package.loaded["rfc-browser"] = real_plugin
+
+print("link_test: ok")

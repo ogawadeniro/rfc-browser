@@ -26,10 +26,35 @@ local function sync_toc(buf, line)
     end
 end
 
+-- RFC参照かどうかを判定し、RFC番号を返す
+-- "RFC2119" や rfc-editor の URL を対象にする
+local function rfc_number(target)
+    if not target then
+        return nil
+    end
+    local number = target:match("^[Rr][Ff][Cc]%s*(%d+)$")
+    if number then
+        return tonumber(number)
+    end
+    -- rfc-editor の URL も RFC への参照として扱う
+    number = target:match("^https?://www%.rfc%-editor%.org/rfc/rfc(%d+)")
+    if number then
+        return tonumber(number)
+    end
+    return nil
+end
+
 -- リンク先へジャンプする
 function M.jump(buf, target)
     local state = get_state(buf)
     if not state then
+        return
+    end
+
+    -- RFC参照なら、そのRFCを新しいタブで開く
+    local number = rfc_number(target)
+    if number then
+        require("rfc-browser").open(number)
         return
     end
 
@@ -92,7 +117,12 @@ function M.follow(buf)
     end
 
     if chosen.external then
-        vim.ui.open(chosen.target)
+        local number = rfc_number(chosen.target)
+        if number then
+            require("rfc-browser").open(number)
+        else
+            vim.ui.open(chosen.target)
+        end
     else
         M.jump(buf, chosen.target)
     end
