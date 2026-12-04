@@ -104,26 +104,10 @@ vim.api.nvim_win_set_cursor(state.body_win, { state.result.sections[sync_index].
 vim.api.nvim_exec_autocmds("CursorMoved", { buffer = buf })
 t.eq(vim.api.nvim_win_get_cursor(state.toc_win)[1], sync_index, "toc follows body")
 
--- q でトップページへ戻ること（本文・目次どちらからでも）
-local actions = require("rfc-browser.ui.actions")
-local original_back_home = actions.back_home
-local back_home_calls = 0
-actions.back_home = function(target_buf)
-    back_home_calls = back_home_calls + 1
-    t.eq(target_buf, buf, "back_home target")
-end
-
+-- q で単体表示の本文・目次を閉じること
 vim.api.nvim_set_current_win(state.body_win)
 vim.api.nvim_feedkeys("q", "x", false)
-t.eq(back_home_calls, 1, "q returns home from body")
-
-vim.api.nvim_set_current_win(state.toc_win)
-vim.api.nvim_feedkeys("q", "x", false)
-t.eq(back_home_calls, 2, "q returns home from toc")
-
-actions.back_home = original_back_home
-viewer.close(buf)
-t.ok(not vim.api.nvim_win_is_valid(state.body_win), "body closed")
+t.ok(not state.body_win or not vim.api.nvim_win_is_valid(state.body_win), "body closed")
 t.ok(not state.toc_win or not vim.api.nvim_win_is_valid(state.toc_win), "toc closed")
 t.ok(not state.footer or not vim.api.nvim_win_is_valid(state.footer.win), "footer closed")
 t.eq(viewer.states[buf], nil, "state cleared")

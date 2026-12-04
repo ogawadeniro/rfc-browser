@@ -13,6 +13,8 @@ M.defaults = {
     recent_limit = 10,
     -- 検索結果の最大件数
     search_limit = 30,
+    -- 同時に開けるRFCタブの最大数
+    tab_limit = 10,
     -- ブックマーク・履歴の保存先。nil なら stdpath("data")/rfc-browser/state.json
     state_file = nil,
     -- status-of-memo / copyright などを表示するか
@@ -38,7 +40,11 @@ M.defaults = {
         prev_section = "[[",
         toc = "gO",
         -- トップページへ戻る
-        home = "q",
+        home = "gh",
+        -- タブ操作
+        tab_next = "gt",
+        tab_prev = "gT",
+        tab_close = "q",
         -- ブックマークの追加・削除
         bookmark = "m",
         -- 本文キャッシュの追加・削除（確認プロンプトあり）

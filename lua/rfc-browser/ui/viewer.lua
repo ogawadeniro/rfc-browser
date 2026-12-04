@@ -45,7 +45,8 @@ define_highlights()
 -- スクラッチバッファの基本設定
 local function init_scratch(buf, filetype)
     vim.bo[buf].buftype = "nofile"
-    vim.bo[buf].bufhidden = "wipe"
+    -- タブ切り替え中もバッファを保持する
+    vim.bo[buf].bufhidden = "hide"
     vim.bo[buf].swapfile = false
     vim.bo[buf].undolevels = -1
     vim.bo[buf].filetype = filetype
@@ -201,6 +202,12 @@ local function compute_layout(override_width)
             col = start_col,
             width = body_col + body_width - start_col + 1,
         },
+        -- 最上部のタブバー
+        tabbar = {
+            row = math.max(top - 2, 0),
+            col = start_col,
+            width = body_col + body_width - start_col + 1,
+        },
     }
 end
 
@@ -229,21 +236,30 @@ end
 -- 本文ウィンドウ用のフッターテキスト
 local function body_footer_text()
     local km = config.options.keymaps
-    return ("%s リンク  %s 次  %s 前  Tab/%s 目次  %s ブクマ  %s キャッシュ  %s トップ"):format(
+    return ("%s リンク  %s/%s 移動  Tab/%s 目次  %s ブクマ  %s キャッシュ  %s/%s タブ  %s トップ  %s 閉じる"):format(
         km.follow,
         km.next_section,
         km.prev_section,
         km.toc,
         km.bookmark,
         km.cache,
-        km.home
+        km.tab_next,
+        km.tab_prev,
+        km.home,
+        km.tab_close
     )
 end
 
 -- 目次ウィンドウ用のフッターテキスト
 local function toc_footer_text()
     local km = config.options.keymaps
-    return ("<CR> ジャンプ  Tab/Esc/%s 本文へ  %s トップ"):format(km.toc, km.home)
+    return ("<CR> ジャンプ  Tab/Esc/%s 本文  %s/%s タブ  %s トップ  %s 閉じる"):format(
+        km.toc,
+        km.tab_next,
+        km.tab_prev,
+        km.home,
+        km.tab_close
+    )
 end
 
 -- 現在のフォーカスに合わせてフッターを更新する
@@ -284,15 +300,42 @@ local function update_toc(state)
     M.sync_toc(state.body_buf)
 end
 
+-- タブ操作（単体表示のときは従来どおり閉じる/トップへ戻る）
+local function close_current_tab(state)
+    local tabs = require("rfc-browser.ui.tabs")
+    if tabs.has_active() then
+        return tabs.close_active()
+    end
+    M.close(state.body_buf)
+end
+
+local function go_home_tab(state)
+    local tabs = require("rfc-browser.ui.tabs")
+    if tabs.has_active() then
+        return tabs.home_tab()
+    end
+    require("rfc-browser.ui.actions").back_home(state.body_buf)
+end
+
+local function switch_tab(direction)
+    local tabs = require("rfc-browser.ui.tabs")
+    if tabs.has_active() then
+        tabs.next(direction)
+    end
+end
+
 -- 目次ウィンドウを開く
 local function open_toc(state)
     if not state.layout.show_toc then
         return
     end
 
-    local buf = vim.api.nvim_create_buf(false, true)
-    init_scratch(buf, "rfc-toc")
-    state.toc_buf = buf
+    local buf = state.toc_buf
+    if not buf or not vim.api.nvim_buf_is_valid(buf) then
+        buf = vim.api.nvim_create_buf(false, true)
+        init_scratch(buf, "rfc-toc")
+        state.toc_buf = buf
+    end
 
     state.toc_win = vim.api.nvim_open_win(buf, false, {
         relative = "editor",
@@ -325,12 +368,22 @@ local function open_toc(state)
     local focus_body = function()
         M.focus_body(state.body_buf)
     end
-    vim.keymap.set("n", config.options.keymaps.home, function()
-        require("rfc-browser.ui.actions").back_home(state.body_buf)
+    local km = config.options.keymaps
+    vim.keymap.set("n", km.home, function()
+        go_home_tab(state)
     end, { buffer = buf, nowait = true, desc = "RFC: トップページへ" })
+    vim.keymap.set("n", km.tab_next, function()
+        switch_tab(1)
+    end, { buffer = buf, nowait = true, desc = "RFC: 次のタブ" })
+    vim.keymap.set("n", km.tab_prev, function()
+        switch_tab(-1)
+    end, { buffer = buf, nowait = true, desc = "RFC: 前のタブ" })
+    vim.keymap.set("n", km.tab_close, function()
+        close_current_tab(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: タブを閉じる" })
     vim.keymap.set("n", "<Tab>", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
     vim.keymap.set("n", "<Esc>", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
-    vim.keymap.set("n", config.options.keymaps.toc, focus_body, {
+    vim.keymap.set("n", km.toc, focus_body, {
         buffer = buf,
         nowait = true,
         desc = "RFC: 本文へ戻る",
@@ -391,8 +444,20 @@ local function set_body_keymaps(state)
     end, { buffer = buf, nowait = true, desc = "RFC: 本文キャッシュ切替" })
 
     vim.keymap.set("n", km.home, function()
-        actions.back_home(buf)
+        go_home_tab(state)
     end, { buffer = buf, nowait = true, desc = "RFC: トップページへ" })
+
+    vim.keymap.set("n", km.tab_next, function()
+        switch_tab(1)
+    end, { buffer = buf, nowait = true, desc = "RFC: 次のタブ" })
+
+    vim.keymap.set("n", km.tab_prev, function()
+        switch_tab(-1)
+    end, { buffer = buf, nowait = true, desc = "RFC: 前のタブ" })
+
+    vim.keymap.set("n", km.tab_close, function()
+        close_current_tab(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: タブを閉じる" })
 
     -- カーソル移動に合わせて目次を同期する
     local group = vim.api.nvim_create_augroup("RfcBrowserSync" .. buf, { clear = true })
@@ -405,8 +470,8 @@ local function set_body_keymaps(state)
     })
 end
 
--- ドキュメントをフローティングUIで表示する
-function M.show(doc, opts)
+-- ドキュメントの表示状態を作る（ウィンドウはまだ開かない）
+function M.create(doc, opts)
     opts = opts or {}
 
     local parent_win = vim.api.nvim_get_current_win()
@@ -421,10 +486,31 @@ function M.show(doc, opts)
         layout = layout,
         width_override = opts.width,
         width = math.max(layout.body.width - 2, 20),
+        active = false,
+        cursor = { 1, 0 },
+        toc_cursor = { 1, 0 },
     }
     states[buf] = state
 
     state.result = render_into(buf, doc, state.width)
+    state.rendered_width = state.width
+    set_body_keymaps(state)
+    return state
+end
+
+-- 作成済みの表示をアクティブにする
+function M.activate(state)
+    if not state or not state.body_buf or not vim.api.nvim_buf_is_valid(state.body_buf) then
+        return
+    end
+
+    state.active = true
+    state.layout = compute_layout(state.width_override)
+    state.width = math.max(state.layout.body.width - 2, 20)
+    if state.rendered_width ~= state.width then
+        state.result = render_into(state.body_buf, state.doc, state.width)
+        state.rendered_width = state.width
+    end
 
     -- 目次を先に開き、本文を後から開いてフォーカスする
     open_toc(state)
@@ -432,17 +518,44 @@ function M.show(doc, opts)
 
     -- 画面下部にキーヘルプを常時表示する
     state.footer = footer_ui.open({
-        row = layout.footer.row,
-        col = layout.footer.col,
-        width = layout.footer.width,
+        row = state.layout.footer.row,
+        col = state.layout.footer.col,
+        width = state.layout.footer.width,
         text = "",
     })
 
-    set_body_keymaps(state)
-    M.sync_toc(buf, 1)
-    vim.api.nvim_win_set_cursor(state.body_win, { 1, 0 })
+    M.sync_toc(state.body_buf, state.cursor[1])
+    pcall(vim.api.nvim_win_set_cursor, state.body_win, state.cursor)
     update_footer(state)
-    return buf
+end
+
+-- 表示を非アクティブにする（バッファは保持する）
+function M.deactivate(state)
+    if not state or not state.active then
+        return
+    end
+
+    if state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
+        state.cursor = vim.api.nvim_win_get_cursor(state.body_win)
+        pcall(vim.api.nvim_win_close, state.body_win, true)
+    end
+    if state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) then
+        state.toc_cursor = vim.api.nvim_win_get_cursor(state.toc_win)
+        pcall(vim.api.nvim_win_close, state.toc_win, true)
+    end
+    footer_ui.close(state.footer)
+
+    state.body_win = nil
+    state.toc_win = nil
+    state.footer = nil
+    state.active = false
+end
+
+-- ドキュメントをフローティングUIで表示する
+function M.show(doc, opts)
+    local state = M.create(doc, opts)
+    M.activate(state)
+    return state.body_buf
 end
 
 -- 目次ウィンドウへフォーカスを移す
@@ -533,6 +646,7 @@ function M.close(buf)
     end
 
     states[buf] = nil
+    M.deactivate(state)
     footer_ui.close(state.footer)
     if state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) then
         pcall(vim.api.nvim_win_close, state.toc_win, true)
@@ -562,46 +676,44 @@ function M.refresh(buf)
     state.layout = layout
     state.width = math.max(layout.body.width - 2, 20)
 
-    if state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
-        vim.api.nvim_win_set_config(state.body_win, {
-            relative = "editor",
-            row = layout.body.row,
-            col = layout.body.col,
-            width = layout.body.width,
-            height = layout.body.height,
-            title = body_title(state.doc, layout.body.width),
-            title_pos = "left",
-        })
-    end
-
-    -- フッターも画面下部に追従させる
-    if state.footer then
-        footer_ui.resize(state.footer, {
-            row = layout.footer.row,
-            col = layout.footer.col,
-            width = layout.footer.width,
-        })
-    end
-
-    if layout.show_toc then
-        if not state.toc_win or not vim.api.nvim_win_is_valid(state.toc_win) then
-            open_toc(state)
-        else
-            vim.api.nvim_win_set_config(state.toc_win, {
+    if state.active then
+        if state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
+            vim.api.nvim_win_set_config(state.body_win, {
                 relative = "editor",
-                row = layout.toc.row,
-                col = layout.toc.col,
-                width = layout.toc.width,
-                height = layout.toc.height,
+                row = layout.body.row,
+                col = layout.body.col,
+                width = layout.body.width,
+                height = layout.body.height,
+                title = body_title(state.doc, layout.body.width),
+                title_pos = "left",
             })
         end
-    elseif state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) then
-        pcall(vim.api.nvim_win_close, state.toc_win, true)
-        state.toc_win = nil
-        if state.toc_buf and vim.api.nvim_buf_is_valid(state.toc_buf) then
-            pcall(vim.api.nvim_buf_delete, state.toc_buf, { force = true })
+
+        -- フッターも画面下部に追従させる
+        if state.footer then
+            footer_ui.resize(state.footer, {
+                row = layout.footer.row,
+                col = layout.footer.col,
+                width = layout.footer.width,
+            })
         end
-        state.toc_buf = nil
+
+        if layout.show_toc then
+            if not state.toc_win or not vim.api.nvim_win_is_valid(state.toc_win) then
+                open_toc(state)
+            else
+                vim.api.nvim_win_set_config(state.toc_win, {
+                    relative = "editor",
+                    row = layout.toc.row,
+                    col = layout.toc.col,
+                    width = layout.toc.width,
+                    height = layout.toc.height,
+                })
+            end
+        elseif state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) then
+            pcall(vim.api.nvim_win_close, state.toc_win, true)
+            state.toc_win = nil
+        end
     end
 
     local cursor = { 1, 0 }
@@ -610,6 +722,7 @@ function M.refresh(buf)
     end
 
     state.result = render_into(buf, state.doc, state.width)
+    state.rendered_width = state.width
     update_toc(state)
 
     if state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
@@ -618,7 +731,10 @@ function M.refresh(buf)
             cursor[2],
         })
     end
-    update_footer(state)
+    if state.active then
+        update_footer(state)
+        require("rfc-browser.ui.tabs").update_bar()
+    end
 end
 
 -- フォーカスが本文・目次へ移ったらフッターの文言を更新する

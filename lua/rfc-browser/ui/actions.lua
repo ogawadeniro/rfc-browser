@@ -212,8 +212,13 @@ function M.toggle_cache(buf)
     end)
 end
 
--- 本文を閉じてトップページへ戻る
+-- トップページへ戻る
 function M.back_home(buf)
+    local tabs = require("rfc-browser.ui.tabs")
+    if tabs.has_active() then
+        return tabs.home_tab()
+    end
+
     local viewer = require("rfc-browser.ui.viewer")
     viewer.close(buf)
     require("rfc-browser.ui.home").open()

@@ -1,0 +1,118 @@
+-- タブ管理のテスト
+local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
+vim.opt.rtp:prepend(root)
+local t = dofile(root .. "/tests/helpers.lua")
+local config = require("rfc-browser.config")
+
+local state_file = vim.fn.tempname() .. "/state.json"
+config.setup({ state_file = state_file, tab_limit = 2, cache_dir = vim.fn.tempname() })
+
+local index = require("rfc-browser.core.index")
+index._set({
+    ["9001"] = { number = 9001, title = "One" },
+    ["9002"] = { number = 9002, title = "Two" },
+    ["9003"] = { number = 9003, title = "Three" },
+})
+
+local parser = require("rfc-browser.xml.parser")
+local ast = require("rfc-browser.render.ast")
+local tabs = require("rfc-browser.ui.tabs")
+local tabbar_namespace = vim.api.nvim_create_namespace("rfc-browser-tabbar")
+
+local sample = ast.parse(parser.parse(t.fixture(root, "sample.xml")))
+local function doc(number, title)
+    return {
+        number = number,
+        format = "xml",
+        meta = { title = title },
+        ast = sample,
+    }
+end
+
+local function entries()
+    return (tabs.list())
+end
+
+local function find_number(number)
+    local list = entries()
+    for _, entry in ipairs(list) do
+        if entry.number == number then
+            return entry
+        end
+    end
+    return nil
+end
+
+tabs._reset()
+tabs.home_tab()
+local list, active = tabs.list()
+t.eq(#list, 1, "home tab")
+t.eq(active.kind, "home", "home active")
+
+tabs.open_doc(doc(9001, "One"))
+list, active = tabs.list()
+t.eq(#list, 2, "first rfc tab")
+t.eq(active.number, 9001, "first rfc active")
+t.ok(find_number(9001), "rfc1 exists")
+
+tabs.open_doc(doc(9002, "Two"))
+list, active = tabs.list()
+t.eq(#list, 3, "second rfc tab")
+t.eq(active.number, 9002, "second rfc active")
+
+-- 同じRFCは既存タブへ切り替わる
+tabs.open_doc(doc(9001, "One"))
+list, active = tabs.list()
+t.eq(#list, 3, "duplicate does not increase")
+t.eq(active.number, 9001, "duplicate switches to existing")
+
+-- タブバーが表示され、アクティブタブがハイライトされる
+local bar = tabs._bar()
+t.ok(bar and bar.win and vim.api.nvim_win_is_valid(bar.win), "tabbar exists")
+local bar_line = vim.api.nvim_buf_get_lines(bar.buf, 0, -1, false)[1]
+t.contains(bar_line, "Home", "tabbar home")
+t.contains(bar_line, "9001", "tabbar rfc1")
+t.contains(bar_line, "9002", "tabbar rfc2")
+local active_marks = 0
+for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(bar.buf, tabbar_namespace, 0, -1, { details = true })) do
+    if mark[4].hl_group == "RfcBrowserTabActive" then
+        active_marks = active_marks + 1
+    end
+end
+t.eq(active_marks, 1, "active tab highlight")
+
+-- gt/gT 相当の移動
+tabs.next(1)
+local _, next_active = tabs.list()
+t.eq(next_active.number, 9002, "next tab")
+tabs.next(-1)
+local _, prev_active = tabs.list()
+t.eq(prev_active.number, 9001, "prev tab")
+
+-- タブ上限を超えたら古いタブを閉じる
+tabs.open_doc(doc(9003, "Three"))
+list, active = tabs.list()
+t.eq(#list, 3, "limit keeps tab count")
+t.eq(active.number, 9003, "new tab active")
+t.eq(find_number(9002), nil, "oldest non-active tab closed")
+t.ok(find_number(9001), "active tab remains")
+
+-- 現在のタブを閉じると次のタブへ
+tabs.close_active()
+list, active = tabs.list()
+t.eq(#list, 2, "close reduces tabs")
+t.eq(active.number, 9001, "close activates neighbor")
+
+-- 最後まで閉じるとタブバーも消える
+tabs.close_active()
+list, active = tabs.list()
+t.eq(#list, 1, "home remains")
+t.eq(active.kind, "home", "home active")
+tabs.close_active()
+list, active = tabs.list()
+t.eq(#list, 0, "all tabs closed")
+t.eq(active, nil, "no active tab")
+t.eq(tabs._bar(), nil, "tabbar closed")
+
+vim.fn.delete(vim.fs.dirname(state_file), "rf")
+print("tabs_test: ok")

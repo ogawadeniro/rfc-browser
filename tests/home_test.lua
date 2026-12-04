@@ -170,20 +170,20 @@ app.open = original_open
 
 t.ok(captured, "open called")
 t.eq(captured.number, 9110, "opened number")
-t.ok(captured.opts and captured.opts.on_before_open, "callback provided")
+t.eq(home.states[buf], state, "home remains open as a tab")
 
--- 読み込み成功後にトップページが閉じること
-captured.opts.on_before_open()
-t.eq(home.states[buf], nil, "home closed after open")
-t.ok(not vim.api.nvim_win_is_valid(state.prompt_win), "prompt window closed")
-t.ok(not vim.api.nvim_win_is_valid(state.footer.win), "footer closed")
+-- 後片付け
+home.close(buf)
+t.eq(home.states[buf], nil, "home closed")
+t.eq(state.prompt_win, nil, "prompt window cleared")
+t.eq(state.footer, nil, "footer cleared")
 
 -- 再度開けること
 local buf2 = home.open()
 local state2 = home.states[buf2]
 t.ok(state2, "home reopened")
 home.close(buf2)
-t.ok(not vim.api.nvim_win_is_valid(state2.footer.win), "footer closed on close")
+t.eq(state2.footer, nil, "footer cleared on close")
 
 -- index の読み込みが同期で完了しても結果が描画されること
 index._reset()

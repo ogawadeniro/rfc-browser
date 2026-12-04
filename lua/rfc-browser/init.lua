@@ -4,6 +4,8 @@ local util = require("rfc-browser.util")
 local rfc = require("rfc-browser.core.rfc")
 local store = require("rfc-browser.core.store")
 local viewer = require("rfc-browser.ui.viewer")
+local home = require("rfc-browser.ui.home")
+local tabs = require("rfc-browser.ui.tabs")
 
 local M = {}
 
@@ -26,12 +28,12 @@ end
 
 -- トップページを開く
 function M.home()
-    return require("rfc-browser.ui.home").open()
+    return tabs.home_tab()
 end
 
 -- RFCを開く
 -- input: 9110 / "RFC9110" など
--- opts: { format = "xml" | "txt", width = number, on_before_open = function(doc) }
+-- opts: { format = "xml" | "html" | "txt", width = number, on_before_open = function(doc) }
 function M.open(input, opts)
     local number = util.normalize_number(input)
     if not number then
@@ -49,17 +51,26 @@ function M.open(input, opts)
         -- 閲覧履歴を記録する
         store.add_recent(number, doc_title(doc))
 
-        -- 呼び出し元のUI（トップページなど）を閉じる
         if opts.on_before_open then
             pcall(opts.on_before_open, doc)
         end
 
-        viewer.show(doc, opts)
+        tabs.open_doc(doc, opts)
     end)
 end
 
 -- 現在のRFCバッファを再レンダリングする
 function M.refresh()
+    local entry = tabs.active_entry()
+    if entry then
+        if entry.kind == "rfc" then
+            viewer.refresh(entry.state.body_buf)
+        else
+            home.refresh(entry.state.buf)
+        end
+        return
+    end
+
     local buf = vim.api.nvim_get_current_buf()
     viewer.refresh(buf)
 end
