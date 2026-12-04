@@ -3,14 +3,47 @@ local util = require("rfc-browser.util")
 
 local M = {}
 
+-- ハイライトグループを実体の色まで解決する
+local function resolve_hl(name)
+    local seen = {}
+    while name and not seen[name] do
+        seen[name] = true
+        local hl = vim.api.nvim_get_hl(0, { name = name, link = true })
+        if hl.link then
+            name = hl.link
+        else
+            return vim.api.nvim_get_hl(0, { name = name, link = false })
+        end
+    end
+    return {}
+end
+
 -- タブバー用のハイライト
 local function define_highlights()
     vim.api.nvim_set_hl(0, "RfcBrowserTabbar", { link = "Pmenu", default = true })
-    vim.api.nvim_set_hl(0, "RfcBrowserTabActive", { link = "PmenuSel", default = true })
-    vim.api.nvim_set_hl(0, "RfcBrowserTabInactive", { link = "StatusLine", default = true })
+    -- 非アクティブは今までのアクティブと同じ色にする
+    vim.api.nvim_set_hl(0, "RfcBrowserTabInactive", { link = "PmenuSel", default = true })
+
+    local border = resolve_hl("FloatBorder")
+    local normal = resolve_hl("Normal")
+    local selected = resolve_hl("PmenuSel")
+    local bg = border.fg or normal.fg
+    if bg then
+        -- アクティブは枠線と同じ背景色にする
+        vim.api.nvim_set_hl(0, "RfcBrowserTabActive", {
+            bg = bg,
+            fg = selected.fg or normal.bg,
+            bold = true,
+        })
+    else
+        vim.api.nvim_set_hl(0, "RfcBrowserTabActive", { link = "FloatBorder", default = true })
+    end
 end
 
 define_highlights()
+vim.api.nvim_create_autocmd("ColorScheme", {
+    callback = define_highlights,
+})
 
 -- タブバーを開く
 function M.open(opts)

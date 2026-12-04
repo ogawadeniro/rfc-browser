@@ -86,6 +86,20 @@ end
 t.eq(active_marks, 1, "active tab highlight")
 t.eq(inactive_marks, #list - 1, "inactive tab backgrounds")
 
+-- 非アクティブは旧アクティブ色、アクティブは枠線色
+local function resolve_hl(name)
+    local hl = vim.api.nvim_get_hl(0, { name = name, link = true })
+    if hl.link then
+        return resolve_hl(hl.link)
+    end
+    return vim.api.nvim_get_hl(0, { name = name, link = false })
+end
+local active_hl = vim.api.nvim_get_hl(0, { name = "RfcBrowserTabActive", link = false })
+local border_hl = resolve_hl("FloatBorder")
+local normal_hl = resolve_hl("Normal")
+t.eq(active_hl.bg, border_hl.fg or normal_hl.fg, "active tab uses border color")
+t.eq(vim.api.nvim_get_hl(0, { name = "RfcBrowserTabInactive", link = true }).link, "PmenuSel", "inactive tab uses old active color")
+
 -- gt/gT 相当の移動
 tabs.next(1)
 local _, next_active = tabs.list()
