@@ -44,6 +44,27 @@ for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, viewer.namespace, 0, -1
 end
 t.ok(link_marks > 0, "link text is highlighted")
 
+-- リンクのハイライトと押せるリンク情報が一対一対応すること
+local highlighted = {}
+for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, viewer.namespace, 0, -1, { details = true })) do
+    if mark[4].hl_group == "RfcBrowserLink" then
+        highlighted[#highlighted + 1] = mark
+    end
+end
+t.eq(#highlighted, #state.result.links, "link highlights match link data")
+for i, link in ipairs(state.result.links) do
+    local mark = highlighted[i]
+    t.ok(mark, "link highlight exists")
+    t.eq(mark[2] + 1, link.line, "link highlight line")
+    t.eq(mark[3], link.col, "link highlight col")
+    t.eq(mark[4].end_col, link.end_col, "link highlight end_col")
+end
+
+-- 押せない RFC/Section 参照はリンク色とは違う色で表示すること
+local link_hl = vim.api.nvim_get_hl(0, { name = "RfcBrowserLink", link = true })
+local ref_hl = vim.api.nvim_get_hl(0, { name = "RfcBrowserReference", link = true })
+t.ok(link_hl.link ~= ref_hl.link, "reference color differs from link color")
+
 -- 画面下部のキーヘルプが表示されていること
 t.ok(state.footer, "footer exists")
 local footer_cfg = vim.api.nvim_win_get_config(state.footer.win)

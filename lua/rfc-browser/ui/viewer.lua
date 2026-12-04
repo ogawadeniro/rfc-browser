@@ -33,8 +33,8 @@ local function define_highlights()
         RfcBrowserRequirementMust = "DiagnosticError",
         RfcBrowserRequirementShould = "DiagnosticWarn",
         RfcBrowserRequirementMay = "DiagnosticInfo",
-        -- RFC・Section などの参照
-        RfcBrowserReference = "Identifier",
+        -- RFC・Section などの参照（リンクではないのでリンク色とは分ける）
+        RfcBrowserReference = "Comment",
     }
     for name, link in pairs(groups) do
         vim.api.nvim_set_hl(0, name, { link = link, default = true })
