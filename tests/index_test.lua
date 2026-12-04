@@ -29,4 +29,26 @@ t.eq(#rfc9110.authors, 3, "RFC9110 authors")
 t.eq(rfc9110.obsoletes[1], "RFC2818", "RFC9110 obsoletes")
 t.eq(rfc9110.updates[1], "RFC3864", "RFC9110 updates")
 
+-- 検索: 読み込んだエントリを対象にする
+index._set(map)
+
+local exact = index.search("9110")
+t.eq(#exact, 1, "search exact count")
+t.eq(exact[1].number, 9110, "search exact number")
+
+local prefixed = index.search("RFC9110")
+t.eq(prefixed[1].number, 9110, "search RFC prefix")
+
+local by_title = index.search("http semantics")
+t.eq(by_title[1].number, 9110, "search title words")
+
+local by_partial = index.search("host")
+t.eq(by_partial[1].number, 1, "search partial title")
+
+local no_hit = index.search("does-not-exist")
+t.eq(#no_hit, 0, "search no hit")
+
+local limited = index.search("9", 1)
+t.eq(#limited, 1, "search limit")
+
 print("index_test: ok")

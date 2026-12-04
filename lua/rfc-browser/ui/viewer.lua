@@ -297,6 +297,14 @@ local function set_body_keymaps(state)
         M.focus_toc(buf)
     end, { buffer = buf, nowait = true, desc = "RFC: 目次へ" })
 
+    vim.keymap.set("n", km.bookmark, function()
+        actions.toggle_bookmark(buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: ブックマーク切替" })
+
+    vim.keymap.set("n", km.home, function()
+        actions.back_home(buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: トップページへ" })
+
     -- カーソル移動に合わせて目次を同期する
     local group = vim.api.nvim_create_augroup("RfcBrowserSync" .. buf, { clear = true })
     vim.api.nvim_create_autocmd("CursorMoved", {

@@ -142,4 +142,34 @@ function M.open_toc(buf)
     require("rfc-browser.ui.viewer").focus_toc(buf)
 end
 
+-- 現在のRFCをブックマークへ追加・削除する
+function M.toggle_bookmark(buf)
+    local state = get_state(buf)
+    if not state then
+        return
+    end
+
+    local doc = state.doc
+    local meta = doc.meta or {}
+    local title = meta.title
+    if not title and doc.ast and doc.ast.front then
+        title = doc.ast.front.title
+    end
+
+    local store = require("rfc-browser.core.store")
+    local added = store.toggle_bookmark(doc.number, title or "")
+    if added then
+        util.notify(("RFC%d をブックマークに追加しました"):format(doc.number), vim.log.levels.INFO)
+    else
+        util.notify(("RFC%d のブックマークを外しました"):format(doc.number), vim.log.levels.INFO)
+    end
+end
+
+-- 本文を閉じてトップページへ戻る
+function M.back_home(buf)
+    local viewer = require("rfc-browser.ui.viewer")
+    viewer.close(buf)
+    require("rfc-browser.ui.home").open()
+end
+
 return M

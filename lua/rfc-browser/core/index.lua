@@ -221,9 +221,97 @@ function M.get(number)
     return entries[tostring(number)]
 end
 
+-- クエリに一致するエントリを検索する
+-- 数字ならRFC番号、それ以外はタイトルの単語一致で探す
+function M.search(query, limit)
+    if not entries then
+        return {}
+    end
+
+    local q = vim.trim(tostring(query or ""))
+    if q == "" then
+        return {}
+    end
+    -- "RFC9110" のような入力を番号として扱えるようにする
+    q = q:gsub("^[Rr][Ff][Cc]%s*", "")
+    if q == "" then
+        return {}
+    end
+
+    limit = limit or 30
+    local results = {}
+    local seen = {}
+
+    -- 完全一致の番号は最優先
+    local exact = entries[q]
+    if exact then
+        results[#results + 1] = exact
+        seen[exact.number] = true
+    end
+
+    local list = {}
+    if q:match("^%d+$") then
+        -- 番号の前方一致（例: 911 -> 911, 9110..）
+        for _, entry in pairs(entries) do
+            if not seen[entry.number] then
+                local number = tostring(entry.number)
+                if number:sub(1, #q) == q then
+                    list[#list + 1] = entry
+                end
+            end
+        end
+        -- 桁数が近い順、同じなら番号順
+        table.sort(list, function(a, b)
+            local la = #tostring(a.number)
+            local lb = #tostring(b.number)
+            if la ~= lb then
+                return la < lb
+            end
+            return a.number < b.number
+        end)
+    else
+        -- 空白区切りの単語をすべてタイトルに含むもの
+        local words = {}
+        for word in q:lower():gmatch("%S+") do
+            words[#words + 1] = word
+        end
+        for _, entry in pairs(entries) do
+            if not seen[entry.number] then
+                local title = (entry.title or ""):lower()
+                local matched = #words > 0
+                for _, word in ipairs(words) do
+                    if not title:find(word, 1, true) then
+                        matched = false
+                        break
+                    end
+                end
+                if matched then
+                    list[#list + 1] = entry
+                end
+            end
+        end
+        table.sort(list, function(a, b)
+            return a.number < b.number
+        end)
+    end
+
+    for _, entry in ipairs(list) do
+        if #results >= limit then
+            break
+        end
+        results[#results + 1] = entry
+    end
+    return results
+end
+
 -- テスト用に内部状態をリセットする
 function M._reset()
     entries = nil
+end
+
+-- テスト用にエントリを直接設定する
+function M._set(map)
+    entries = map
 end
 
 return M

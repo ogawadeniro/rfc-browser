@@ -5,7 +5,7 @@ end
 vim.g.loaded_rfc_browser = true
 
 -- :RFCBrowser {番号} [xml|txt]
--- 引数なしの場合はカーソル下の単語をRFC番号として扱う
+-- 引数なし、または home の場合はトップページを開く
 vim.api.nvim_create_user_command("RFCBrowser", function(args)
     local parts = vim.split(vim.trim(args.args), "%s+", { trimempty = true })
     local input = parts[1]
@@ -15,9 +15,9 @@ vim.api.nvim_create_user_command("RFCBrowser", function(args)
         require("rfc-browser").refresh()
         return
     end
-
-    if not input or input == "" then
-        input = vim.fn.expand("<cword>")
+    if not input or input == "" or input == "home" then
+        require("rfc-browser").home()
+        return
     end
 
     local opts = {}
@@ -28,5 +28,5 @@ vim.api.nvim_create_user_command("RFCBrowser", function(args)
     require("rfc-browser").open(input, opts)
 end, {
     nargs = "*",
-    desc = "RFCを開く（例: :RFCBrowser 9110）",
+    desc = "トップページを開く / RFCを開く（例: :RFCBrowser 9110）",
 })
