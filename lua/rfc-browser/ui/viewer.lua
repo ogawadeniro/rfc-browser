@@ -201,7 +201,7 @@ end
 -- 本文ウィンドウ用のフッターテキスト
 local function body_footer_text()
     local km = config.options.keymaps
-    return ("%s リンク  %s 次  %s 前  %s 目次  %s ブクマ  %s キャッシュ  %s トップ"):format(
+    return ("%s リンク  %s 次  %s 前  Tab/%s 目次  %s ブクマ  %s キャッシュ  %s トップ"):format(
         km.follow,
         km.next_section,
         km.prev_section,
@@ -215,7 +215,7 @@ end
 -- 目次ウィンドウ用のフッターテキスト
 local function toc_footer_text()
     local km = config.options.keymaps
-    return ("<CR> ジャンプ  %s トップ  Esc/%s 本文へ"):format(km.home, km.toc)
+    return ("<CR> ジャンプ  Tab/Esc/%s 本文へ  %s トップ"):format(km.toc, km.home)
 end
 
 -- 現在のフォーカスに合わせてフッターを更新する
@@ -300,6 +300,7 @@ local function open_toc(state)
     vim.keymap.set("n", config.options.keymaps.home, function()
         require("rfc-browser.ui.actions").back_home(state.body_buf)
     end, { buffer = buf, nowait = true, desc = "RFC: トップページへ" })
+    vim.keymap.set("n", "<Tab>", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
     vim.keymap.set("n", "<Esc>", focus_body, { buffer = buf, nowait = true, desc = "RFC: 本文へ戻る" })
     vim.keymap.set("n", config.options.keymaps.toc, focus_body, {
         buffer = buf,
@@ -346,6 +347,10 @@ local function set_body_keymaps(state)
     end, { buffer = buf, nowait = true, desc = "RFC: 前のセクション" })
 
     vim.keymap.set("n", km.toc, function()
+        M.focus_toc(buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: 目次へ" })
+
+    vim.keymap.set("n", "<Tab>", function()
         M.focus_toc(buf)
     end, { buffer = buf, nowait = true, desc = "RFC: 目次へ" })
 
