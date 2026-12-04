@@ -9,6 +9,8 @@ local M = {}
 
 -- トップページの装飾用名前空間
 local namespace = vim.api.nvim_create_namespace("rfc-browser-home")
+-- 検索窓のフィルターアイコン用名前空間
+local filter_namespace = vim.api.nvim_create_namespace("rfc-browser-home-filter")
 
 -- バッファごとの表示状態
 local states = setmetatable({}, { __mode = "k" })
@@ -23,6 +25,7 @@ local function define_highlights()
         RfcBrowserHomeSection = "@markup.heading.2",
         RfcBrowserHomeHint = "Comment",
         RfcBrowserHomeNumber = "@markup.link",
+        RfcBrowserFilterIcon = "Comment",
     }
     for name, link in pairs(groups) do
         vim.api.nvim_set_hl(0, name, { link = link, default = true })
@@ -300,17 +303,20 @@ end
 
 -- 検索窓の右端に出すフィルターアイコン
 local function filter_icon(state)
-    return filters_active(state) and " 󰈲 " or " 󱓯 "
+    return filters_active(state) and "󰈲" or "󱓯"
 end
 
--- 検索窓のフィルターアイコンを更新する
+-- 検索窓の入力行の右端にフィルターアイコンを表示する
 local function update_filter_icon(state)
-    if not state.prompt_win or not vim.api.nvim_win_is_valid(state.prompt_win) then
+    local buf = state.prompt_buf
+    if not buf or not vim.api.nvim_buf_is_valid(buf) then
         return
     end
-    pcall(vim.api.nvim_win_set_config, state.prompt_win, {
-        title = filter_icon(state),
-        title_pos = "right",
+    vim.api.nvim_buf_clear_namespace(buf, filter_namespace, 0, -1)
+    pcall(vim.api.nvim_buf_set_extmark, buf, filter_namespace, 0, 0, {
+        virt_text = { { " " .. filter_icon(state) .. " ", "RfcBrowserFilterIcon" } },
+        virt_text_pos = "right_align",
+        priority = 200,
     })
 end
 

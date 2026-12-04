@@ -1,11 +1,12 @@
 -- RFC検索のフィルターウィンドウ
+local footer_ui = require("rfc-browser.ui.footer")
+
 local M = {}
 
 -- ハイライト
 local function define_highlights()
     vim.api.nvim_set_hl(0, "RfcBrowserFilterHeader", { link = "Title", default = true })
     vim.api.nvim_set_hl(0, "RfcBrowserFilterClear", { link = "DiagnosticWarn", default = true })
-    vim.api.nvim_set_hl(0, "RfcBrowserFilterHelp", { link = "Comment", default = true })
 end
 
 define_highlights()
@@ -70,7 +71,9 @@ local function build_view(items, selected)
             line_items[#lines] = item
             selectable_lines[#selectable_lines + 1] = #lines
         elseif item.kind == "header" then
-            push("")
+            if #lines > 0 then
+                push("")
+            end
             push(" " .. item.label, "RfcBrowserFilterHeader")
         elseif item.kind == "option" then
             local checked = selected[item.category][item.value] and "x" or " "
@@ -85,9 +88,6 @@ local function build_view(items, selected)
     line_items[#lines] = { kind = "clear" }
     selectable_lines[#selectable_lines + 1] = #lines
 
-    push("")
-    push(" Space 切替  Enter 適用  Esc キャンセル", "RfcBrowserFilterHelp")
-
     return lines, marks, line_items, selectable_lines
 end
 
@@ -98,6 +98,7 @@ function M.open(filters, statuses, streams, cb)
     local selected = clone_filters(filters)
 
     local items = {
+        { kind = "header", label = "Obsoleted" },
         { kind = "toggle", key = "hide_obsoleted", label = "Hide obsoleted" },
         { kind = "header", label = "Status" },
     }
@@ -121,7 +122,10 @@ function M.open(filters, statuses, streams, cb)
     local cols = vim.o.columns
     local rows = vim.o.lines - vim.o.cmdheight
     local width = 44
-    local height = math.min(#lines, 16)
+    local max_height = math.max(math.min(rows - 4, 16), 1)
+    local height = math.min(#lines, max_height)
+    local row = math.max(math.floor((rows - (height + 3)) / 2), 0)
+    local col = math.max(math.floor((cols - width) / 2), 0)
 
     local buf = vim.api.nvim_create_buf(false, true)
     vim.bo[buf].buftype = "nofile"
@@ -133,8 +137,8 @@ function M.open(filters, statuses, streams, cb)
     local parent_win = vim.api.nvim_get_current_win()
     local win = vim.api.nvim_open_win(buf, true, {
         relative = "editor",
-        row = math.max(math.floor((rows - height) / 2) - 1, 0),
-        col = math.max(math.floor((cols - width) / 2), 0),
+        row = row,
+        col = col,
         width = width,
         height = height,
         style = "minimal",
@@ -153,6 +157,15 @@ function M.open(filters, statuses, streams, cb)
     vim.wo[win].spell = false
     vim.wo[win].cursorline = true
     vim.wo[win].winhighlight = "Normal:NormalFloat,FloatBorder:FloatBorder,FloatTitle:Title"
+
+    -- ヘルプはスクロールしない固定バーとして最下部に表示する
+    local help = footer_ui.open({
+        row = row + height + 2,
+        col = col,
+        width = width,
+        text = "Space toggle  Enter apply  Esc cancel",
+        zindex = 210,
+    })
 
     local namespace = vim.api.nvim_create_namespace("rfc-browser-filter")
 
@@ -177,6 +190,7 @@ function M.open(filters, statuses, streams, cb)
         if buf and vim.api.nvim_buf_is_valid(buf) then
             pcall(vim.api.nvim_buf_delete, buf, { force = true })
         end
+        footer_ui.close(help)
         if parent_win and vim.api.nvim_win_is_valid(parent_win) then
             pcall(vim.api.nvim_set_current_win, parent_win)
         end

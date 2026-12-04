@@ -27,20 +27,36 @@ local win = vim.api.nvim_get_current_win()
 local cfg = vim.api.nvim_win_get_config(win)
 t.eq(cfg.relative, "editor", "filter is floating")
 t.eq(cfg.zindex, 200, "filter is above RFCBrowser windows")
-t.contains(lines()[1], "[ ] Hide obsoleted", "hide obsoleted unchecked")
+t.contains(lines()[1], "Obsoleted", "obsoleted section")
+t.contains(lines()[2], "[ ] Hide obsoleted", "hide obsoleted unchecked")
 t.contains(table.concat(lines(), "\n"), "Status", "status section")
 t.contains(table.concat(lines(), "\n"), "Stream", "stream section")
 t.contains(table.concat(lines(), "\n"), "Clear filters", "clear button")
+t.ok(not table.concat(lines(), "\n"):find("Space toggle", 1, true), "help is outside filter buffer")
+
+local help_win = nil
+for _, candidate in ipairs(vim.api.nvim_list_wins()) do
+    local candidate_cfg = vim.api.nvim_win_get_config(candidate)
+    if candidate ~= win and candidate_cfg.relative == "editor" then
+        local help_line = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(candidate), 0, 1, false)[1] or ""
+        if help_line:find("Space toggle", 1, true) then
+            help_win = candidate
+            break
+        end
+    end
+end
+t.ok(help_win, "help bar exists")
+t.eq(vim.api.nvim_win_get_config(help_win).zindex, 210, "help bar is above filter")
 
 -- Spaceでトグル
 press("<Space>")
-t.contains(lines()[1], "[x] Hide obsoleted", "hide obsoleted checked")
+t.contains(lines()[2], "[x] Hide obsoleted", "hide obsoleted checked")
 press("j")
 press("<Space>")
-t.contains(lines()[4], "[x] INTERNET STANDARD", "status checked")
+t.contains(lines()[5], "[x] INTERNET STANDARD", "status checked")
 press("j")
 press("<Space>")
-t.contains(lines()[5], "[x] PROPOSED STANDARD", "second status checked")
+t.contains(lines()[6], "[x] PROPOSED STANDARD", "second status checked")
 
 -- Enterで決定
 press("<CR>")
@@ -62,7 +78,7 @@ filter.open(
 press("G")
 press("<Space>")
 t.ok(vim.api.nvim_win_is_valid(vim.api.nvim_get_current_win()), "clear keeps filter open")
-t.contains(lines()[1], "[ ] Hide obsoleted", "clear resets hide obsoleted")
+t.contains(lines()[2], "[ ] Hide obsoleted", "clear resets hide obsoleted")
 t.contains(table.concat(lines(), "\n"), "[ ] INTERNET STANDARD", "clear resets status")
 t.contains(table.concat(lines(), "\n"), "[ ] IETF", "clear resets stream")
 press("<CR>")
