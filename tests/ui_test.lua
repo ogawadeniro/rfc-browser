@@ -35,6 +35,15 @@ t.contains(title_text, "Sample RFC", "title shows RFC title")
 t.contains(title_text, "[XML]", "title shows source format")
 t.ok(title_text:find("Sample RFC  %[XML%]"), "source format is separated from title")
 
+-- <CR> で飛べるリンクにハイライトが付いていること
+local link_marks = 0
+for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, viewer.namespace, 0, -1, { details = true })) do
+    if mark[4].hl_group == "RfcBrowserLink" then
+        link_marks = link_marks + 1
+    end
+end
+t.ok(link_marks > 0, "link text is highlighted")
+
 -- 画面下部のキーヘルプが表示されていること
 t.ok(state.footer, "footer exists")
 local footer_cfg = vim.api.nvim_win_get_config(state.footer.win)

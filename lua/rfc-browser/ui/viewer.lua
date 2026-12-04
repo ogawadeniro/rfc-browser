@@ -23,7 +23,7 @@ local function define_highlights()
         RfcBrowserHeading2 = "@markup.heading.2",
         RfcBrowserHeading3 = "@markup.heading.3",
         RfcBrowserMeta = "Comment",
-        RfcBrowserLink = "@markup.link",
+        RfcBrowserLink = "Identifier",
         RfcBrowserEmph = "@markup.italic",
         RfcBrowserStrong = "@markup.bold",
         RfcBrowserCode = "@markup.raw",
@@ -33,7 +33,7 @@ local function define_highlights()
         RfcBrowserRequirementShould = "DiagnosticWarn",
         RfcBrowserRequirementMay = "DiagnosticInfo",
         -- RFC・Section などの参照
-        RfcBrowserReference = "@markup.link",
+        RfcBrowserReference = "Identifier",
     }
     for name, link in pairs(groups) do
         vim.api.nvim_set_hl(0, name, { link = link, default = true })
@@ -85,6 +85,25 @@ local function apply_marks(buf, result)
     end
 end
 
+-- リンク情報をバッファへ適用する
+local function apply_link_marks(buf, result)
+    local ns = M.namespace
+    for _, link in ipairs(result.links or {}) do
+        local text = result.lines[link.line]
+        if text then
+            local col = math.min(link.col or 0, #text)
+            local end_col = math.min(link.end_col or #text, #text)
+            if end_col > col then
+                pcall(vim.api.nvim_buf_set_extmark, buf, ns, link.line - 1, col, {
+                    end_col = end_col,
+                    hl_group = "RfcBrowserLink",
+                    priority = 105,
+                })
+            end
+        end
+    end
+end
+
 -- バッファへレンダリング結果を書き込む
 local function render_into(buf, doc, width)
     local result = rfc.render(doc, {
@@ -101,6 +120,7 @@ local function render_into(buf, doc, width)
     vim.bo[buf].modifiable = false
 
     apply_marks(buf, result)
+    apply_link_marks(buf, result)
     highlight.apply(buf, result, ns)
     return result
 end
