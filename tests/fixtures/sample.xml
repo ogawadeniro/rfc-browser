@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rfc number="9999" tocDepth="3" xml:lang="en">
+  <front>
+    <title>Sample RFC</title>
+    <seriesInfo name="RFC" value="9999" stream="IETF"/>
+    <author fullname="Alice Example"/>
+    <author fullname="Bob Example"/>
+    <date year="2024" month="January"/>
+    <abstract>
+      <t>This is a &amp; sample abstract with <em>emphasis</em>.</t>
+    </abstract>
+  </front>
+  <middle>
+    <section anchor="intro" pn="section-1" numbered="true" toc="include">
+      <name>Introduction</name>
+      <t>See <xref target="details"/> and <xref target="RFC2119"/>.</t>
+      <ul>
+        <li><t>First item with <strong>bold</strong> text.</t></li>
+        <li><t>Second item.</t></li>
+      </ul>
+      <section anchor="details" pn="section-1.1" numbered="true" toc="include">
+        <name>Details</name>
+        <t>This paragraph refers to <xref target="fig1">the figure</xref>.</t>
+        <figure anchor="fig1">
+          <name>Figure 1: Example diagram</name>
+          <artwork>+---+
+| x |
++---+</artwork>
+        </figure>
+        <table>
+          <name>Table 1: Values</name>
+          <thead>
+            <tr><th>Name</th><th>Value</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>alpha</td><td>1</td></tr>
+            <tr><td>b</td><td>22</td></tr>
+          </tbody>
+        </table>
+        <dl>
+          <dt>Term</dt>
+          <dd><t>Definition text.</t></dd>
+        </dl>
+      </section>
+    </section>
+  </middle>
+  <back>
+    <displayreference target="RFC2119" to="RFC 2119"/>
+    <references pn="section-2">
+      <name>References</name>
+      <references pn="section-2.1">
+        <name>Normative References</name>
+        <reference anchor="RFC2119" target="https://www.rfc-editor.org/info/rfc2119">
+          <front>
+            <title>Key words for use in RFCs</title>
+            <author fullname="S. Bradner"/>
+            <date year="1997" month="March"/>
+          </front>
+          <seriesInfo name="RFC" value="2119"/>
+        </reference>
+      </references>
+    </references>
+  </back>
+</rfc>
