@@ -263,7 +263,7 @@ local function update_footer(state)
     local win = vim.api.nvim_get_current_win()
     local km = config.options.keymaps
     local tab_help = ("%s/%s tabs"):format(km.tab_next, km.tab_prev)
-    local close_help = ("%s close all"):format(km.tab_close)
+    local close_help = ("%s/%s close all"):format(km.close_all, km.close_all_alt)
     local text
     if win == state.prompt_win then
         text = ("<CR> results  Tab next  f filters  %s  %s"):format(tab_help, close_help)
@@ -594,9 +594,17 @@ local function set_list_keymaps(state, buf, kind)
         open_filter_window(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Filter by status" })
 
-    vim.keymap.set("n", config.options.keymaps.tab_close, function()
+    vim.keymap.set("n", config.options.keymaps.close_all, function()
         close_all_tabs()
     end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
+
+    vim.keymap.set("n", config.options.keymaps.close_all_alt, function()
+        close_all_tabs()
+    end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
+
+    vim.keymap.set("n", config.options.keymaps.tab_close, function()
+        -- Homeタブは閉じない
+    end, { buffer = buf, nowait = true, desc = "RFC: Close tab (RFC tabs only)" })
 
     vim.keymap.set("n", config.options.keymaps.tab_next, function()
         switch_tab(1)
@@ -661,9 +669,17 @@ local function set_prompt_keymaps(state)
         open_filter_window(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Filter by status" })
 
-    vim.keymap.set("n", config.options.keymaps.tab_close, function()
+    vim.keymap.set("n", config.options.keymaps.close_all, function()
         close_all_tabs()
     end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
+
+    vim.keymap.set("n", config.options.keymaps.close_all_alt, function()
+        close_all_tabs()
+    end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
+
+    vim.keymap.set("n", config.options.keymaps.tab_close, function()
+        -- Homeタブは閉じない
+    end, { buffer = buf, nowait = true, desc = "RFC: Close tab (RFC tabs only)" })
 
     vim.keymap.set("n", config.options.keymaps.tab_next, function()
         switch_tab(1)

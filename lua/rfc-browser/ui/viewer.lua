@@ -234,7 +234,7 @@ end
 -- 本文ウィンドウ用のフッターテキスト
 local function body_footer_text()
     local km = config.options.keymaps
-    return ("%s links  %s/%s sections  Tab/%s contents  %s bookmark  %s cache  %s/%s tabs  %s home  %s close"):format(
+    return ("%s links  %s/%s sections  Tab/%s contents  %s bookmark  %s cache  %s/%s tabs  %s home  %s/%s close all  %s close tab"):format(
         km.follow,
         km.next_section,
         km.prev_section,
@@ -244,6 +244,8 @@ local function body_footer_text()
         km.tab_next,
         km.tab_prev,
         km.home,
+        km.close_all,
+        km.close_all_alt,
         km.tab_close
     )
 end
@@ -251,11 +253,13 @@ end
 -- 目次ウィンドウ用のフッターテキスト
 local function toc_footer_text()
     local km = config.options.keymaps
-    return ("<CR> jump  Tab/Esc/%s body  %s/%s tabs  %s home  %s close"):format(
+    return ("<CR> jump  Tab/Esc/%s body  %s/%s tabs  %s home  %s/%s close all  %s close tab"):format(
         km.toc,
         km.tab_next,
         km.tab_prev,
         km.home,
+        km.close_all,
+        km.close_all_alt,
         km.tab_close
     )
 end
@@ -303,6 +307,14 @@ local function close_current_tab(state)
     local tabs = require("rfc-browser.ui.tabs")
     if tabs.has_active() then
         return tabs.close_active()
+    end
+    M.close(state.body_buf)
+end
+
+local function close_browser(state)
+    local tabs = require("rfc-browser.ui.tabs")
+    if tabs.has_active() then
+        return tabs.close_all()
     end
     M.close(state.body_buf)
 end
@@ -376,6 +388,12 @@ local function open_toc(state)
     vim.keymap.set("n", km.tab_prev, function()
         switch_tab(-1)
     end, { buffer = buf, nowait = true, desc = "RFC: Previous tab" })
+    vim.keymap.set("n", km.close_all, function()
+        close_browser(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
+    vim.keymap.set("n", km.close_all_alt, function()
+        close_browser(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
     vim.keymap.set("n", km.tab_close, function()
         close_current_tab(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Close tab" })
@@ -453,6 +471,12 @@ local function set_body_keymaps(state)
         switch_tab(-1)
     end, { buffer = buf, nowait = true, desc = "RFC: Previous tab" })
 
+    vim.keymap.set("n", km.close_all, function()
+        close_browser(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
+    vim.keymap.set("n", km.close_all_alt, function()
+        close_browser(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
     vim.keymap.set("n", km.tab_close, function()
         close_current_tab(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Close tab" })

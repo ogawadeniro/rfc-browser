@@ -64,7 +64,7 @@ Running `:RFCBrowser` with no arguments opens a browser-like home page. Bookmark
 | `f` | Open the filter window |
 | `m` | Add from recent RFCs; remove from bookmarks |
 | `gt` / `gT` | Move to the next / previous tab |
-| `q` | Close all windows |
+| `q` / `<C-c>` | Close all windows and keep tab state |
 
 Pressing `q` closes the windows but keeps the tab state. Running `:RFCBrowser` again restores the tabs from before closing.
 
@@ -109,10 +109,11 @@ You can keep multiple RFCs open in browser-like tabs.
 | --- | --- |
 | `gt` | Next tab |
 | `gT` | Previous tab |
-| `q` | Close the current RFC tab |
+| `x` | Close the current RFC tab |
+| `q` / `<C-c>` | Close all windows and keep tab state |
 | `gh` | Go to the Home tab |
 
-Pressing `q` on the Home tab closes all windows and returns to the original Neovim window.
+`x` is only available on RFC tabs, not on the Home tab.
 
 # RFC Reader
 
@@ -137,7 +138,8 @@ RFC 9110 · HTTP Semantics  [HTML] [cache]
 | `C` | Add or remove the body cache (with confirmation) |
 | `gt` / `gT` | Move to the next / previous tab |
 | `gh` | Go to the Home tab |
-| `q` | Close the current tab |
+| `x` | Close the current tab |
+| `q` / `<C-c>` | Close all windows and keep tab state |
 
 ## Keymaps (Table of Contents)
 
@@ -147,7 +149,8 @@ RFC 9110 · HTTP Semantics  [HTML] [cache]
 | `Tab` / `<Esc>` / `gO` | Return to the body |
 | `gt` / `gT` | Move to the next / previous tab |
 | `gh` | Go to the Home tab |
-| `q` | Close the current tab |
+| `x` | Close the current tab |
+| `q` / `<C-c>` | Close all windows and keep tab state |
 
 ## Links and Highlighting
 
@@ -209,7 +212,10 @@ require("rfc-browser").setup({
         -- Tab operations
         tab_next = "gt",
         tab_prev = "gT",
-        tab_close = "q",
+        tab_close = "x",
+        -- Close the whole RFCBrowser (tab state is kept)
+        close_all = "q",
+        close_all_alt = "<C-c>",
         -- Add/remove a bookmark
         bookmark = "m",
         -- Add/remove the body cache (with confirmation)

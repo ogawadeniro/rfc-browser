@@ -46,7 +46,10 @@ M.defaults = {
         -- タブ操作
         tab_next = "gt",
         tab_prev = "gT",
-        tab_close = "q",
+        tab_close = "x",
+        -- RFCBrowser全体を閉じる（タブ状態は保持）
+        close_all = "q",
+        close_all_alt = "<C-c>",
         -- ブックマークの追加・削除
         bookmark = "m",
         -- 本文キャッシュの追加・削除（確認プロンプトあり）
