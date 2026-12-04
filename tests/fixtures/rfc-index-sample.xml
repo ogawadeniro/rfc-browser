@@ -1,0 +1,36 @@
+<rfc-index xmlns="https://www.rfc-editor.org/rfc-index">
+  <rfc-entry>
+    <doc-id>RFC1</doc-id>
+    <title>Host Software</title>
+    <author><name>S. Crocker</name></author>
+    <date><month>April</month><year>1969</year></date>
+    <format><file-format>TXT</file-format><file-format>HTML</file-format></format>
+    <page-count>11</page-count>
+    <current-status>UNKNOWN</current-status>
+    <publication-status>UNKNOWN</publication-status>
+    <stream>Legacy</stream>
+    <doi>10.17487/RFC1</doi>
+  </rfc-entry>
+  <rfc-entry>
+    <doc-id>RFC9110</doc-id>
+    <title>HTTP Semantics</title>
+    <author><name>R. Fielding</name></author>
+    <author><name>M. Nottingham</name></author>
+    <author><name>J. Reschke</name></author>
+    <date><month>June</month><year>2022</year></date>
+    <format>
+      <file-format>TXT</file-format>
+      <file-format>HTML</file-format>
+      <file-format>XML</file-format>
+    </format>
+    <page-count>194</page-count>
+    <current-status>INTERNET STANDARD</current-status>
+    <publication-status>INTERNET STANDARD</publication-status>
+    <stream>IETF</stream>
+    <area>wit</area>
+    <wg_acronym>httpbis</wg_acronym>
+    <obsoletes><doc-id>RFC2818</doc-id></obsoletes>
+    <updates><doc-id>RFC3864</doc-id></updates>
+    <doi>10.17487/RFC9110</doi>
+  </rfc-entry>
+</rfc-index>
