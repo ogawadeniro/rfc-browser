@@ -133,32 +133,44 @@ end
 
 -- ブックマークを追加・削除する。追加したら true、削除したら false を返す
 function M.toggle_bookmark(number, title)
+    if M.is_bookmarked(number) then
+        return not M.remove_bookmark(number)
+    end
+    return M.add_bookmark(number, title)
+end
+
+-- ブックマークを追加する。すでにあれば false を返す
+function M.add_bookmark(number, title)
     number = normalize_number(number)
-    if not number then
+    if not number or M.is_bookmarked(number) then
         return false
     end
 
     local data = M.load()
-    local found = nil
-    for index, entry in ipairs(data.bookmarks) do
-        if entry.number == number then
-            found = index
-            break
-        end
-    end
-
-    if found then
-        table.remove(data.bookmarks, found)
-        M.save(data)
-        return false
-    end
-
     table.insert(data.bookmarks, 1, {
         number = number,
         title = tostring(title or ""),
     })
     M.save(data)
     return true
+end
+
+-- ブックマークを削除する。なければ false を返す
+function M.remove_bookmark(number)
+    number = normalize_number(number)
+    if not number then
+        return false
+    end
+
+    local data = M.load()
+    for index, entry in ipairs(data.bookmarks) do
+        if entry.number == number then
+            table.remove(data.bookmarks, index)
+            M.save(data)
+            return true
+        end
+    end
+    return false
 end
 
 -- ブックマーク済みかどうかを返す

@@ -31,65 +31,94 @@ local function find_line(lines, needle)
     end
 end
 
+-- ウィンドウタイトルを文字列として取り出す
+local function win_title(win)
+    local chunks = vim.api.nvim_win_get_config(win).title or {}
+    local out = {}
+    for _, chunk in ipairs(chunks) do
+        out[#out + 1] = tostring(chunk[1] or "")
+    end
+    return table.concat(out)
+end
+
 local function press(keys)
     vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), "x", false)
+end
+
+local function buf_lines(buf)
+    return vim.api.nvim_buf_get_lines(buf, 0, -1, false)
 end
 
 -- トップページの表示
 local buf = home.open()
 local state = home.states[buf]
 t.ok(state, "home state")
-t.eq(vim.api.nvim_win_get_config(state.win).relative, "editor", "home is floating")
+t.eq(vim.api.nvim_win_get_config(state.prompt_win).relative, "editor", "prompt is floating")
+t.eq(vim.bo[state.prompt_buf].buftype, "prompt", "prompt buffer")
+t.eq(vim.bo[state.prompt_buf].filetype, "rfc-home", "prompt filetype")
+t.ok(state.results_win and vim.api.nvim_win_is_valid(state.results_win), "results window")
+t.ok(state.bookmarks_win and vim.api.nvim_win_is_valid(state.bookmarks_win), "bookmarks window")
+t.ok(state.recent_win and vim.api.nvim_win_is_valid(state.recent_win), "recent window")
+t.ok(win_title(state.bookmarks_win):find("ブックマーク", 1, true), "bookmarks title")
+t.ok(win_title(state.recent_win):find("最近開いたRFC", 1, true), "recent title")
+t.ok(state.footer, "home footer exists")
+t.eq(vim.api.nvim_win_get_config(state.footer.win).focusable, false, "footer is not focusable")
+t.ok(buf_lines(state.footer.buf)[1]:find("結果へ", 1, true), "prompt footer help")
 
-t.ok(find_line(state.lines, "RFC Browser"), "title")
-t.ok(find_line(state.lines, "検索:"), "search prompt")
-t.ok(find_line(state.lines, "ブックマーク"), "bookmarks section")
-t.ok(find_line(state.lines, "最近開いた RFC"), "recent section")
-
--- ブックマークと履歴のエントリ
-local bm_line = find_line(state.lines, "RFC 8446")
+-- 右側の一覧にブックマークと履歴が表示されること
+local bm_lines = buf_lines(state.bookmarks_buf)
+local bm_line = find_line(bm_lines, "RFC 8446")
 t.ok(bm_line, "bookmark entry")
-t.eq(state.entry_lines[bm_line], 8446, "bookmark number")
-local recent_line = find_line(state.lines, "RFC 9110")
+t.eq(state.bookmark_lines[bm_line], 8446, "bookmark number")
+local recent_lines = buf_lines(state.recent_buf)
+local recent_line = find_line(recent_lines, "RFC 9110")
 t.ok(recent_line, "recent entry")
-t.eq(state.entry_lines[recent_line], 9110, "recent number")
+t.eq(state.recent_lines[recent_line], 9110, "recent number")
 
--- 検索
-local original_input = vim.ui.input
-local input_called = false
-
--- 検索行で <CR> すると検索プロンプトが開く
-vim.ui.input = function(_, cb)
-    input_called = true
-    cb("http")
-end
-vim.api.nvim_set_current_win(state.win)
-vim.api.nvim_win_set_cursor(state.win, { state.search_line, 0 })
-press("<CR>")
-vim.ui.input = original_input
-t.ok(input_called, "search from search line")
-t.eq(state.mode, "results", "search line results mode")
-press("q")
-t.eq(state.mode, "home", "back from search line")
-
--- "/" でも検索できる
-input_called = false
-vim.ui.input = function(_, cb)
-    input_called = true
-    cb("http")
-end
-
-vim.api.nvim_set_current_win(state.win)
-press("/")
-vim.ui.input = original_input
-
-t.ok(input_called, "search input called")
-t.eq(state.mode, "results", "results mode")
-t.ok(find_line(state.lines, "検索結果: http"), "results header")
-t.ok(find_line(state.lines, "HTTP Semantics"), "result entry")
-local result_line = find_line(state.lines, "RFC 9110  HTTP Semantics")
+-- 検索語を入れると結果が絞り込まれること
+home._set_query(state, "http")
+t.eq(state.query, "http", "query")
+t.ok(win_title(state.results_win):find("検索結果", 1, true), "results title")
+local result_lines = buf_lines(state.results_buf)
+t.ok(find_line(result_lines, "HTTP Semantics"), "result entry")
+local result_line = find_line(result_lines, "RFC 9110  HTTP Semantics")
 t.ok(result_line, "result line")
-t.eq(state.entry_lines[result_line], 9110, "result number")
+t.eq(state.result_lines[result_line], 9110, "result number")
+
+-- Tab で検索結果へ移動すること
+vim.api.nvim_set_current_win(state.prompt_win)
+press("<Tab>")
+t.eq(vim.api.nvim_get_current_win(), state.results_win, "tab moves to results")
+t.ok(buf_lines(state.footer.buf)[1]:find("開く", 1, true), "results footer help")
+
+-- Enter で検索プロンプトから結果へ移動すること
+vim.api.nvim_set_current_win(state.prompt_win)
+press("<CR>")
+t.eq(vim.api.nvim_get_current_win(), state.results_win, "enter moves to results")
+
+-- b / r / s で各ゾーンへ移動すること
+press("b")
+t.eq(vim.api.nvim_get_current_win(), state.bookmarks_win, "b moves to bookmarks")
+press("r")
+t.eq(vim.api.nvim_get_current_win(), state.recent_win, "r moves to recent")
+press("/")
+t.eq(vim.api.nvim_get_current_win(), state.prompt_win, "/ moves to prompt")
+
+-- 最近開いたRFCで m を押すとブックマークへ追加されること
+vim.api.nvim_set_current_win(state.recent_win)
+vim.api.nvim_win_set_cursor(state.recent_win, { recent_line, 0 })
+press("m")
+t.eq(store.is_bookmarked(9110), true, "recent m adds bookmark")
+t.ok(find_line(buf_lines(state.bookmarks_buf), "RFC 9110"), "bookmark list updated")
+
+-- ブックマークで m を押すと削除されること
+local updated_bm_line = find_line(buf_lines(state.bookmarks_buf), "RFC 9110")
+t.ok(updated_bm_line, "added bookmark visible")
+vim.api.nvim_set_current_win(state.bookmarks_win)
+vim.api.nvim_win_set_cursor(state.bookmarks_win, { updated_bm_line, 0 })
+press("m")
+t.eq(store.is_bookmarked(9110), false, "bookmark m removes")
+t.eq(find_line(buf_lines(state.bookmarks_buf), "RFC 9110"), nil, "bookmark list updated after remove")
 
 -- 結果からRFCを開く（実際の読み込みは差し替える）
 local app = require("rfc-browser")
@@ -99,6 +128,9 @@ app.open = function(number, opts)
     captured = { number = number, opts = opts }
 end
 
+home._set_query(state, "http")
+vim.api.nvim_set_current_win(state.results_win)
+vim.api.nvim_win_set_cursor(state.results_win, { result_line, 0 })
 press("<CR>")
 app.open = original_open
 
@@ -109,56 +141,29 @@ t.ok(captured.opts and captured.opts.on_before_open, "callback provided")
 -- 読み込み成功後にトップページが閉じること
 captured.opts.on_before_open()
 t.eq(home.states[buf], nil, "home closed after open")
-t.ok(not vim.api.nvim_win_is_valid(state.win), "home window closed")
+t.ok(not vim.api.nvim_win_is_valid(state.prompt_win), "prompt window closed")
+t.ok(not vim.api.nvim_win_is_valid(state.footer.win), "footer closed")
 
--- 検索結果から q でトップへ戻れること
+-- 再度開けること
 local buf2 = home.open()
 local state2 = home.states[buf2]
-vim.ui.input = function(_, cb)
-    cb("http")
-end
-vim.api.nvim_set_current_win(state2.win)
-press("/")
-vim.ui.input = original_input
-t.eq(state2.mode, "results", "second search results")
-press("q")
-t.eq(state2.mode, "home", "back to home")
-t.ok(find_line(state2.lines, "ブックマーク"), "home rendered again")
+t.ok(state2, "home reopened")
 home.close(buf2)
+t.ok(not vim.api.nvim_win_is_valid(state2.footer.win), "footer closed on close")
 
--- 本文から gh でトップページへ戻れること
-local parser = require("rfc-browser.xml.parser")
-local ast = require("rfc-browser.render.ast")
-local viewer = require("rfc-browser.ui.viewer")
-local doc = {
-    number = 9999,
-    format = "xml",
-    meta = { title = "Sample RFC" },
-    ast = ast.parse(parser.parse(t.fixture(root, "sample.xml"))),
-}
-local body_buf = viewer.show(doc, {})
-local body_state = viewer.states[body_buf]
-
--- m でブックマークを追加
-vim.api.nvim_set_current_win(body_state.body_win)
-press("m")
-t.eq(store.is_bookmarked(9999), true, "bookmark added from viewer")
-
--- gh でトップページへ
-press("gh")
-t.ok(not vim.api.nvim_win_is_valid(body_state.body_win), "viewer closed by gh")
-
--- トップページが開いていて、ブックマークが表示されること
-local home_buf = nil
-for b, st in pairs(home.states) do
-    if st.win and vim.api.nvim_win_is_valid(st.win) then
-        home_buf = b
-    end
+-- index の読み込みが同期で完了しても結果が描画されること
+index._reset()
+local original_ensure = index.ensure
+index.ensure = function(cb)
+    index._set({ ["9110"] = { number = 9110, title = "HTTP Semantics" } })
+    cb(nil)
 end
-t.ok(home_buf, "home opened from viewer")
-local home_state = home.states[home_buf]
-t.ok(find_line(home_state.lines, "RFC 9999"), "bookmark shown on home")
-home.close(home_buf)
+local buf3 = home.open()
+local state3 = home.states[buf3]
+home._set_query(state3, "http")
+t.ok(find_line(buf_lines(state3.results_buf), "HTTP Semantics"), "sync index load renders results")
+index.ensure = original_ensure
+home.close(buf3)
 
 -- 後片付け
 vim.fn.delete(vim.fs.dirname(state_file), "rf")

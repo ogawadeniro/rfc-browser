@@ -43,6 +43,12 @@ t.eq(store.is_bookmarked(9110), false, "is_bookmarked false")
 
 store.toggle_bookmark(2119, "Key words")
 
+-- add/remove は明示的に追加・削除だけを行う
+t.eq(store.add_bookmark(1, "One"), true, "add_bookmark")
+t.eq(store.add_bookmark(1, "One again"), false, "add_bookmark duplicate")
+t.eq(store.remove_bookmark(1), true, "remove_bookmark")
+t.eq(store.remove_bookmark(1), false, "remove_bookmark missing")
+
 -- ファイルから読み直しても残っていること
 t.eq(store.bookmarks()[1].number, 2119, "bookmark persisted")
 t.eq(store.recent()[1].number, 4, "recent persisted")

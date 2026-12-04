@@ -3,6 +3,7 @@ local config = require("rfc-browser.config")
 local util = require("rfc-browser.util")
 local store = require("rfc-browser.core.store")
 local index = require("rfc-browser.core.index")
+local footer_ui = require("rfc-browser.ui.footer")
 
 local M = {}
 
@@ -13,10 +14,12 @@ local namespace = vim.api.nvim_create_namespace("rfc-browser-home")
 local states = setmetatable({}, { __mode = "k" })
 M.states = states
 
+-- 検索プロンプトの文言
+local PROMPT_TEXT = "検索: "
+
 -- ハイライトグループを定義する
 local function define_highlights()
     local groups = {
-        RfcBrowserHomeTitle = "Title",
         RfcBrowserHomeSection = "@markup.heading.2",
         RfcBrowserHomeHint = "Comment",
         RfcBrowserHomeNumber = "@markup.link",
@@ -28,30 +31,103 @@ end
 
 define_highlights()
 
--- 画面サイズからトップページの配置を計算する
+-- 画面サイズから各ゾーンの配置を計算する
 local function compute_layout()
     local cols = vim.o.columns
-    local lines = math.max(vim.o.lines - vim.o.cmdheight, 8)
-    local width = math.min(100, math.max(40, cols - 12))
-    local height = math.min(lines - 6, math.max(10, math.floor(lines * 0.7)))
-    height = math.max(math.min(height, lines - 2), 5)
-    local row = math.max(1, math.floor((lines - height) / 2))
-    local col = math.floor((cols - width) / 2)
-    return { width = width, height = height, row = row, col = col }
+    local usable_lines = math.max(vim.o.lines - vim.o.cmdheight, 10)
+    local footer_row = footer_ui.row()
+    local top = 1
+    local available = math.max(footer_row - top, 12)
+
+    local margin_x = math.max(2, math.min(6, math.floor(cols * 0.03)))
+    local total_width = math.max(cols - margin_x * 2, 40)
+    local gap_x = 2
+    local left_width = math.floor((total_width - gap_x) * 0.55)
+    local right_width = total_width - gap_x - left_width
+
+    -- 両側の最低幅を確保する
+    left_width = math.max(left_width, 24)
+    right_width = math.max(right_width, 24)
+    if left_width + right_width + gap_x > total_width then
+        left_width = math.floor((total_width - gap_x) / 2)
+        right_width = total_width - gap_x - left_width
+    end
+
+    local prompt_height = 3
+    local gap_y = 1
+    local results_height = math.max(available - prompt_height - gap_y, 3)
+
+    local right_gap = 1
+    local bookmarks_height = math.max(math.floor((available - right_gap) * 0.4), 3)
+    local recent_height = math.max(available - right_gap - bookmarks_height, 3)
+    -- 右側が収まらない場合は最近側を詰める
+    if bookmarks_height + recent_height + right_gap > available then
+        recent_height = math.max(available - right_gap - bookmarks_height, 3)
+    end
+
+    local left_col = margin_x
+    local right_col = left_col + left_width + gap_x
+    local results_row = top + prompt_height + gap_y
+    local recent_row = top + bookmarks_height + right_gap
+
+    return {
+        top = top,
+        available = available,
+        prompt = {
+            row = top,
+            col = left_col,
+            width = left_width,
+            height = prompt_height,
+        },
+        results = {
+            row = results_row,
+            col = left_col,
+            width = left_width,
+            height = results_height,
+        },
+        bookmarks = {
+            row = top,
+            col = right_col,
+            width = right_width,
+            height = bookmarks_height,
+        },
+        recent = {
+            row = recent_row,
+            col = right_col,
+            width = right_width,
+            height = recent_height,
+        },
+        footer = {
+            row = footer_row,
+            col = 0,
+            width = cols,
+        },
+    }
 end
 
--- スクラッチバッファの基本設定
-local function set_buffer_options(buf)
+-- 一覧用バッファの基本設定
+local function init_list_buffer(buf)
     vim.bo[buf].buftype = "nofile"
     vim.bo[buf].bufhidden = "wipe"
     vim.bo[buf].swapfile = false
     vim.bo[buf].undolevels = -1
     vim.bo[buf].modifiable = false
+    vim.bo[buf].filetype = "rfc-home-list"
+end
+
+-- 検索プロンプト用バッファの基本設定
+local function init_prompt_buffer(buf)
+    vim.bo[buf].buftype = "prompt"
+    vim.bo[buf].bufhidden = "wipe"
+    vim.bo[buf].swapfile = false
+    vim.bo[buf].undolevels = -1
     vim.bo[buf].filetype = "rfc-home"
+    vim.fn.prompt_setprompt(buf, PROMPT_TEXT)
 end
 
 -- フローティングウィンドウの見た目を整える
-local function configure_window(win)
+local function configure_window(win, opts)
+    opts = opts or {}
     vim.wo[win].wrap = false
     vim.wo[win].number = false
     vim.wo[win].relativenumber = false
@@ -59,156 +135,301 @@ local function configure_window(win)
     vim.wo[win].foldcolumn = "0"
     vim.wo[win].list = false
     vim.wo[win].spell = false
-    vim.wo[win].cursorline = true
+    vim.wo[win].cursorline = opts.cursorline or false
     vim.wo[win].winhighlight = "Normal:NormalFloat,FloatBorder:FloatBorder,FloatTitle:Title"
 end
 
--- 行リストと装飾をバッファへ反映する
--- entry_lines: [行番号] = RFC番号
-local function draw(state, lines, marks, entry_lines, title)
-    if not vim.api.nvim_buf_is_valid(state.buf) then
-        return
-    end
+-- フローティングウィンドウを開く
+local function open_window(buf, cfg, opts)
+    opts = opts or {}
+    local win = vim.api.nvim_open_win(buf, false, {
+        relative = "editor",
+        row = cfg.row,
+        col = cfg.col,
+        width = cfg.width,
+        height = cfg.height,
+        style = "minimal",
+        border = "rounded",
+        title = opts.title,
+        title_pos = opts.title and "center" or nil,
+        zindex = opts.zindex or 60,
+    })
+    configure_window(win, { cursorline = opts.cursorline })
+    return win
+end
 
-    vim.api.nvim_buf_clear_namespace(state.buf, namespace, 0, -1)
-    vim.bo[state.buf].modifiable = true
-    vim.api.nvim_buf_set_lines(state.buf, 0, -1, false, lines)
-    vim.bo[state.buf].modifiable = false
+-- バッファへ行を書き込む
+local function set_lines(buf, lines)
+    vim.bo[buf].modifiable = true
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+    vim.bo[buf].modifiable = false
+end
 
+-- extmark を適用する
+local function apply_marks(buf, marks)
+    vim.api.nvim_buf_clear_namespace(buf, namespace, 0, -1)
     for _, mark in ipairs(marks) do
-        pcall(vim.api.nvim_buf_set_extmark, state.buf, namespace, mark.line - 1, mark.col or 0, {
+        pcall(vim.api.nvim_buf_set_extmark, buf, namespace, mark.line - 1, mark.col or 0, {
             end_col = mark.end_col,
             hl_group = mark.hl,
             priority = 100,
         })
     end
+end
 
-    state.lines = lines
-    state.entry_lines = entry_lines
+-- エントリ一覧を描画する
+local function render_entries(buf, win, entries, lines_map, width, empty_text)
+    local lines, marks = {}, {}
+    for key in pairs(lines_map) do
+        lines_map[key] = nil
+    end
 
-    if state.win and vim.api.nvim_win_is_valid(state.win) then
-        pcall(vim.api.nvim_win_set_config, state.win, {
-            title = title or " RFC Browser ",
-            title_pos = "center",
-        })
-        -- 最初のRFCエントリへカーソルを合わせる
-        local first = nil
-        for line in pairs(entry_lines) do
-            if not first or line < first then
-                first = line
-            end
+    if #entries == 0 then
+        lines[1] = "  " .. (empty_text or "(まだありません)")
+        marks[1] = { line = 1, col = 0, end_col = #lines[1], hl = "RfcBrowserHomeHint" }
+    else
+        for _, entry in ipairs(entries) do
+            local prefix = ("  RFC %-4d  "):format(entry.number)
+            local remain = math.max(width - vim.fn.strdisplaywidth(prefix) - 1, 8)
+            local line = prefix .. util.truncate(entry.title or "", remain)
+            lines[#lines + 1] = line
+            marks[#marks + 1] = {
+                line = #lines,
+                col = 2,
+                end_col = 6 + #tostring(entry.number),
+                hl = "RfcBrowserHomeNumber",
+            }
+            lines_map[#lines] = entry.number
         end
-        pcall(vim.api.nvim_win_set_cursor, state.win, {
-            math.min(first or 1, math.max(#lines, 1)),
+    end
+
+    set_lines(buf, lines)
+    apply_marks(buf, marks)
+
+    if win and vim.api.nvim_win_is_valid(win) then
+        local cursor = vim.api.nvim_win_get_cursor(win)[1]
+        pcall(vim.api.nvim_win_set_cursor, win, {
+            math.min(math.max(cursor, 1), math.max(#lines, 1)),
             0,
         })
     end
 end
 
--- RFCエントリを1行追加する
-local function add_entry(state, lines, marks, entry_lines, entry)
-    local prefix = ("  RFC %-4d  "):format(entry.number)
-    local remain = math.max(state.width - vim.fn.strdisplaywidth(prefix) - 1, 8)
-    local title = util.truncate(entry.title or "", remain)
-    lines[#lines + 1] = prefix .. title
-
-    -- 番号部分をリンク風に装飾する
-    marks[#marks + 1] = {
-        line = #lines,
-        col = 2,
-        end_col = 6 + #tostring(entry.number),
-        hl = "RfcBrowserHomeNumber",
-    }
-    entry_lines[#lines] = entry.number
+-- ブックマークの一覧を描画する
+local function render_bookmarks(state)
+    if not state.bookmarks_buf or not vim.api.nvim_buf_is_valid(state.bookmarks_buf) then
+        return
+    end
+    local width = state.layout.bookmarks.width - 2
+    render_entries(
+        state.bookmarks_buf,
+        state.bookmarks_win,
+        store.bookmarks(),
+        state.bookmark_lines,
+        width,
+        "(まだありません)"
+    )
 end
 
--- トップページを描画する
-local function render_home(state)
-    local data = store.load()
-    local lines, marks, entry_lines = {}, {}, {}
-
-    local function push(text, hl)
-        lines[#lines + 1] = text
-        if hl then
-            marks[#marks + 1] = { line = #lines, col = 0, end_col = #text, hl = hl }
-        end
+-- 最近開いたRFCの一覧を描画する
+local function render_recent(state)
+    if not state.recent_buf or not vim.api.nvim_buf_is_valid(state.recent_buf) then
+        return
     end
-
-    push("RFC Browser", "RfcBrowserHomeTitle")
-    push("")
-    push("  検索: / または s  （番号・タイトル）", "RfcBrowserHomeHint")
-    state.search_line = #lines
-    push("")
-
-    push(("ブックマーク (%d)"):format(#data.bookmarks), "RfcBrowserHomeSection")
-    if #data.bookmarks == 0 then
-        push("  (まだありません)", "RfcBrowserHomeHint")
-    else
-        for _, entry in ipairs(data.bookmarks) do
-            add_entry(state, lines, marks, entry_lines, entry)
-        end
-    end
-    push("")
-
-    push(("最近開いた RFC (%d)"):format(#data.recent), "RfcBrowserHomeSection")
-    if #data.recent == 0 then
-        push("  (まだありません)", "RfcBrowserHomeHint")
-    else
-        for _, entry in ipairs(data.recent) do
-            add_entry(state, lines, marks, entry_lines, entry)
-        end
-    end
-    push("")
-    push("  <CR> 開く / 検索    q 閉じる", "RfcBrowserHomeHint")
-
-    state.mode = "home"
-    draw(state, lines, marks, entry_lines, " RFC Browser ")
+    local width = state.layout.recent.width - 2
+    render_entries(
+        state.recent_buf,
+        state.recent_win,
+        store.recent(),
+        state.recent_lines,
+        width,
+        "(まだありません)"
+    )
 end
 
--- 検索結果を描画する
-local function render_results(state)
-    local lines, marks, entry_lines = {}, {}, {}
-
-    local function push(text, hl)
-        lines[#lines + 1] = text
-        if hl then
-            marks[#marks + 1] = { line = #lines, col = 0, end_col = #text, hl = hl }
-        end
-    end
-
-    push(("検索結果: %s  (%d件)"):format(state.query or "", #state.results), "RfcBrowserHomeTitle")
-    push("")
-    if #state.results == 0 then
-        push("  一致する RFC がありません", "RfcBrowserHomeHint")
-    else
-        for _, entry in ipairs(state.results) do
-            add_entry(state, lines, marks, entry_lines, entry)
-        end
-    end
-    push("")
-    push("  <CR> 開く    q 戻る    / 再検索", "RfcBrowserHomeHint")
-
-    state.mode = "results"
-    draw(state, lines, marks, entry_lines, " Search ")
-end
-
--- 検索プロンプトを開く（定義は後ろで行う）
-local start_search
-
--- 選択中のエントリのRFCを開く
-local function open_selected(state)
-    if state.mode ~= "home" and state.mode ~= "results" then
+-- 現在のフォーカスに合わせてフッターを更新する
+local function update_footer(state)
+    if not state or not state.footer then
         return
     end
 
-    local line = vim.api.nvim_win_get_cursor(state.win)[1]
-    local number = state.entry_lines[line]
-    if not number then
-        -- 検索行で <CR> したら検索を開く
-        if state.mode == "home" and state.search_line == line then
-            start_search(state)
-            return
+    local win = vim.api.nvim_get_current_win()
+    local text
+    if win == state.prompt_win then
+        text = "<CR> 結果へ  Tab 次へ  Esc 閉じる"
+    elseif win == state.results_win then
+        text = "<CR> 開く  Tab 次へ  / 検索へ  b ブックマーク  r 最近  q 閉じる"
+    elseif win == state.bookmarks_win then
+        text = "<CR> 開く  m 削除  Tab 次へ  / 検索へ  r 最近  q 閉じる"
+    elseif win == state.recent_win then
+        text = "<CR> 開く  m 追加  Tab 次へ  / 検索へ  b ブックマーク  q 閉じる"
+    else
+        text = "Tab 次へ  / 検索へ  b ブックマーク  r 最近  q 閉じる"
+    end
+    footer_ui.set(state.footer, text)
+end
+
+-- プロンプトに入力された検索語を取り出す
+local function get_query(state)
+    local line = vim.api.nvim_buf_get_lines(state.prompt_buf, 0, 1, false)[1] or ""
+    if line:sub(1, #PROMPT_TEXT) == PROMPT_TEXT then
+        line = line:sub(#PROMPT_TEXT + 1)
+    end
+    return vim.trim(line)
+end
+
+-- 検索結果を更新する
+local function update_results(state)
+    if not state or not vim.api.nvim_buf_is_valid(state.results_buf) then
+        return
+    end
+
+    local query = get_query(state)
+    if state.last_query ~= query then
+        state.index_error = nil
+        state.last_query = query
+    end
+    state.query = query
+
+    local lines, marks = {}, {}
+    local entries = {}
+    local title = " 検索結果 "
+
+    local function hint(text)
+        lines[#lines + 1] = "  " .. text
+        marks[#marks + 1] = {
+            line = #lines,
+            col = 0,
+            end_col = #lines[#lines],
+            hl = "RfcBrowserHomeHint",
+        }
+    end
+
+    for key in pairs(state.result_lines) do
+        state.result_lines[key] = nil
+    end
+
+    if query == "" then
+        hint("検索語を入力してください")
+        hint("例: 9110 / http semantics")
+    elseif not index.is_ready() then
+        if state.index_error then
+            hint("インデックスを取得できませんでした")
+        else
+            hint("インデックスを読み込み中...")
+            index.ensure(function(err)
+                if states[state.buf] ~= state then
+                    return
+                end
+                state.index_error = err
+                update_results(state)
+            end)
+            -- ensure が同期で完了した場合は再帰的に描画済みなので、ここで終える
+            if index.is_ready() or state.index_error then
+                return
+            end
         end
+    else
+        entries = index.search(query, config.options.search_limit)
+        state.results = entries
+        if #entries == 0 then
+            hint("一致する RFC がありません")
+        else
+            local width = state.layout.results.width - 2
+            for _, entry in ipairs(entries) do
+                local prefix = ("  RFC %-4d  "):format(entry.number)
+                local remain = math.max(width - vim.fn.strdisplaywidth(prefix) - 1, 8)
+                local line = prefix .. util.truncate(entry.title or "", remain)
+                lines[#lines + 1] = line
+                marks[#marks + 1] = {
+                    line = #lines,
+                    col = 2,
+                    end_col = 6 + #tostring(entry.number),
+                    hl = "RfcBrowserHomeNumber",
+                }
+                state.result_lines[#lines] = entry.number
+            end
+        end
+        title = (" 検索結果 (%d件) "):format(#entries)
+    end
+
+    set_lines(state.results_buf, lines)
+    apply_marks(state.results_buf, marks)
+
+    if state.results_win and vim.api.nvim_win_is_valid(state.results_win) then
+        pcall(vim.api.nvim_win_set_config, state.results_win, {
+            title = title,
+            title_pos = "center",
+        })
+        pcall(vim.api.nvim_win_set_cursor, state.results_win, { 1, 0 })
+    end
+
+    update_footer(state)
+end
+
+-- ウィンドウへフォーカスを移す
+local function focus_window(state, win, insert)
+    if not win or not vim.api.nvim_win_is_valid(win) then
+        return
+    end
+    pcall(vim.cmd, "stopinsert")
+    vim.api.nvim_set_current_win(win)
+    if insert then
+        vim.cmd("startinsert")
+    end
+    update_footer(state)
+end
+
+local function focus_prompt(state)
+    focus_window(state, state.prompt_win, true)
+end
+
+local function focus_results(state)
+    focus_window(state, state.results_win, false)
+end
+
+local function focus_bookmarks(state)
+    focus_window(state, state.bookmarks_win, false)
+end
+
+local function focus_recent(state)
+    focus_window(state, state.recent_win, false)
+end
+
+-- Tab で次のウィンドウへ移動する
+local function cycle(state, direction)
+    local order = {}
+    for _, win in ipairs({ state.prompt_win, state.results_win, state.bookmarks_win, state.recent_win }) do
+        if win and vim.api.nvim_win_is_valid(win) then
+            order[#order + 1] = win
+        end
+    end
+    if #order == 0 then
+        return
+    end
+
+    local current = vim.api.nvim_get_current_win()
+    local current_index = 1
+    for i, win in ipairs(order) do
+        if win == current then
+            current_index = i
+            break
+        end
+    end
+
+    local next_index = ((current_index - 1 + direction) % #order) + 1
+    local win = order[next_index]
+    pcall(vim.cmd, "stopinsert")
+    vim.api.nvim_set_current_win(win)
+    if win == state.prompt_win then
+        vim.cmd("startinsert")
+    end
+    update_footer(state)
+end
+
+-- 選択中のRFCを開く
+local function open_entry(state, number)
+    if not number then
         util.notify("カーソル位置にRFCがありません", vim.log.levels.INFO)
         return
     end
@@ -221,74 +442,168 @@ local function open_selected(state)
     })
 end
 
--- 検索プロンプトを開く
-start_search = function(state)
-    if not state.win or not vim.api.nvim_win_is_valid(state.win) then
+-- カーソル下のエントリ番号を返す
+local function cursor_number(lines_map)
+    local win = vim.api.nvim_get_current_win()
+    if not vim.api.nvim_win_is_valid(win) then
+        return nil
+    end
+    return lines_map[vim.api.nvim_win_get_cursor(win)[1]]
+end
+
+-- 最近開いたRFCからブックマークへ追加する
+local function add_bookmark_from_recent(state)
+    local number = cursor_number(state.recent_lines)
+    if not number then
+        util.notify("カーソル位置にRFCがありません", vim.log.levels.INFO)
+        return
+    end
+    if store.is_bookmarked(number) then
+        util.notify(("RFC%d はすでにブックマーク済みです"):format(number), vim.log.levels.INFO)
         return
     end
 
-    vim.ui.input({ prompt = "RFC search: " }, function(input)
-        if not input then
-            return
+    local title = ""
+    for _, entry in ipairs(store.recent()) do
+        if entry.number == number then
+            title = entry.title or ""
+            break
         end
-        local query = vim.trim(input)
-        if query == "" then
-            return
-        end
-
-        -- 状態が消えていたら何もしない
-        if not vim.api.nvim_buf_is_valid(state.buf) or states[state.buf] ~= state then
-            return
-        end
-
-        state.mode = "searching"
-        state.query = query
-        draw(state, { "", "  検索中..." }, {}, {}, " Search ")
-
-        index.ensure(function(err, _)
-            if not vim.api.nvim_buf_is_valid(state.buf) or states[state.buf] ~= state then
-                return
-            end
-            if err then
-                util.notify("インデックスの取得に失敗しました: " .. tostring(err), vim.log.levels.WARN)
-                render_home(state)
-                return
-            end
-            state.results = index.search(query, config.options.search_limit)
-            render_results(state)
-        end)
-    end)
+    end
+    store.add_bookmark(number, title)
+    util.notify(("RFC%d をブックマークに追加しました"):format(number), vim.log.levels.INFO)
+    render_bookmarks(state)
+    update_footer(state)
 end
 
--- バッファローカルのキーマップを設定する
-local function set_keymaps(state)
-    local buf = state.buf
+-- ブックマーク一覧から削除する
+local function remove_bookmark_from_list(state)
+    local number = cursor_number(state.bookmark_lines)
+    if not number then
+        util.notify("カーソル位置にブックマークがありません", vim.log.levels.INFO)
+        return
+    end
+    if store.remove_bookmark(number) then
+        util.notify(("RFC%d のブックマークを外しました"):format(number), vim.log.levels.INFO)
+    else
+        util.notify(("RFC%d はブックマークされていません"):format(number), vim.log.levels.INFO)
+    end
+    render_bookmarks(state)
+    update_footer(state)
+end
 
-    vim.keymap.set("n", "/", function()
-        start_search(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: 検索" })
-    vim.keymap.set("n", "s", function()
-        start_search(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: 検索" })
+-- 一覧ウィンドウのキーマップを設定する
+local function set_list_keymaps(state, buf, kind)
+    local lines_map = kind == "results" and state.result_lines
+        or kind == "bookmarks" and state.bookmark_lines
+        or state.recent_lines
+
+    vim.keymap.set("n", "<Tab>", function()
+        cycle(state, 1)
+    end, { buffer = buf, nowait = true, desc = "RFC: 次のウィンドウ" })
+
+    vim.keymap.set("n", "<S-Tab>", function()
+        cycle(state, -1)
+    end, { buffer = buf, nowait = true, desc = "RFC: 前のウィンドウ" })
 
     vim.keymap.set("n", "<CR>", function()
-        open_selected(state)
+        open_entry(state, cursor_number(lines_map))
     end, { buffer = buf, nowait = true, desc = "RFC: 選択中のRFCを開く" })
 
+    vim.keymap.set("n", "s", function()
+        focus_prompt(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: 検索プロンプトへ" })
+
+    vim.keymap.set("n", "/", function()
+        focus_prompt(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: 検索プロンプトへ" })
+
+    vim.keymap.set("n", "b", function()
+        focus_bookmarks(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: ブックマークへ" })
+
+    vim.keymap.set("n", "r", function()
+        focus_recent(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: 最近開いたRFCへ" })
+
     vim.keymap.set("n", "q", function()
-        if state.mode == "results" then
-            render_home(state)
-        else
-            M.close(buf)
-        end
-    end, { buffer = buf, nowait = true, desc = "RFC: 閉じる / 戻る" })
+        M.close(state.buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: 閉じる" })
+
     vim.keymap.set("n", "<Esc>", function()
-        if state.mode == "results" then
-            render_home(state)
-        else
-            M.close(buf)
-        end
-    end, { buffer = buf, nowait = true, desc = "RFC: 閉じる / 戻る" })
+        M.close(state.buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: 閉じる" })
+
+    if kind == "bookmarks" then
+        vim.keymap.set("n", "m", function()
+            remove_bookmark_from_list(state)
+        end, { buffer = buf, nowait = true, desc = "RFC: ブックマークを削除" })
+    elseif kind == "recent" then
+        vim.keymap.set("n", "m", function()
+            add_bookmark_from_recent(state)
+        end, { buffer = buf, nowait = true, desc = "RFC: ブックマークに追加" })
+    end
+end
+
+-- 検索プロンプトのキーマップを設定する
+local function set_prompt_keymaps(state)
+    local buf = state.prompt_buf
+
+    vim.keymap.set("i", "<Tab>", function()
+        cycle(state, 1)
+    end, { buffer = buf, nowait = true, desc = "RFC: 次のウィンドウ" })
+
+    vim.keymap.set("i", "<S-Tab>", function()
+        cycle(state, -1)
+    end, { buffer = buf, nowait = true, desc = "RFC: 前のウィンドウ" })
+
+    vim.keymap.set("i", "<CR>", function()
+        focus_results(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: 検索結果へ" })
+
+    vim.keymap.set("i", "<Esc>", function()
+        M.close(state.buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: 閉じる" })
+
+    vim.keymap.set("i", "<C-c>", function()
+        M.close(state.buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: 閉じる" })
+
+    vim.keymap.set("n", "<Tab>", function()
+        cycle(state, 1)
+    end, { buffer = buf, nowait = true, desc = "RFC: 次のウィンドウ" })
+
+    vim.keymap.set("n", "<S-Tab>", function()
+        cycle(state, -1)
+    end, { buffer = buf, nowait = true, desc = "RFC: 前のウィンドウ" })
+
+    vim.keymap.set("n", "<CR>", function()
+        focus_results(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: 検索結果へ" })
+
+    vim.keymap.set("n", "s", function()
+        focus_prompt(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: 検索プロンプトへ" })
+
+    vim.keymap.set("n", "/", function()
+        focus_prompt(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: 検索プロンプトへ" })
+
+    vim.keymap.set("n", "b", function()
+        focus_bookmarks(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: ブックマークへ" })
+
+    vim.keymap.set("n", "r", function()
+        focus_recent(state)
+    end, { buffer = buf, nowait = true, desc = "RFC: 最近開いたRFCへ" })
+
+    vim.keymap.set("n", "q", function()
+        M.close(state.buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: 閉じる" })
+
+    vim.keymap.set("n", "<Esc>", function()
+        M.close(state.buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: 閉じる" })
 end
 
 -- トップページを開く
@@ -301,46 +616,109 @@ function M.open()
         end
     end
 
-    -- すでに開いていればそのウィンドウへフォーカスする
+    -- すでに開いていれば検索プロンプトへフォーカスする
     for buf, state in pairs(states) do
-        if vim.api.nvim_buf_is_valid(buf) and state.win and vim.api.nvim_win_is_valid(state.win) then
-            vim.api.nvim_set_current_win(state.win)
+        if vim.api.nvim_buf_is_valid(buf) and state.prompt_win and vim.api.nvim_win_is_valid(state.prompt_win) then
+            focus_prompt(state)
             return buf
         end
     end
 
     local layout = compute_layout()
     local parent_win = vim.api.nvim_get_current_win()
-    local buf = vim.api.nvim_create_buf(false, true)
+
+    local prompt_buf = vim.api.nvim_create_buf(false, true)
+    init_prompt_buffer(prompt_buf)
+
+    local results_buf = vim.api.nvim_create_buf(false, true)
+    init_list_buffer(results_buf)
+
+    local bookmarks_buf = vim.api.nvim_create_buf(false, true)
+    init_list_buffer(bookmarks_buf)
+
+    local recent_buf = vim.api.nvim_create_buf(false, true)
+    init_list_buffer(recent_buf)
+
     local state = {
-        buf = buf,
+        buf = prompt_buf,
+        prompt_buf = prompt_buf,
+        results_buf = results_buf,
+        bookmarks_buf = bookmarks_buf,
+        recent_buf = recent_buf,
         parent_win = parent_win,
-        mode = "home",
-        width = layout.width,
-        query = nil,
+        layout = layout,
+        query = "",
+        last_query = nil,
+        index_error = nil,
         results = {},
-        entry_lines = {},
+        result_lines = {},
+        bookmark_lines = {},
+        recent_lines = {},
     }
-    states[buf] = state
+    states[prompt_buf] = state
 
-    set_buffer_options(buf)
-    state.win = vim.api.nvim_open_win(buf, true, {
-        relative = "editor",
-        row = layout.row,
-        col = layout.col,
-        width = layout.width,
-        height = layout.height,
-        style = "minimal",
-        border = "rounded",
-        title = " RFC Browser ",
-        title_pos = "center",
-        zindex = 60,
+    state.prompt_win = open_window(prompt_buf, layout.prompt, { cursorline = false })
+    state.results_win = open_window(results_buf, layout.results, {
+        title = " 検索結果 ",
+        cursorline = true,
     })
-    configure_window(state.win)
+    state.bookmarks_win = open_window(bookmarks_buf, layout.bookmarks, {
+        title = " ブックマーク ",
+        cursorline = true,
+    })
+    state.recent_win = open_window(recent_buf, layout.recent, {
+        title = " 最近開いたRFC ",
+        cursorline = true,
+    })
 
-    set_keymaps(state)
-    render_home(state)
-    return buf
+    -- 画面下部にキーヘルプを常時表示する
+    state.footer = footer_ui.open({
+        row = layout.footer.row,
+        col = layout.footer.col,
+        width = layout.footer.width,
+        text = "",
+    })
+
+    -- Enter で検索結果へ移す
+    vim.fn.prompt_setcallback(prompt_buf, function()
+        focus_results(state)
+    end)
+    vim.fn.prompt_setinterrupt(prompt_buf, function()
+        M.close(state.buf)
+    end)
+
+    set_prompt_keymaps(state)
+    set_list_keymaps(state, results_buf, "results")
+    set_list_keymaps(state, bookmarks_buf, "bookmarks")
+    set_list_keymaps(state, recent_buf, "recent")
+
+    -- 入力のたびに検索結果を絞り込む
+    vim.api.nvim_create_autocmd("TextChangedI", {
+        buffer = prompt_buf,
+        callback = function()
+            vim.schedule(function()
+                if states[prompt_buf] == state then
+                    update_results(state)
+                end
+            end)
+        end,
+    })
+
+    render_bookmarks(state)
+    render_recent(state)
+    update_results(state)
+
+    -- 最初にindexを読み込んでおく
+    index.ensure(function(err)
+        if states[prompt_buf] ~= state then
+            return
+        end
+        state.index_error = err
+        update_results(state)
+    end)
+
+    focus_prompt(state)
+    return prompt_buf
 end
 
 -- トップページを閉じる
@@ -354,21 +732,118 @@ function M.close(buf)
     end
 
     states[buf] = nil
-    if state.win and vim.api.nvim_win_is_valid(state.win) then
-        pcall(vim.api.nvim_win_close, state.win, true)
+    pcall(vim.cmd, "stopinsert")
+    footer_ui.close(state.footer)
+    for _, win in ipairs({ state.prompt_win, state.results_win, state.bookmarks_win, state.recent_win }) do
+        if win and vim.api.nvim_win_is_valid(win) then
+            pcall(vim.api.nvim_win_close, win, true)
+        end
     end
-    if vim.api.nvim_buf_is_valid(buf) then
-        pcall(vim.api.nvim_buf_delete, buf, { force = true })
+    for _, list_buf in ipairs({ state.prompt_buf, state.results_buf, state.bookmarks_buf, state.recent_buf }) do
+        if list_buf and vim.api.nvim_buf_is_valid(list_buf) then
+            pcall(vim.api.nvim_buf_delete, list_buf, { force = true })
+        end
     end
     if state.parent_win and vim.api.nvim_win_is_valid(state.parent_win) then
         pcall(vim.api.nvim_set_current_win, state.parent_win)
     end
 end
 
+-- 検索結果のタイトルを組み立てる
+local function results_title(state)
+    if state.query and state.query ~= "" and index.is_ready() then
+        return (" 検索結果 (%d件) "):format(#state.results)
+    end
+    return " 検索結果 "
+end
+
+-- 画面サイズに合わせて各ウィンドウを再配置する
+function M.refresh(buf)
+    local state = states[buf]
+    if not state then
+        return
+    end
+
+    local layout = compute_layout()
+    state.layout = layout
+
+    local function move(win, cfg, title)
+        if not win or not vim.api.nvim_win_is_valid(win) then
+            return
+        end
+        pcall(vim.api.nvim_win_set_config, win, {
+            relative = "editor",
+            row = cfg.row,
+            col = cfg.col,
+            width = cfg.width,
+            height = cfg.height,
+            title = title,
+            title_pos = title and "center" or nil,
+        })
+    end
+
+    move(state.prompt_win, layout.prompt, nil)
+    move(state.results_win, layout.results, results_title(state))
+    move(state.bookmarks_win, layout.bookmarks, " ブックマーク ")
+    move(state.recent_win, layout.recent, " 最近開いたRFC ")
+
+    if state.footer then
+        footer_ui.resize(state.footer, {
+            row = layout.footer.row,
+            col = layout.footer.col,
+            width = layout.footer.width,
+        })
+    end
+
+    render_bookmarks(state)
+    render_recent(state)
+    update_results(state)
+    update_footer(state)
+end
+
+-- テスト用: 検索語を設定して結果を更新する
+function M._set_query(state, query)
+    if not state or not vim.api.nvim_buf_is_valid(state.prompt_buf) then
+        return
+    end
+    vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { PROMPT_TEXT .. query })
+    update_results(state)
+end
+
+-- フォーカスが移ったらフッターを更新する
+vim.api.nvim_create_autocmd("WinEnter", {
+    callback = function()
+        local win = vim.api.nvim_get_current_win()
+        for _, state in pairs(states) do
+            if state.prompt_win == win or state.results_win == win
+                or state.bookmarks_win == win or state.recent_win == win then
+                update_footer(state)
+                return
+            end
+        end
+    end,
+})
+
+-- リサイズ時に各ウィンドウを再配置する
+vim.api.nvim_create_autocmd("VimResized", {
+    callback = function()
+        vim.schedule(function()
+            for buf in pairs(states) do
+                if vim.api.nvim_buf_is_loaded(buf) then
+                    M.refresh(buf)
+                end
+            end
+        end)
+    end,
+})
+
 -- バッファが消えたら状態も片付ける
 vim.api.nvim_create_autocmd("BufWipeout", {
     callback = function(event)
-        states[event.buf] = nil
+        local state = states[event.buf]
+        if state then
+            M.close(event.buf)
+        end
     end,
 })
 
