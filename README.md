@@ -159,6 +159,7 @@ RFC 9110 · HTTP Semantics  [HTML] [cache]
 - Press `<CR>` on an RFC reference to open that RFC in a new tab
 - rfc-editor URLs also open inside the plugin
 - Show a notification after following a link
+- Internal and external links use different highlight colors
 - Highlight BCP 14 (RFC 2119 / RFC 8174) keywords
   - `MUST` `MUST NOT` `REQUIRED` `SHALL` `SHALL NOT`
   - `SHOULD` `SHOULD NOT` `RECOMMENDED` `NOT RECOMMENDED`

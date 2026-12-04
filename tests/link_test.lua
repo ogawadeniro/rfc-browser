@@ -16,6 +16,11 @@ t.ok(not link_ui.is_followable(empty, "does-not-exist"), "unknown target is not 
 t.ok(link_ui.is_followable({ section_by_anchor = { s = {} }, reference_lines = {} }, "s"), "section is followable")
 t.ok(link_ui.is_followable({ section_by_anchor = {}, reference_lines = { BCP14 = 1 } }, "BCP14"), "reference is followable")
 t.ok(link_ui.is_followable(empty, "https://example.com"), "external URL is followable")
+t.ok(link_ui.is_external("RFC2119"), "RFC link is external")
+t.ok(link_ui.is_external("https://example.com"), "URL is external")
+t.ok(link_ui.is_external("mailto:a@example.com"), "mail is external")
+t.ok(not link_ui.is_external("section-2"), "section is internal")
+t.ok(not link_ui.is_external("BCP14"), "reference label is internal")
 
 -- rfc-browser.open と vim.ui.open を差し替えて呼び出しを記録する
 local open_calls = {}

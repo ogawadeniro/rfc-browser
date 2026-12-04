@@ -25,7 +25,6 @@ local function define_highlights()
         RfcBrowserHeading2 = "@markup.heading.2",
         RfcBrowserHeading3 = "@markup.heading.3",
         RfcBrowserMeta = "Comment",
-        RfcBrowserLink = "Identifier",
         RfcBrowserEmph = "@markup.italic",
         RfcBrowserStrong = "@markup.bold",
         RfcBrowserCode = "@markup.raw",
@@ -38,6 +37,20 @@ local function define_highlights()
     for name, link in pairs(groups) do
         vim.api.nvim_set_hl(0, name, { link = link, default = true })
     end
+
+    -- リンクは下線付きで表示する
+    -- 内部リンクは Identifier の色をそのまま使い、外部リンクは青系にする
+    local identifier = vim.api.nvim_get_hl(0, { name = "Identifier" })
+    vim.api.nvim_set_hl(0, "RfcBrowserLink", {
+        fg = identifier.fg,
+        underline = true,
+        default = true,
+    })
+    vim.api.nvim_set_hl(0, "RfcBrowserLinkExternal", {
+        fg = 0x5FAFFF,
+        underline = true,
+        default = true,
+    })
 end
 
 define_highlights()
@@ -97,9 +110,12 @@ local function apply_link_marks(buf, result)
             local col = math.min(link.col or 0, #text)
             local end_col = math.min(link.end_col or #text, #text)
             if end_col > col then
+                local hl_group = link_ui.is_external(data.target)
+                    and "RfcBrowserLinkExternal"
+                    or "RfcBrowserLink"
                 pcall(vim.api.nvim_buf_set_extmark, buf, ns, link.line - 1, col, {
                     end_col = end_col,
-                    hl_group = "RfcBrowserLink",
+                    hl_group = hl_group,
                     priority = 105,
                 })
             end

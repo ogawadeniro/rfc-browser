@@ -48,7 +48,7 @@ t.ok(link_marks > 0, "link text is highlighted")
 local link_ui = require("rfc-browser.core.link")
 local highlighted = {}
 for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, viewer.namespace, 0, -1, { details = true })) do
-    if mark[4].hl_group == "RfcBrowserLink" then
+    if mark[4].hl_group == "RfcBrowserLink" or mark[4].hl_group == "RfcBrowserLinkExternal" then
         highlighted[#highlighted + 1] = mark
     end
 end
@@ -62,10 +62,13 @@ end
 t.eq(#highlighted, #followable, "only followable links are highlighted")
 for i, link in ipairs(followable) do
     local mark = highlighted[i]
+    local data = link.user_data or {}
+    local expected = link_ui.is_external(data.target) and "RfcBrowserLinkExternal" or "RfcBrowserLink"
     t.ok(mark, "link highlight exists")
     t.eq(mark[2] + 1, link.line, "link highlight line")
     t.eq(mark[3], link.col, "link highlight col")
     t.eq(mark[4].end_col, link.end_col, "link highlight end_col")
+    t.eq(mark[4].hl_group, expected, "link highlight group")
 end
 
 -- 飛び先がない fig1 はリンク情報にはあるがハイライトされないこと
@@ -88,6 +91,13 @@ t.ok(not fig_highlighted, "unfollowable link is not highlighted")
 -- 押せない参照のパターンハイライトは廃止されていること
 local ref_hl = vim.api.nvim_get_hl(0, { name = "RfcBrowserReference", link = true })
 t.eq(ref_hl.link, nil, "reference highlight is removed")
+
+-- 内部リンクと外部リンクはどちらも下線付きで、外部は青系
+local internal_hl = vim.api.nvim_get_hl(0, { name = "RfcBrowserLink" })
+local external_hl = vim.api.nvim_get_hl(0, { name = "RfcBrowserLinkExternal" })
+t.ok(internal_hl.underline, "internal link is underlined")
+t.ok(external_hl.underline, "external link is underlined")
+t.eq(external_hl.fg, 0x5FAFFF, "external link is blue")
 
 -- 画面下部のキーヘルプが表示されていること
 t.ok(state.footer, "footer exists")

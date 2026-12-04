@@ -18,6 +18,20 @@ function M.rfc_number(target)
     return nil
 end
 
+-- リンク先が外部（別RFC・URL・メール）かどうか
+function M.is_external(target)
+    if not target then
+        return false
+    end
+    if M.rfc_number(target) then
+        return true
+    end
+    if target:match("^https?://") or target:match("^mailto:") then
+        return true
+    end
+    return false
+end
+
 -- リンク先が実際に解決できるか
 -- result: レンダリング結果（section_by_anchor / reference_lines を持つ）
 -- target: xref/eref の target
