@@ -288,15 +288,6 @@ function M.close_all()
     end
 end
 
--- 確認してからすべてのタブを閉じる
-function M.confirm_close_all()
-    require("rfc-browser.ui.confirm").ask("RFCBrowserをすべて閉じますか？", function(choice)
-        if choice == "はい" then
-            M.close_all()
-        end
-    end)
-end
-
 -- テスト用にタブ状態をリセットする
 function M._reset()
     while #entries > 0 do

@@ -499,10 +499,9 @@ local function remove_bookmark_from_list(state)
     update_footer(state)
 end
 
--- Homeタブのqは、確認してからRFCBrowser全体を閉じる
+-- Homeタブのqは、RFCBrowser全体を閉じる（タブ状態は保持）
 local function close_all_tabs()
-    local tabs = require("rfc-browser.ui.tabs")
-    tabs.confirm_close_all()
+    require("rfc-browser.ui.tabs").close_all()
 end
 
 local function switch_tab(direction)

@@ -206,17 +206,8 @@ vim.fn.delete(vim.fs.dirname(state_file), "rf")
 vim.cmd("runtime! plugin/rfc-browser.lua")
 vim.cmd("RFCBrowser")
 t.eq(vim.bo.filetype, "rfc-home", "bare command opens home")
-local confirm = require("rfc-browser.ui.confirm")
-local original_ask = confirm.ask
-local prompted = false
-confirm.ask = function(_, cb)
-    prompted = true
-    cb("はい")
-end
 press("q")
-confirm.ask = original_ask
-t.ok(prompted, "q asks before closing all")
-t.ok(vim.bo.filetype ~= "rfc-home", "q closes all windows")
+t.ok(vim.bo.filetype ~= "rfc-home", "q closes all windows without prompt")
 
 -- もう一度開くとHomeが復帰する
 vim.cmd("RFCBrowser")
