@@ -15,7 +15,7 @@ local states = setmetatable({}, { __mode = "k" })
 M.states = states
 
 -- 検索プロンプトの文言
-local PROMPT_TEXT = "検索: "
+local PROMPT_TEXT = "  "
 
 -- ハイライトグループを定義する
 local function define_highlights()
@@ -34,10 +34,12 @@ define_highlights()
 -- 画面サイズから各ゾーンの配置を計算する
 local function compute_layout()
     local cols = vim.o.columns
-    local usable_lines = math.max(vim.o.lines - vim.o.cmdheight, 10)
     local footer_row = footer_ui.row()
+    -- ウィンドウ同士の余白は取らない
     local top = 1
-    local available = math.max(footer_row - top, 12)
+    local content_bottom = math.max(footer_row - 2, top)
+    local content_height = math.max(content_bottom - top + 1, 1)
+    local overhead = 2
 
     local margin_x = math.max(2, math.min(6, math.floor(cols * 0.03)))
     local total_width = math.max(cols - margin_x * 2, 40)
@@ -54,20 +56,22 @@ local function compute_layout()
     end
 
     local prompt_height = 1
-    local results_row = top + prompt_height + 1
-    -- 枠線はウィンドウの外側に描かれるので、下端の枠をフッターに重ねない
-    local results_height = math.max(footer_row - top - prompt_height - 2, 3)
+    -- プロンプト下枠、空行、検索結果上枠の分を空ける
+    local results_row = top + prompt_height + overhead
+    local results_height = math.max(content_bottom - results_row + 1, 1)
 
-    local bookmarks_height = math.max(math.floor((footer_row - top - 1) * 0.4), 3)
-    local recent_row = top + bookmarks_height + 1
-    local recent_height = math.max(footer_row - top - 2 - bookmarks_height, 3)
+    -- ブックマーク下枠、空行、最近開いたRFC上枠の分を空ける
+    local split_overhead = overhead
+    local bookmarks_height = math.max(math.floor((content_height - split_overhead) * 0.4), 1)
+    bookmarks_height = math.min(bookmarks_height, math.max(content_height - split_overhead - 1, 1))
+    local recent_row = top + bookmarks_height + split_overhead
+    local recent_height = math.max(content_bottom - recent_row + 1, 1)
 
     local left_col = margin_x
     local right_col = left_col + left_width + gap_x
 
     return {
         top = top,
-        available = available,
         prompt = {
             row = top,
             col = left_col,

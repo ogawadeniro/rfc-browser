@@ -66,6 +66,27 @@ t.ok(state.footer, "home footer exists")
 t.eq(vim.api.nvim_win_get_config(state.footer.win).focusable, false, "footer is not focusable")
 t.ok(buf_lines(state.footer.buf)[1]:find("結果へ", 1, true), "prompt footer help")
 
+-- 各ウィンドウの枠線が重ならず、画面内に収まること
+local function border_box(cfg)
+    return {
+        top = cfg.row - 1,
+        bottom = cfg.row + cfg.height,
+        left = cfg.col - 1,
+        right = cfg.col + cfg.width,
+    }
+end
+
+local prompt_box = border_box(state.layout.prompt)
+local results_box = border_box(state.layout.results)
+local bookmarks_box = border_box(state.layout.bookmarks)
+local recent_box = border_box(state.layout.recent)
+t.ok(prompt_box.bottom < results_box.top, "prompt and results borders do not overlap")
+t.ok(bookmarks_box.bottom < recent_box.top, "bookmarks and recent borders do not overlap")
+t.ok(prompt_box.right < bookmarks_box.left, "left and right columns do not overlap")
+t.ok(results_box.bottom < state.layout.footer.row, "results border fits above footer")
+t.ok(recent_box.bottom < state.layout.footer.row, "recent border fits above footer")
+t.ok(prompt_box.top >= 0, "prompt border is inside screen")
+
 -- 右側の一覧にブックマークと履歴が表示されること
 local bm_lines = buf_lines(state.bookmarks_buf)
 local bm_line = find_line(bm_lines, "RFC 8446")
