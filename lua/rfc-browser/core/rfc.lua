@@ -43,6 +43,7 @@ local function build_document(number, meta, format, raw, from_cache)
         doc.ast = ast.parse(root)
     elseif format == "html" then
         doc.ast = html_ast.parse(raw, meta)
+        doc.ast.number = doc.ast.number or number
     end
     return doc
 end
