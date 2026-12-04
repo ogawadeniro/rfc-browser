@@ -183,15 +183,19 @@ local function body_title(doc, width)
     if not title and doc.ast and doc.ast.front then
         title = doc.ast.front.title
     end
-    local text = "RFC " .. tostring(doc.number)
+    local base = "RFC " .. tostring(doc.number)
     if title and title ~= "" then
-        text = text .. " · " .. title
+        base = base .. " · " .. title
     end
-    -- キャッシュから読んだ場合はタイトルで分かるようにする
+
+    -- 取得元フォーマットはRFCタイトルと分けて末尾に表示する
+    local suffix = "  [" .. tostring(doc.format or "?"):upper() .. "]"
     if doc.from_cache then
-        text = text .. " [cache]"
+        suffix = suffix .. " [cache]"
     end
-    return " " .. util.truncate(text, math.max(width - 4, 10)) .. " "
+
+    local max_base = math.max(width - 4 - util.display_width(suffix), 4)
+    return " " .. util.truncate(base, max_base) .. suffix .. " "
 end
 
 -- 本文ウィンドウ用のフッターテキスト

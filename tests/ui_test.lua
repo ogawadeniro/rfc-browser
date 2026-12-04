@@ -14,10 +14,26 @@ local doc = {
     ast = ast.parse(parser.parse(t.fixture(root, "sample.xml"))),
 }
 
+-- ウィンドウタイトルを文字列として取り出す
+local function win_title(win)
+    local chunks = vim.api.nvim_win_get_config(win).title or {}
+    local out = {}
+    for _, chunk in ipairs(chunks) do
+        out[#out + 1] = tostring(chunk[1] or "")
+    end
+    return table.concat(out)
+end
+
 local parent = vim.api.nvim_get_current_win()
 local buf = viewer.show(doc, {})
 local state = viewer.states[buf]
 t.ok(state, "state exists")
+
+-- タイトルにRFCタイトルと取得元フォーマットが分かれて表示されること
+local title_text = win_title(state.body_win)
+t.contains(title_text, "Sample RFC", "title shows RFC title")
+t.contains(title_text, "[XML]", "title shows source format")
+t.ok(title_text:find("Sample RFC  %[XML%]"), "source format is separated from title")
 
 -- 画面下部のキーヘルプが表示されていること
 t.ok(state.footer, "footer exists")
