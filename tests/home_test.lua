@@ -218,4 +218,8 @@ confirm.ask = original_ask
 t.ok(prompted, "q asks before closing all")
 t.ok(vim.bo.filetype ~= "rfc-home", "q closes all windows")
 
+-- もう一度開くとHomeが復帰する
+vim.cmd("RFCBrowser")
+t.eq(vim.bo.filetype, "rfc-home", "reopen restores home")
+
 print("home_test: ok")

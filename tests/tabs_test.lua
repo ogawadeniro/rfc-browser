@@ -136,22 +136,6 @@ t.eq(active.number, 9003, "new tab active")
 t.eq(find_number(9002), nil, "oldest non-active tab closed")
 t.ok(find_number(9001), "active tab remains")
 
--- 現在のタブを閉じると次のタブへ
-tabs.close_active()
-list, active = tabs.list()
-t.eq(#list, 2, "close reduces tabs")
-t.eq(active.number, 9001, "close activates neighbor")
-
--- 最後まで閉じるとタブバーも消える
-tabs.close_active()
-list, active = tabs.list()
-t.eq(#list, 1, "home remains")
-t.eq(active.kind, "home", "home active")
-tabs.close_active()
-list, active = tabs.list()
-t.eq(#list, 1, "home cannot be closed")
-t.eq(active.kind, "home", "home stays active")
-
 -- 確認で「いいえ」ならすべて閉じない
 local confirm = require("rfc-browser.ui.confirm")
 local original_ask = confirm.ask
@@ -163,20 +147,49 @@ confirm.ask = function(prompt, cb)
 end
 tabs.confirm_close_all()
 list, active = tabs.list()
-t.eq(#list, 1, "close all cancelled")
-t.eq(active.kind, "home", "home remains after cancel")
+t.eq(#list, 3, "close all cancelled")
+t.eq(active.number, 9003, "active tab remains after cancel")
+t.ok(tabs._bar(), "tabbar remains after cancel")
 
--- 確認で「はい」ならすべて閉じる
+-- 確認で「はい」なら見た目上は閉じるが、タブ状態は保持する
 confirm.ask = function(_, cb)
     prompts = prompts + 1
     cb("はい")
 end
 tabs.confirm_close_all()
 list, active = tabs.list()
-t.eq(#list, 0, "close all closes every tab")
+t.eq(#list, 3, "close all keeps tab state")
 t.eq(active, nil, "no active tab after close all")
 t.eq(tabs._bar(), nil, "tabbar closed after close all")
 t.eq(prompts, 2, "confirmation shown twice")
+
+-- もう一度開くと前の状態へ復帰する
+tabs.home_tab()
+list, active = tabs.list()
+t.eq(#list, 3, "tabs restored")
+t.eq(active.kind, "home", "home restored")
+t.ok(tabs._bar(), "tabbar restored")
+tabs.open_doc(doc(9003, "Three"))
+list, active = tabs.list()
+t.eq(#list, 3, "existing rfc restored without duplicate")
+t.eq(active.number, 9003, "rfc active after restore")
+
+-- 現在のタブを閉じると次のタブへ
+tabs.close_active()
+list, active = tabs.list()
+t.eq(#list, 2, "close reduces tabs")
+t.eq(active.number, 9001, "close activates neighbor")
+
+-- Homeタブは閉じられない
+tabs.close_active()
+list, active = tabs.list()
+t.eq(#list, 1, "home remains")
+t.eq(active.kind, "home", "home active")
+tabs.close_active()
+list, active = tabs.list()
+t.eq(#list, 1, "home cannot be closed")
+t.eq(active.kind, "home", "home stays active")
+
 confirm.ask = original_ask
 tabs._reset()
 

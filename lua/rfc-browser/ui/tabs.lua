@@ -275,21 +275,17 @@ function M.close_active()
     activate(entries[index])
 end
 
--- すべてのタブを閉じる
+-- すべてのウィンドウを閉じる（タブ状態は保持して次回復帰できるようにする）
 function M.close_all()
-    active = nil
-    while #entries > 0 do
-        local entry = table.remove(entries)
-        if entry then
-            destroy(entry)
-        end
+    for _, entry in ipairs(entries) do
+        deactivate(entry)
     end
+    active = nil
     tabbar.close(bar)
     bar = nil
     if origin_win and vim.api.nvim_win_is_valid(origin_win) then
         pcall(vim.api.nvim_set_current_win, origin_win)
     end
-    origin_win = nil
 end
 
 -- 確認してからすべてのタブを閉じる
