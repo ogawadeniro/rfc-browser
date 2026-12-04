@@ -1,5 +1,6 @@
 -- RFCBrowserのタブバーを管理するモジュール
 local util = require("rfc-browser.util")
+local z = require("rfc-browser.ui.zindex")
 
 local M = {}
 
@@ -79,7 +80,7 @@ function M.open(opts)
         height = 1,
         style = "minimal",
         focusable = false,
-        zindex = opts.zindex or 75,
+        zindex = opts.zindex or z.CHROME,
     })
 
     vim.wo[win].wrap = false

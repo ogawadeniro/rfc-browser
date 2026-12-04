@@ -4,6 +4,7 @@ local util = require("rfc-browser.util")
 local store = require("rfc-browser.core.store")
 local index = require("rfc-browser.core.index")
 local footer_ui = require("rfc-browser.ui.footer")
+local z = require("rfc-browser.ui.zindex")
 
 local M = {}
 
@@ -159,7 +160,7 @@ local function open_window(buf, cfg, opts)
         border = "rounded",
         title = opts.title,
         title_pos = opts.title and "center" or nil,
-        zindex = opts.zindex or 60,
+        zindex = opts.zindex or z.CONTENT,
     })
     configure_window(win, { cursorline = opts.cursorline })
     return win

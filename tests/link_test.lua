@@ -20,6 +20,13 @@ vim.ui.open = function(url)
     ui_opens[#ui_opens + 1] = url
 end
 
+-- 通知も記録して、リンクで飛んだときに出ることを確認する
+local real_notify = vim.notify
+local notices = {}
+vim.notify = function(msg, level)
+    notices[#notices + 1] = { msg = msg, level = level }
+end
+
 local buf = vim.api.nvim_create_buf(false, true)
 vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "See RFC 2119 and https://example.com" })
 local state = {
@@ -70,11 +77,31 @@ actions.follow(buf)
 t.eq(#open_calls, 5, "follow opens the RFC link")
 t.eq(open_calls[5], 2119, "follow opens RFC2119")
 
+-- リンクで飛んだときに通知が出る
+notices = {}
+actions.jump(buf, "RFC2324")
+t.eq(notices[#notices].msg, "[rfc-browser] Opening RFC2324", "RFC link notifies")
+
+notices = {}
+state.result.section_by_anchor["section-2"] = { line = 1, number = "2", title = "Test" }
+actions.jump(buf, "section-2")
+t.eq(notices[#notices].msg, "[rfc-browser] Jumped to Section 2", "section link notifies")
+
+notices = {}
+state.result.reference_lines["BCP14"] = 1
+actions.jump(buf, "BCP14")
+t.eq(notices[#notices].msg, "[rfc-browser] Jumped to [BCP14]", "reference link notifies")
+
+notices = {}
+actions.jump(buf, "https://example.com/notice")
+t.eq(notices[#notices].msg, "[rfc-browser] Opened in the browser", "external link notifies")
+
 -- 後片付け
 viewer.states[buf] = nil
 vim.cmd("only")
 vim.api.nvim_buf_delete(buf, { force = true })
 vim.ui.open = real_ui_open
+vim.notify = real_notify
 package.loaded["rfc-browser"] = real_plugin
 
 print("link_test: ok")

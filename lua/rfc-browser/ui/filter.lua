@@ -1,5 +1,6 @@
 -- RFC検索のフィルターウィンドウ
 local footer_ui = require("rfc-browser.ui.footer")
+local z = require("rfc-browser.ui.zindex")
 
 local M = {}
 
@@ -149,7 +150,7 @@ function M.open(filters, statuses, streams, cb)
         border = "rounded",
         title = " RFC filters ",
         title_pos = "center",
-        zindex = 200,
+        zindex = z.MODAL,
     })
 
     vim.wo[win].wrap = false
@@ -168,7 +169,7 @@ function M.open(filters, statuses, streams, cb)
         col = col,
         width = width,
         text = "Space toggle  Enter apply  Esc cancel",
-        zindex = 210,
+        zindex = z.MODAL_HELP,
     })
 
     local namespace = vim.api.nvim_create_namespace("rfc-browser-filter")

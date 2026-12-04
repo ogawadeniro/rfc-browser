@@ -4,6 +4,7 @@ local util = require("rfc-browser.util")
 local rfc = require("rfc-browser.core.rfc")
 local footer_ui = require("rfc-browser.ui.footer")
 local highlight = require("rfc-browser.render.highlight")
+local z = require("rfc-browser.ui.zindex")
 
 local M = {}
 
@@ -358,7 +359,7 @@ local function open_toc(state)
         border = "rounded",
         title = " Contents ",
         title_pos = "center",
-        zindex = 40,
+        zindex = z.CONTENT,
     })
     configure_window(state.toc_win, { cursorline = true })
 
@@ -420,7 +421,7 @@ local function open_body(state)
         border = "rounded",
         title = body_title(state.doc, layout.body.width),
         title_pos = "left",
-        zindex = 50,
+        zindex = z.CONTENT,
     })
     configure_window(win, { cursorline = true })
     return win

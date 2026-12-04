@@ -1,5 +1,6 @@
 -- RFCBrowser全体を囲う外枠を管理するモジュール
 local config = require("rfc-browser.config")
+local z = require("rfc-browser.ui.zindex")
 
 local M = {}
 
@@ -58,7 +59,7 @@ function M.open()
         title = " RFC Browser ",
         title_pos = "center",
         focusable = false,
-        zindex = 10,
+        zindex = z.FRAME,
     })
 
     vim.wo[win].winhighlight = "Normal:NormalFloat,FloatBorder:FloatBorder,FloatTitle:Title"

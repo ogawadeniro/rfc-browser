@@ -58,8 +58,12 @@ t.ok(frame and frame.win and vim.api.nvim_win_is_valid(frame.win), "outer frame 
 local frame_cfg = vim.api.nvim_win_get_config(frame.win)
 t.eq(frame_cfg.relative, "editor", "outer frame is floating")
 t.eq(frame_cfg.focusable, false, "outer frame is not focusable")
+t.eq(frame_cfg.zindex, 10, "outer frame is the backmost layer")
 t.eq(frame_cfg.width, vim.o.columns - 2, "outer frame width")
 t.eq(frame_cfg.height, vim.o.lines - vim.o.cmdheight - 2, "outer frame height")
+local bar = tabs._bar()
+t.ok(bar and bar.win and vim.api.nvim_win_is_valid(bar.win), "tabbar exists")
+t.eq(vim.api.nvim_win_get_config(bar.win).zindex, 30, "tabbar is in the chrome layer")
 
 -- Homeタブは閉じられない
 tabs.close_active()

@@ -26,7 +26,7 @@ filter.open(
 local win = vim.api.nvim_get_current_win()
 local cfg = vim.api.nvim_win_get_config(win)
 t.eq(cfg.relative, "editor", "filter is floating")
-t.eq(cfg.zindex, 200, "filter is above RFCBrowser windows")
+t.eq(cfg.zindex, 40, "filter is above RFCBrowser content")
 t.contains(lines()[1], "Obsoleted", "obsoleted section")
 t.contains(lines()[2], "[ ] Hide obsoleted", "hide obsoleted unchecked")
 t.contains(table.concat(lines(), "\n"), "Status", "status section")
@@ -46,7 +46,7 @@ for _, candidate in ipairs(vim.api.nvim_list_wins()) do
     end
 end
 t.ok(help_win, "help bar exists")
-t.eq(vim.api.nvim_win_get_config(help_win).zindex, 210, "help bar is above filter")
+t.eq(vim.api.nvim_win_get_config(help_win).zindex, 41, "help bar is just above the filter")
 
 -- Spaceでトグル
 press("<Space>")

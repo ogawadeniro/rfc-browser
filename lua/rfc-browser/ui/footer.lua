@@ -1,5 +1,6 @@
 -- RFCBrowserウィンドウの下部にキーバインドのヘルプを表示するフッター
 local util = require("rfc-browser.util")
+local z = require("rfc-browser.ui.zindex")
 
 local M = {}
 
@@ -38,7 +39,7 @@ function M.open(opts)
         style = "minimal",
         -- フッターへフォーカスが移らないようにする
         focusable = false,
-        zindex = opts.zindex or 70,
+        zindex = opts.zindex or z.CHROME,
     })
 
     vim.wo[win].wrap = false

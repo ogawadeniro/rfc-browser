@@ -44,6 +44,18 @@ local function rfc_number(target)
     return nil
 end
 
+-- セクションの表示ラベルを作る
+local function section_label(section, fallback)
+    if section.number then
+        local appendix = section.number:match("^appendix%.(.+)$")
+        if appendix then
+            return "Appendix " .. appendix:upper()
+        end
+        return "Section " .. section.number
+    end
+    return section.title or fallback
+end
+
 -- リンク先へジャンプする
 function M.jump(buf, target)
     local state = get_state(buf)
@@ -54,6 +66,7 @@ function M.jump(buf, target)
     -- RFC参照なら、そのRFCを新しいタブで開く
     local number = rfc_number(target)
     if number then
+        util.notify(("Opening RFC%d"):format(number), vim.log.levels.INFO)
         require("rfc-browser").open(number)
         return
     end
@@ -63,6 +76,7 @@ function M.jump(buf, target)
     if section then
         jump_to_line(buf, section.line)
         sync_toc(buf, section.line)
+        util.notify("Jumped to " .. section_label(section, target), vim.log.levels.INFO)
         return
     end
 
@@ -71,12 +85,14 @@ function M.jump(buf, target)
     if reference then
         jump_to_line(buf, reference)
         sync_toc(buf, reference)
+        util.notify("Jumped to [" .. tostring(target) .. "]", vim.log.levels.INFO)
         return
     end
 
     -- 外部リンク
     if target:match("^https?://") or target:match("^mailto:") then
         vim.ui.open(target)
+        util.notify("Opened in the browser", vim.log.levels.INFO)
         return
     end
 
@@ -119,9 +135,11 @@ function M.follow(buf)
     if chosen.external then
         local number = rfc_number(chosen.target)
         if number then
+            util.notify(("Opening RFC%d"):format(number), vim.log.levels.INFO)
             require("rfc-browser").open(number)
         else
             vim.ui.open(chosen.target)
+            util.notify("Opened in the browser", vim.log.levels.INFO)
         end
     else
         M.jump(buf, chosen.target)

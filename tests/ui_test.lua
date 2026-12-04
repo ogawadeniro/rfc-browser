@@ -58,6 +58,8 @@ local body_cfg = vim.api.nvim_win_get_config(state.body_win)
 local toc_cfg = vim.api.nvim_win_get_config(state.toc_win)
 t.eq(body_cfg.relative, "editor", "body is floating")
 t.eq(toc_cfg.relative, "editor", "toc is floating")
+t.eq(body_cfg.zindex, 20, "body is in the content layer")
+t.eq(toc_cfg.zindex, 20, "toc is in the content layer")
 
 -- 横に並んでいて、枠と枠の間に隙間がないこと
 t.eq(body_cfg.col, toc_cfg.col + toc_cfg.width + 2, "no gap between toc and body")
