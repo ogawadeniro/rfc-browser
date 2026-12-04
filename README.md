@@ -11,6 +11,8 @@ Search, read, and bookmark RFCs, and keep multiple RFCs open in tabs at the same
 - Bookmark RFCs
 - Open RFCs from your recent history
 - Keep multiple RFCs open in tabs
+- Surround the whole RFCBrowser UI with a titled frame
+- Resize the whole RFCBrowser UI as a percentage of the editor
 - Fall back through XML → HTML → TXT for body content
 - Table of contents, section jumps, and reference links
 - Highlight BCP 14 keywords (MUST / SHOULD / MAY, etc.)
@@ -173,6 +175,8 @@ require("rfc-browser").setup({
     -- Body wrap width. nil follows the window width
     -- If the requested width does not fit, hide the table of contents and prioritize the body
     text_width = nil,
+    -- Size of the whole RFCBrowser UI as a percentage of the editor (default: 100)
+    window_percent = 100,
     -- Number of recent RFCs to keep
     recent_limit = 10,
     -- Maximum number of search results

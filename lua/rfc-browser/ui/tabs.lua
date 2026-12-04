@@ -4,6 +4,7 @@ local util = require("rfc-browser.util")
 local viewer = require("rfc-browser.ui.viewer")
 local home = require("rfc-browser.ui.home")
 local tabbar = require("rfc-browser.ui.tabbar")
+local frame_ui = require("rfc-browser.ui.frame")
 
 local M = {}
 
@@ -11,6 +12,7 @@ local M = {}
 local entries = {}
 local active = nil
 local bar = nil
+local frame = nil
 local next_id = 1
 local use_counter = 0
 local origin_win = nil
@@ -63,7 +65,17 @@ function M.update_bar()
     if not active then
         tabbar.close(bar)
         bar = nil
+        frame_ui.close(frame)
+        frame = nil
         return
+    end
+
+    local frame_layout = frame_ui.layout()
+    if not frame or not frame.win or not vim.api.nvim_win_is_valid(frame.win) then
+        frame = frame_ui.open()
+        frame_ui.resize(frame, frame_layout)
+    else
+        frame_ui.resize(frame, frame_layout)
     end
 
     local layout = active.state.layout
@@ -283,6 +295,8 @@ function M.close_all()
     active = nil
     tabbar.close(bar)
     bar = nil
+    frame_ui.close(frame)
+    frame = nil
     if origin_win and vim.api.nvim_win_is_valid(origin_win) then
         pcall(vim.api.nvim_set_current_win, origin_win)
     end
@@ -299,6 +313,8 @@ function M._reset()
     active = nil
     tabbar.close(bar)
     bar = nil
+    frame_ui.close(frame)
+    frame = nil
     origin_win = nil
     next_id = 1
     use_counter = 0
@@ -307,6 +323,11 @@ end
 -- テスト用にタブバーを返す
 function M._bar()
     return bar
+end
+
+-- テスト用に外枠を返す
+function M._frame()
+    return frame
 end
 
 return M

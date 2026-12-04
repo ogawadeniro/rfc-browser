@@ -129,32 +129,28 @@ end
 -- 画面サイズから本文・目次の配置を計算する
 -- override_width: 本文の内容幅を明示したい場合（設定より優先）
 local function compute_layout(override_width)
-    local cols = vim.o.columns
-    local usable_lines = vim.o.lines - vim.o.cmdheight
-    local margin_x = math.max(2, math.min(8, math.floor(cols * 0.03)))
-    local tabbar_row = 0
-    -- タブバーは上枠＋1行の内容。ウィンドウ枠はその下に置く
-    local top = tabbar_row + 2
-    -- 画面下端に余白を残し、フッターはRFCBrowserの一番下へ置く
-    local bottom_margin = 2
-    local footer_row = math.max(usable_lines - 1 - bottom_margin, top + 3)
-    -- フッターとウィンドウの枠を直接つなげる
+    local frame = require("rfc-browser.ui.frame").layout()
+    local inner = frame.inner
+
+    local tabbar_row = inner.top
+    local top = tabbar_row + 1
+    local footer_row = inner.bottom
     local bottom_border = math.max(footer_row - 1, top + 2)
     local height = math.max(bottom_border - top - 1, 1)
 
-    local show_toc = cols >= 80
-    local toc_width = show_toc and math.min(40, math.max(22, math.floor(cols * 0.22))) or 0
-    local body_width = cols - margin_x * 2 - 4
+    local show_toc = inner.width >= 76
+    local toc_width = show_toc and math.min(40, math.max(22, math.floor(inner.width * 0.22))) or 0
+    local body_width = inner.width - 2
     if show_toc then
         -- 目次と本文の枠が接するように間隔を空けない
-        body_width = cols - (margin_x + toc_width + 2) - margin_x - 4
+        body_width = inner.width - toc_width - 4
     end
 
     -- 本文が狭すぎる場合は目次を諦める
     if show_toc and body_width < 30 then
         show_toc = false
         toc_width = 0
-        body_width = cols - margin_x * 2 - 4
+        body_width = inner.width - 2
     end
 
     -- 本文の最大幅を設定・引数で制限する
@@ -163,7 +159,7 @@ local function compute_layout(override_width)
         -- 指定幅を確保するために目次を諦める
         show_toc = false
         toc_width = 0
-        body_width = cols - margin_x * 2 - 4
+        body_width = inner.width - 2
     end
     if requested then
         body_width = math.min(body_width, requested + 2)
@@ -175,11 +171,11 @@ local function compute_layout(override_width)
     if show_toc then
         outer_width = outer_width + toc_width + 2
     end
-    local start_col = math.max(margin_x - 1, math.floor((cols - outer_width) / 2))
-    local toc_col = start_col + 1
-    local body_col = toc_col
+    local start_col = inner.left + math.max(math.floor((inner.width - outer_width) / 2), 0)
+    local toc_col = start_col
+    local body_col = start_col
     if show_toc then
-        body_col = toc_col + toc_width + 2
+        body_col = start_col + toc_width + 2
     end
 
     return {
@@ -201,14 +197,14 @@ local function compute_layout(override_width)
         -- RFCBrowserウィンドウの一番下に表示するキーヘルプ
         footer = {
             row = footer_row,
-            col = start_col,
-            width = body_col + body_width - start_col + 1,
+            col = inner.left,
+            width = inner.width,
         },
         -- 最上部のタブバー
         tabbar = {
             row = tabbar_row,
-            col = start_col + 1,
-            width = body_col + body_width - start_col - 1,
+            col = inner.left,
+            width = inner.width,
         },
     }
 end

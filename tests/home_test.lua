@@ -86,8 +86,8 @@ local function border_box(cfg)
     return {
         top = cfg.row,
         bottom = cfg.row + cfg.height + 1,
-        left = cfg.col - 1,
-        right = cfg.col + cfg.width,
+        left = cfg.col,
+        right = cfg.col + cfg.width + 1,
     }
 end
 
@@ -107,7 +107,7 @@ t.eq(footer_cfg.col, prompt_box.left, "footer aligns with RFCBrowser left edge")
 t.eq(footer_cfg.width, recent_box.right - prompt_box.left + 1, "footer aligns with RFCBrowser width")
 t.eq(footer_cfg.row, results_box.bottom + 1, "footer touches results border")
 t.eq(footer_cfg.row, recent_box.bottom + 1, "footer touches recent border")
-t.ok(footer_cfg.row + 2 < vim.o.lines - vim.o.cmdheight, "footer is not at screen bottom")
+t.ok(footer_cfg.row + 1 < vim.o.lines - vim.o.cmdheight, "footer is inside the frame")
 
 -- 右側の一覧にブックマークと履歴が表示されること
 local bm_lines = buf_lines(state.bookmarks_buf)

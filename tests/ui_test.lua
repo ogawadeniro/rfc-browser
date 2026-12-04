@@ -62,15 +62,15 @@ t.eq(toc_cfg.relative, "editor", "toc is floating")
 -- 横に並んでいて、枠と枠の間に隙間がないこと
 t.eq(body_cfg.col, toc_cfg.col + toc_cfg.width + 2, "no gap between toc and body")
 
--- フッターは画面全体ではなくRFCBrowserのウィンドウ幅に合わせること
-local left_border = state.layout.show_toc and (toc_cfg.col - 1) or (body_cfg.col - 1)
-local right_border = body_cfg.col + body_cfg.width
+-- フッターは画面全体ではなくRFCBrowserの内側幅に合わせること
+local left_border = state.layout.show_toc and toc_cfg.col or body_cfg.col
+local right_border = body_cfg.col + body_cfg.width + 1
 t.eq(footer_cfg.col, left_border, "footer aligns with RFCBrowser left edge")
 t.eq(footer_cfg.width, right_border - left_border + 1, "footer aligns with RFCBrowser width")
 t.eq(footer_cfg.row, body_cfg.row + body_cfg.height + 2, "footer touches body border")
-t.ok(footer_cfg.row + 2 < vim.o.lines - vim.o.cmdheight, "footer is not at screen bottom")
-t.eq(state.layout.tabbar.row + 2, state.layout.body.row, "tabbar border touches window border")
-t.eq(state.layout.tabbar.width + 2, state.layout.footer.width, "tabbar border width")
+t.ok(footer_cfg.row + 1 < vim.o.lines - vim.o.cmdheight, "footer is inside the frame")
+t.eq(state.layout.tabbar.row + 1, state.layout.body.row, "tabbar touches window border")
+t.eq(state.layout.tabbar.width, state.layout.footer.width, "tabbar width")
 t.eq(state.layout.tabbar.col, state.layout.toc.col, "tabbar left aligns with window")
 
 -- 本文バッファには目次を含めない

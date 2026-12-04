@@ -9,6 +9,8 @@ M.defaults = {
     request_timeout = 60,
     -- 本文の折り返し幅。nil ならウィンドウ幅に追従する
     text_width = nil,
+    -- RFCBrowser全体をエディターの何％の大きさで表示するか
+    window_percent = 100,
     -- 最近開いたRFCとして保持する件数
     recent_limit = 10,
     -- 検索結果の最大件数

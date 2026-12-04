@@ -36,20 +36,16 @@ define_highlights()
 
 -- 画面サイズから各ゾーンの配置を計算する
 local function compute_layout()
-    local cols = vim.o.columns
-    local usable_lines = math.max(vim.o.lines - vim.o.cmdheight, 10)
-    -- RFCBrowserの下に少し余白を残し、フッターはUIの一番下へ置く
-    local bottom_margin = 2
-    local footer_row = math.max(usable_lines - 1 - bottom_margin, 5)
-    local tabbar_row = 0
-    -- タブバーは上枠＋1行の内容。ウィンドウ枠はその下に置く
-    local top = tabbar_row + 2
-    -- フッターとウィンドウの枠を直接つなげる
+    local frame = require("rfc-browser.ui.frame").layout()
+    local inner = frame.inner
+
+    local tabbar_row = inner.top
+    local top = tabbar_row + 1
+    local footer_row = inner.bottom
     local bottom_border = math.max(footer_row - 1, top + 4)
     local max_content = math.max(bottom_border - top - 3, 3)
 
-    local margin_x = math.max(2, math.min(6, math.floor(cols * 0.03)))
-    local total_width = math.max(cols - margin_x * 2, 40)
+    local total_width = math.max(inner.width - 2, 4)
     local gap_x = 2
     local left_width = math.floor((total_width - gap_x) * 0.55)
     local right_width = total_width - gap_x - left_width
@@ -73,7 +69,7 @@ local function compute_layout()
     local recent_row = top + bookmarks_height + 2
     local recent_height = math.max(bottom_border - recent_row - 1, 1)
 
-    local left_col = margin_x
+    local left_col = inner.left
     local right_col = left_col + left_width + gap_x
 
     return {
@@ -104,14 +100,14 @@ local function compute_layout()
         },
         footer = {
             row = footer_row,
-            col = left_col - 1,
-            width = right_col + right_width - (left_col - 1) + 1,
+            col = inner.left,
+            width = inner.width,
         },
         -- 最上部のタブバー
         tabbar = {
             row = tabbar_row,
-            col = left_col,
-            width = right_col + right_width - (left_col - 1) - 1,
+            col = inner.left,
+            width = inner.width,
         },
     }
 end

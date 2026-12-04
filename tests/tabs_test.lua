@@ -49,8 +49,17 @@ local list, active = tabs.list()
 t.eq(#list, 1, "home tab")
 t.eq(active.kind, "home", "home active")
 t.eq(active.state.layout.tabbar.col, active.state.layout.prompt.col, "home tab left aligned")
-t.eq(active.state.layout.tabbar.row + 2, active.state.layout.prompt.row, "home tab border touches window")
-t.eq(active.state.layout.tabbar.width + 2, active.state.layout.footer.width, "home tab border width")
+t.eq(active.state.layout.tabbar.row + 1, active.state.layout.prompt.row, "home tab touches window")
+t.eq(active.state.layout.tabbar.width, active.state.layout.footer.width, "home tab width")
+
+-- RFCBrowser全体の外枠
+local frame = tabs._frame()
+t.ok(frame and frame.win and vim.api.nvim_win_is_valid(frame.win), "outer frame exists")
+local frame_cfg = vim.api.nvim_win_get_config(frame.win)
+t.eq(frame_cfg.relative, "editor", "outer frame is floating")
+t.eq(frame_cfg.focusable, false, "outer frame is not focusable")
+t.eq(frame_cfg.width, vim.o.columns - 2, "outer frame width")
+t.eq(frame_cfg.height, vim.o.lines - vim.o.cmdheight - 2, "outer frame height")
 
 -- Homeタブは閉じられない
 tabs.close_active()
@@ -63,8 +72,8 @@ list, active = tabs.list()
 t.eq(#list, 2, "first rfc tab")
 t.eq(active.number, 9001, "first rfc active")
 t.ok(find_number(9001), "rfc1 exists")
-t.eq(active.state.layout.tabbar.row + 2, active.state.layout.body.row, "tabbar border touches rfc window")
-t.eq(active.state.layout.tabbar.width + 2, active.state.layout.footer.width, "rfc tab border width")
+t.eq(active.state.layout.tabbar.row + 1, active.state.layout.body.row, "tabbar touches rfc window")
+t.eq(active.state.layout.tabbar.width, active.state.layout.footer.width, "rfc tab width")
 t.eq(active.state.layout.tabbar.col, active.state.layout.toc.col, "rfc tab left aligned")
 
 tabs.open_doc(doc(9002, "Two"))
@@ -173,6 +182,7 @@ t.eq(#list, 1, "home cannot be closed")
 t.eq(active.kind, "home", "home stays active")
 
 tabs._reset()
+t.eq(tabs._frame(), nil, "outer frame closed")
 
 vim.fn.delete(vim.fs.dirname(state_file), "rf")
 print("tabs_test: ok")

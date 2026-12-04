@@ -3,9 +3,6 @@ local util = require("rfc-browser.util")
 
 local M = {}
 
--- 上・右・左だけの枠線（下は付けない）
-local BORDER = { "╭", "─", "╮", "│", "", "", "", "│" }
-
 -- ハイライトグループを実体の色まで解決する
 local function resolve_hl(name)
     local seen = {}
@@ -82,7 +79,6 @@ function M.open(opts)
         height = 1,
         style = "minimal",
         focusable = false,
-        border = BORDER,
         zindex = opts.zindex or 75,
     })
 
@@ -94,7 +90,7 @@ function M.open(opts)
     vim.wo[win].list = false
     vim.wo[win].spell = false
     vim.wo[win].cursorline = false
-    vim.wo[win].winhighlight = "Normal:RfcBrowserTabbar,FloatBorder:FloatBorder,EndOfBuffer:RfcBrowserTabbar"
+    vim.wo[win].winhighlight = "Normal:RfcBrowserTabbar,EndOfBuffer:RfcBrowserTabbar"
 
     local bar = { buf = buf, win = win, width = width }
     M.render(bar, {}, width)
@@ -174,7 +170,6 @@ function M.resize(bar, opts)
         col = opts.col or 0,
         width = width,
         height = 1,
-        border = BORDER,
     })
 end
 
