@@ -67,7 +67,7 @@ local left_border = state.layout.show_toc and (toc_cfg.col - 1) or (body_cfg.col
 local right_border = body_cfg.col + body_cfg.width
 t.eq(footer_cfg.col, left_border, "footer aligns with RFCBrowser left edge")
 t.eq(footer_cfg.width, right_border - left_border + 1, "footer aligns with RFCBrowser width")
-t.eq(footer_cfg.row, body_cfg.row + body_cfg.height + 3, "footer has one gap below body border")
+t.eq(footer_cfg.row, body_cfg.row + body_cfg.height + 2, "footer touches body border")
 t.ok(footer_cfg.row + 2 < vim.o.lines - vim.o.cmdheight, "footer is not at screen bottom")
 t.eq(state.layout.tabbar.row + 2, state.layout.body.row, "tabbar border touches window border")
 t.eq(state.layout.tabbar.width + 2, state.layout.footer.width, "tabbar border width")

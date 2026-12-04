@@ -138,8 +138,8 @@ local function compute_layout(override_width)
     -- 画面下端に余白を残し、フッターはRFCBrowserの一番下へ置く
     local bottom_margin = 2
     local footer_row = math.max(usable_lines - 1 - bottom_margin, top + 3)
-    -- フッターとの間に1行空けて、枠線とフッターの両方を見せる
-    local bottom_border = math.max(footer_row - 2, top + 2)
+    -- フッターとウィンドウの枠を直接つなげる
+    local bottom_border = math.max(footer_row - 1, top + 2)
     local height = math.max(bottom_border - top - 1, 1)
 
     local show_toc = cols >= 80

@@ -44,8 +44,8 @@ local function compute_layout()
     local tabbar_row = 0
     -- タブバーは上枠＋1行の内容。ウィンドウ枠はその下に置く
     local top = tabbar_row + 2
-    -- フッターとの間に1行空けて、枠線とフッターの両方を見せる
-    local bottom_border = math.max(footer_row - 2, top + 4)
+    -- フッターとウィンドウの枠を直接つなげる
+    local bottom_border = math.max(footer_row - 1, top + 4)
     local max_content = math.max(bottom_border - top - 3, 3)
 
     local margin_x = math.max(2, math.min(6, math.floor(cols * 0.03)))
