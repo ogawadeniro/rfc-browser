@@ -69,15 +69,15 @@ t.eq(second.from_cache, false, "doc marked as not cached")
 -- C キーの確認プロンプトで「はい」を選んだときだけ保存・削除されること
 local body_buf = viewer.show(second, {})
 local state = viewer.states[body_buf]
-local original_select = vim.ui.select
+local original_confirm = vim.fn.confirm
 local prompts = {}
-local replies = { "No", "Yes", "Yes" }
+local replies = { 2, 1, 1 }
 local call_count = 0
 
-vim.ui.select = function(_, opts, cb)
+vim.fn.confirm = function(prompt, _, _)
     call_count = call_count + 1
-    prompts[call_count] = opts.prompt
-    cb(replies[call_count])
+    prompts[call_count] = prompt
+    return replies[call_count]
 end
 
 -- いいえでは保存しない
@@ -105,7 +105,7 @@ t.eq(call_count, 3, "delete confirm shown")
 t.ok(prompts[3]:find("Remove the cached body", 1, true), "delete confirm prompt")
 t.eq(cache.exists("xml/rfc9999.xml"), false, "cache deleted on yes")
 
-vim.ui.select = original_select
+vim.fn.confirm = original_confirm
 viewer.close(body_buf)
 fetch.fetch = original_fetch
 vim.fn.delete(cache_dir, "rf")

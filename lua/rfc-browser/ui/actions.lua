@@ -216,11 +216,10 @@ end
 
 -- はい / いいえ の確認プロンプトを出す
 local function confirm(prompt, on_yes)
-    vim.ui.select({ "Yes", "No" }, { prompt = prompt }, function(choice)
-        if choice == "Yes" then
-            on_yes()
-        end
-    end)
+    local choice = vim.fn.confirm(prompt, "&Yes\n&No", 1)
+    if choice == 1 then
+        on_yes()
+    end
 end
 
 -- 現在のRFCをブックマークへ追加・削除する
