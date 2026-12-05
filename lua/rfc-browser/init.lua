@@ -55,7 +55,16 @@ function M.open(input, opts)
             pcall(opts.on_before_open, doc)
         end
 
-        tabs.open_doc(doc, opts)
+        local entry = tabs.open_doc(doc, opts)
+        -- ジャンプ履歴からの移動なら指定行へ移動する
+        if opts.line and entry and entry.kind == "rfc" then
+            local state = entry.state
+            local win = state and state.body_win
+            if win and vim.api.nvim_win_is_valid(win) then
+                pcall(vim.api.nvim_win_set_cursor, win, { opts.line, opts.col or 0 })
+                viewer.sync_toc(state.body_buf, opts.line)
+            end
+        end
     end)
 end
 

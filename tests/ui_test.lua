@@ -106,7 +106,7 @@ t.eq(footer_cfg.relative, "editor", "footer is floating")
 t.eq(footer_cfg.focusable, false, "footer is not focusable")
 t.ok(vim.wo[state.footer.win].winhighlight:find("RfcBrowserHelp", 1, true), "footer highlight")
 local footer_line = vim.api.nvim_buf_get_lines(state.footer.buf, 0, -1, false)[1]
-t.ok(footer_line:find("cache", 1, true), "footer shows cache key")
+t.ok(footer_line:find("links", 1, true), "footer shows link key")
 
 -- 本文と目次が両方フローティングウィンドウであること
 local body_cfg = vim.api.nvim_win_get_config(state.body_win)
@@ -138,12 +138,12 @@ end
 -- 目次バッファの行数がセクション数と一致すること
 t.eq(vim.api.nvim_buf_line_count(state.toc_buf), #state.result.sections, "toc line count")
 
--- Tab で本文と目次を移動できること
+-- C-n で本文と目次を移動できること
 vim.api.nvim_set_current_win(state.body_win)
-vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Tab>", true, false, true), "x", false)
-t.eq(vim.api.nvim_get_current_win(), state.toc_win, "tab moves body to toc")
-vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Tab>", true, false, true), "x", false)
-t.eq(vim.api.nvim_get_current_win(), state.body_win, "tab moves toc to body")
+vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<C-n>", true, false, true), "x", false)
+t.eq(vim.api.nvim_get_current_win(), state.toc_win, "C-n moves body to toc")
+vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<C-n>", true, false, true), "x", false)
+t.eq(vim.api.nvim_get_current_win(), state.body_win, "C-n moves toc to body")
 
 -- 目次の <CR> で本文のセクションへジャンプすること
 local index = math.min(3, #state.result.sections)
@@ -156,7 +156,7 @@ vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<CR>", true, false, true),
 t.eq(vim.api.nvim_get_current_win(), state.body_win, "focus returns to body")
 t.eq(vim.api.nvim_win_get_cursor(state.body_win)[1], section.line, "toc jump line")
 footer_line = vim.api.nvim_buf_get_lines(state.footer.buf, 0, -1, false)[1]
-t.ok(footer_line:find("cache", 1, true), "footer returns to body help")
+t.ok(footer_line:find("links", 1, true), "footer returns to body help")
 
 -- 本文のカーソル移動に目次が追従すること
 local sync_index = #state.result.sections

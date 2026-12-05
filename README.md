@@ -56,7 +56,7 @@ Running `:RFCBrowser` with no arguments opens a browser-like home page. The sear
 
 | Key | Action |
 | --- | --- |
-| `Tab` / `<S-Tab>` | Move to the next / previous window |
+| `<C-n>` / `<C-p>` | Move to the next / previous window |
 | `i` / `a` | Start editing the search prompt |
 | `s` | Move to the search prompt |
 | `<CR>` | In the prompt, move to search results; in lists, open the selected RFC |
@@ -134,7 +134,8 @@ RFC 9110 · HTTP Semantics  [HTML] [cache]
 | `<CR>` | Jump to the link under the cursor |
 | `]]` | Next section |
 | `[[` | Previous section |
-| `Tab` / `gO` | Focus the table of contents |
+| `<C-n>` / `gO` | Focus the table of contents |
+| `<C-o>` / `<C-i>` | Jump back / forward |
 | `m` | Add or remove a bookmark |
 | `C` | Add or remove the body cache (with confirmation) |
 | `gt` / `gT` | Move to the next / previous tab |
@@ -147,7 +148,8 @@ RFC 9110 · HTTP Semantics  [HTML] [cache]
 | Key | Action |
 | --- | --- |
 | `<CR>` | Jump to the selected section |
-| `Tab` / `<Esc>` / `gO` | Return to the body |
+| `<C-n>` / `<Esc>` / `gO` | Return to the body |
+| `<C-o>` / `<C-i>` | Jump back / forward |
 | `gt` / `gT` | Move to the next / previous tab |
 | `gh` | Go to the Home tab |
 | `x` | Close the current tab |
@@ -206,6 +208,12 @@ require("rfc-browser").setup({
         follow = "<CR>",
         next_section = "]]",
         prev_section = "[[",
+        -- Window movement
+        next_window = "<C-n>",
+        prev_window = "<C-p>",
+        -- Jump history
+        history_back = "<C-o>",
+        history_forward = "<C-i>",
         toc = "gO",
         -- Return to the Home tab
         home = "gh",

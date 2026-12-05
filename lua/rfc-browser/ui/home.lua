@@ -267,15 +267,15 @@ local function update_footer(state)
     local close_help = ("%s/%s:close all"):format(km.close_all, km.close_all_alt)
     local text
     if win == state.prompt_win then
-        text = ("i:insert <CR>:results <Tab>:next f:filters %s %s"):format(tab_help, close_help)
+        text = ("i:insert <CR>:results %s:next f:filters %s %s"):format(km.next_window, tab_help, close_help)
     elseif win == state.results_win then
-        text = ("<CR>:open <Tab>:next s:search f:filters b:bookmarks r:recent %s %s"):format(tab_help, close_help)
+        text = ("<CR>:open %s:next s:search f:filters b:bookmarks r:recent %s %s"):format(km.next_window, tab_help, close_help)
     elseif win == state.bookmarks_win then
-        text = ("<CR>:open m:remove <Tab>:next s:search f:filters r:recent %s %s"):format(tab_help, close_help)
+        text = ("<CR>:open m:remove %s:next s:search f:filters r:recent %s %s"):format(km.next_window, tab_help, close_help)
     elseif win == state.recent_win then
-        text = ("<CR>:open m:add <Tab>:next s:search f:filters b:bookmarks %s %s"):format(tab_help, close_help)
+        text = ("<CR>:open m:add %s:next s:search f:filters b:bookmarks %s %s"):format(km.next_window, tab_help, close_help)
     else
-        text = ("<Tab>:next s:search f:filters b:bookmarks r:recent %s %s"):format(tab_help, close_help)
+        text = ("%s:next s:search f:filters b:bookmarks r:recent %s %s"):format(km.next_window, tab_help, close_help)
     end
     footer_ui.set(state.footer, text)
 end
@@ -565,15 +565,16 @@ end
 
 -- 一覧ウィンドウのキーマップを設定する
 local function set_list_keymaps(state, buf, kind)
+    local km = config.options.keymaps
     local lines_map = kind == "results" and state.result_lines
         or kind == "bookmarks" and state.bookmark_lines
         or state.recent_lines
 
-    vim.keymap.set("n", "<Tab>", function()
+    vim.keymap.set("n", km.next_window, function()
         cycle(state, 1)
     end, { buffer = buf, nowait = true, desc = "RFC: Next window" })
 
-    vim.keymap.set("n", "<S-Tab>", function()
+    vim.keymap.set("n", km.prev_window, function()
         cycle(state, -1)
     end, { buffer = buf, nowait = true, desc = "RFC: Previous window" })
 
@@ -631,6 +632,7 @@ end
 -- 検索プロンプトのキーマップを設定する
 local function set_prompt_keymaps(state)
     local buf = state.prompt_buf
+    local km = config.options.keymaps
 
     vim.keymap.set("i", "<Tab>", function()
         cycle(state, 1)
@@ -644,11 +646,11 @@ local function set_prompt_keymaps(state)
         focus_results(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Search results" })
 
-    vim.keymap.set("n", "<Tab>", function()
+    vim.keymap.set("n", km.next_window, function()
         cycle(state, 1)
     end, { buffer = buf, nowait = true, desc = "RFC: Next window" })
 
-    vim.keymap.set("n", "<S-Tab>", function()
+    vim.keymap.set("n", km.prev_window, function()
         cycle(state, -1)
     end, { buffer = buf, nowait = true, desc = "RFC: Previous window" })
 

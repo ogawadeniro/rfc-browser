@@ -40,6 +40,12 @@ M.defaults = {
         follow = "<CR>",
         next_section = "]]",
         prev_section = "[[",
+        -- ウィンドウ移動
+        next_window = "<C-n>",
+        prev_window = "<C-p>",
+        -- ジャンプ履歴
+        history_back = "<C-o>",
+        history_forward = "<C-i>",
         toc = "gO",
         -- トップページへ戻る
         home = "gh",

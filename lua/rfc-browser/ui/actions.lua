@@ -1,6 +1,7 @@
 -- 表示バッファ内のジャンプや目次を扱うモジュール
 local util = require("rfc-browser.util")
 local link_ui = require("rfc-browser.core.link")
+local history = require("rfc-browser.ui.history")
 
 local M = {}
 
@@ -27,6 +28,22 @@ local function sync_toc(buf, line)
     end
 end
 
+-- 現在のRFCタブのカーソル位置を返す
+local function current_position()
+    local tabs = require("rfc-browser.ui.tabs")
+    local entry = tabs.active_entry()
+    if not entry or entry.kind ~= "rfc" then
+        return nil
+    end
+    local state = entry.state
+    local win = state and state.body_win
+    if not win or not vim.api.nvim_win_is_valid(win) then
+        return nil
+    end
+    local cursor = vim.api.nvim_win_get_cursor(win)
+    return { number = entry.number, line = cursor[1], col = cursor[2] }
+end
+
 -- セクションの表示ラベルを作る
 local function section_label(section, fallback)
     if section.number then
@@ -49,6 +66,7 @@ function M.jump(buf, target)
     -- RFC参照なら、そのRFCを新しいタブで開く
     local number = link_ui.rfc_number(target)
     if number then
+        history.record(current_position())
         util.notify(("Opening RFC%d"):format(number), vim.log.levels.INFO)
         require("rfc-browser").open(number)
         return
@@ -57,6 +75,7 @@ function M.jump(buf, target)
     -- セクション
     local section = state.result.section_by_anchor[target]
     if section then
+        history.record(current_position())
         jump_to_line(buf, section.line)
         sync_toc(buf, section.line)
         util.notify("Jumped to " .. section_label(section, target), vim.log.levels.INFO)
@@ -66,6 +85,7 @@ function M.jump(buf, target)
     -- 参考文献エントリ
     local reference = state.result.reference_lines and state.result.reference_lines[target]
     if reference then
+        history.record(current_position())
         jump_to_line(buf, reference)
         sync_toc(buf, reference)
         util.notify("Jumped to [" .. tostring(target) .. "]", vim.log.levels.INFO)
@@ -80,6 +100,26 @@ function M.jump(buf, target)
     end
 
     util.notify("Link target not found: " .. tostring(target), vim.log.levels.WARN)
+end
+
+-- ジャンプ履歴を戻る
+function M.back()
+    local entry = history.back(current_position())
+    if not entry then
+        util.notify("No previous location", vim.log.levels.INFO)
+        return
+    end
+    require("rfc-browser").open(entry.number, { line = entry.line, col = entry.col })
+end
+
+-- ジャンプ履歴を進む
+function M.forward()
+    local entry = history.forward(current_position())
+    if not entry then
+        util.notify("No next location", vim.log.levels.INFO)
+        return
+    end
+    require("rfc-browser").open(entry.number, { line = entry.line, col = entry.col })
 end
 
 -- カーソル位置のリンクを開く
@@ -118,6 +158,7 @@ function M.follow(buf)
     if chosen.external then
         local number = link_ui.rfc_number(chosen.target)
         if number then
+            history.record(current_position())
             util.notify(("Opening RFC%d"):format(number), vim.log.levels.INFO)
             require("rfc-browser").open(number)
         else

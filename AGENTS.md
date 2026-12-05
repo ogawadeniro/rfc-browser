@@ -91,6 +91,8 @@ RFC fetching, XML / HTML parsing, and data conversion
 
 - `q` / `<C-c>`: close all windows, keep tab state
 - `x`: close the current RFC tab (Home cannot be closed)
+- `<C-n>` / `<C-p>`: next / previous window
+- `<C-o>` / `<C-i>`: jump back / forward
 - `gt` / `gT`: next / previous tab
 - `gh`: go to Home
 - `i` / `a`: enter insert mode in the search prompt
@@ -111,7 +113,7 @@ make test  # Dependency-free tests
 ```
 
 Tests run with `nvim --headless -l`. HTTP and index access are stubbed or use fixtures so tests do not depend on the network.
-Coverage includes fuzzy search, link resolution and highlighting, zindex, frame layout, filters, tabs, home, viewer, and rendering.
+Coverage includes fuzzy search, link resolution and highlighting, jump history, zindex, frame layout, filters, tabs, home, viewer, and rendering.
 
 # Future Work
 

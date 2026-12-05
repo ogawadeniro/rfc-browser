@@ -161,10 +161,10 @@ t.eq(#state.filters.statuses, 0, "status filter cleared")
 t.ok(filter_icon(state):find("󱓯", 1, true), "filter icon inactive")
 t.ok(find_line(buf_lines(state.results_buf), "RFC 9111"), "unfiltered result restored")
 
--- Tab で検索結果へ移動すること
+-- C-n で検索結果へ移動すること
 vim.api.nvim_set_current_win(state.prompt_win)
-press("<Tab>")
-t.eq(vim.api.nvim_get_current_win(), state.results_win, "tab moves to results")
+press("<C-n>")
+t.eq(vim.api.nvim_get_current_win(), state.results_win, "C-n moves to results")
 t.ok(buf_lines(state.footer.buf)[1]:find("open", 1, true), "results footer help")
 
 -- Enter で検索プロンプトから結果へ移動すること

@@ -252,11 +252,14 @@ end
 -- 本文ウィンドウ用のフッターテキスト
 local function body_footer_text()
     local km = config.options.keymaps
-    return ("%s:links %s/%s:sections <Tab>/%s:contents %s:bookmark %s:cache %s/%s:tabs %s:home %s/%s:close all %s:close tab")
+    return ("%s:links %s/%s:sections %s/%s:back %s/%s:contents %s:bookmark %s:cache %s/%s:tabs %s:home %s/%s:close all %s:close tab")
         :format(
             km.follow,
             km.next_section,
             km.prev_section,
+            km.history_back,
+            km.history_forward,
+            km.next_window,
             km.toc,
             km.bookmark,
             km.cache,
@@ -272,7 +275,10 @@ end
 -- 目次ウィンドウ用のフッターテキスト
 local function toc_footer_text()
     local km = config.options.keymaps
-    return ("<CR>:jump <Tab>/<Esc>/%s:body %s/%s:tabs %s:home %s/%s:close all %s:close tab"):format(
+    return ("<CR>:jump %s/%s:back %s/<Esc>/%s:body %s/%s:tabs %s:home %s/%s:close all %s:close tab"):format(
+        km.history_back,
+        km.history_forward,
+        km.next_window,
         km.toc,
         km.tab_next,
         km.tab_prev,
@@ -416,8 +422,15 @@ local function open_toc(state)
     vim.keymap.set("n", km.tab_close, function()
         close_current_tab(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Close tab" })
-    vim.keymap.set("n", "<Tab>", focus_body, { buffer = buf, nowait = true, desc = "RFC: Back to body" })
+    vim.keymap.set("n", km.next_window, focus_body, { buffer = buf, nowait = true, desc = "RFC: Back to body" })
+    vim.keymap.set("n", km.prev_window, focus_body, { buffer = buf, nowait = true, desc = "RFC: Back to body" })
     vim.keymap.set("n", "<Esc>", focus_body, { buffer = buf, nowait = true, desc = "RFC: Back to body" })
+    vim.keymap.set("n", km.history_back, function()
+        require("rfc-browser.ui.actions").back()
+    end, { buffer = buf, nowait = true, desc = "RFC: Jump back" })
+    vim.keymap.set("n", km.history_forward, function()
+        require("rfc-browser.ui.actions").forward()
+    end, { buffer = buf, nowait = true, desc = "RFC: Jump forward" })
     vim.keymap.set("n", km.toc, focus_body, {
         buffer = buf,
         nowait = true,
@@ -466,9 +479,21 @@ local function set_body_keymaps(state)
         M.focus_toc(buf)
     end, { buffer = buf, nowait = true, desc = "RFC: Table of contents" })
 
-    vim.keymap.set("n", "<Tab>", function()
+    vim.keymap.set("n", km.next_window, function()
         M.focus_toc(buf)
     end, { buffer = buf, nowait = true, desc = "RFC: Table of contents" })
+
+    vim.keymap.set("n", km.prev_window, function()
+        M.focus_toc(buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: Table of contents" })
+
+    vim.keymap.set("n", km.history_back, function()
+        actions.back()
+    end, { buffer = buf, nowait = true, desc = "RFC: Jump back" })
+
+    vim.keymap.set("n", km.history_forward, function()
+        actions.forward()
+    end, { buffer = buf, nowait = true, desc = "RFC: Jump forward" })
 
     vim.keymap.set("n", km.bookmark, function()
         actions.toggle_bookmark(buf)

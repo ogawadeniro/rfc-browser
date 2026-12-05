@@ -5,6 +5,7 @@ local t = dofile(root .. "/tests/helpers.lua")
 local viewer = require("rfc-browser.ui.viewer")
 local actions = require("rfc-browser.ui.actions")
 local link_ui = require("rfc-browser.core.link")
+local history = require("rfc-browser.ui.history")
 
 -- RFC番号の抽出とリンク先の解決
 t.eq(link_ui.rfc_number("RFC2119"), 2119, "rfc_number parses RFC")
@@ -24,10 +25,12 @@ t.ok(not link_ui.is_external("BCP14"), "reference label is internal")
 
 -- rfc-browser.open と vim.ui.open を差し替えて呼び出しを記録する
 local open_calls = {}
+local open_opts = {}
 local real_plugin = package.loaded["rfc-browser"]
 package.loaded["rfc-browser"] = {
-    open = function(input)
+    open = function(input, opts)
         open_calls[#open_calls + 1] = input
+        open_opts[#open_opts + 1] = opts
     end,
 }
 
@@ -113,7 +116,23 @@ notices = {}
 actions.jump(buf, "https://example.com/notice")
 t.eq(notices[#notices].msg, "[rfc-browser] Opened in the browser", "external link notifies")
 
+-- ジャンプ履歴を戻る・進む
+history._reset()
+history.record({ number = 9110, line = 10, col = 0 })
+history.record({ number = 9110, line = 20, col = 0 })
+actions.back()
+t.eq(open_calls[#open_calls], 9110, "back opens the previous RFC")
+t.eq(open_opts[#open_opts].line, 20, "back restores the line")
+
+history._reset()
+history.record({ number = 9110, line = 10, col = 0 })
+history.back({ number = 9110, line = 20, col = 0 })
+actions.forward()
+t.eq(open_calls[#open_calls], 9110, "forward opens the next RFC")
+t.eq(open_opts[#open_opts].line, 20, "forward restores the line")
+
 -- 後片付け
+history._reset()
 viewer.states[buf] = nil
 vim.cmd("only")
 vim.api.nvim_buf_delete(buf, { force = true })
