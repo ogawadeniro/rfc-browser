@@ -89,7 +89,7 @@ RFC fetching, XML / HTML parsing, and data conversion
 
 ## Keymaps
 
-Footers show only the main keys. Keys use the active tab colors and descriptions use the inactive tab colors. Press `g?` to list every key for the current buffer.
+Footers show only the main keys as `key:description`. All footer text uses the inactive tab color. Press `g?` to list every key for the current buffer.
 
 Keymaps are defined as `{ key, help }` tables in `config.keymaps`. The `help` field can also have `prompt`, `list`, `body`, and `toc` variants for buffer-specific descriptions. Use `pair` to merge two keys in the footer (e.g. `<C-n>/<C-p>move window`).
 

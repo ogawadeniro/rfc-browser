@@ -14,14 +14,11 @@ local f = footer.open({
     },
 })
 local line = vim.api.nvim_buf_get_lines(f.buf, 0, 1, false)[1]
-t.eq(line, " <CR>open xclose", "key and description are joined, items are separated by one space")
+t.eq(line, " <CR>:open x:close", "items use key:description separated by a space")
 
 local marks = vim.api.nvim_buf_get_extmarks(f.buf, footer.namespace, 0, -1, { details = true })
-t.eq(#marks, 4, "each key and description has a highlight")
-t.eq(marks[1][4].hl_group, "RfcBrowserFooterKey", "first key highlight")
-t.eq(marks[2][4].hl_group, "RfcBrowserFooterDesc", "first description highlight")
-t.eq(marks[3][4].hl_group, "RfcBrowserFooterKey", "second key highlight")
-t.eq(marks[4][4].hl_group, "RfcBrowserFooterDesc", "second description highlight")
+t.eq(#marks, 1, "footer uses one highlight for the whole line")
+t.eq(marks[1][4].hl_group, "RfcBrowserFooterDesc", "footer uses the inactive tab color")
 
 -- items は設定の keymaps テーブルから作る
 local items = footer.items({ "follow" }, "list")

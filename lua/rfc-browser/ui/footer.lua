@@ -12,8 +12,7 @@ M.namespace = namespace
 local function define_highlight()
     -- Pmenu をベースにすることで、背景色が付いた読みやすい帯になる
     vim.api.nvim_set_hl(0, "RfcBrowserHelp", { link = "Pmenu", default = true })
-    -- キーはアクティブタブ、説明は非アクティブタブと同じ色にする
-    vim.api.nvim_set_hl(0, "RfcBrowserFooterKey", { link = "RfcBrowserTabActive", default = true })
+    -- フッター全体を非アクティブタブと同じ色にする
     vim.api.nvim_set_hl(0, "RfcBrowserFooterDesc", { link = "RfcBrowserTabInactive", default = true })
 end
 
@@ -111,32 +110,18 @@ function M.items(names, context)
     return items
 end
 
--- キーと説明の色を分けてフッターに表示する
+-- キーと説明を「キー:説明」の形にしてフッターに表示する
 function M.set_items(footer, items)
     if not footer or not footer.buf or not vim.api.nvim_buf_is_valid(footer.buf) then
         return
     end
     local width = math.max((footer.width or vim.o.columns) - 1, 1)
     local parts = {}
-    local spans = {}
-    local col = 0
     for index, item in ipairs(items or {}) do
         if index > 1 then
             parts[#parts + 1] = " "
-            col = col + 1
         end
-        local key = tostring(item.key or "")
-        local desc = tostring(item.desc or "")
-        if key ~= "" then
-            parts[#parts + 1] = key
-            spans[#spans + 1] = { start_col = col, end_col = col + #key, hl = "RfcBrowserFooterKey" }
-            col = col + #key
-        end
-        if desc ~= "" then
-            parts[#parts + 1] = desc
-            spans[#spans + 1] = { start_col = col, end_col = col + #desc, hl = "RfcBrowserFooterDesc" }
-            col = col + #desc
-        end
+        parts[#parts + 1] = tostring(item.key or "") .. ":" .. tostring(item.desc or "")
     end
 
     local line = util.truncate(" " .. table.concat(parts), width)
@@ -144,16 +129,13 @@ function M.set_items(footer, items)
     vim.api.nvim_buf_set_lines(footer.buf, 0, -1, false, { line })
     vim.bo[footer.buf].modifiable = false
 
+    -- フッター全体を非アクティブタブと同じ色にする
     vim.api.nvim_buf_clear_namespace(footer.buf, namespace, 0, -1)
-    for _, span in ipairs(spans) do
-        local start_col = span.start_col + 1
-        local end_col = math.min(span.end_col + 1, #line)
-        if start_col < end_col then
-            pcall(vim.api.nvim_buf_set_extmark, footer.buf, namespace, 0, start_col, {
-                end_col = end_col,
-                hl_group = span.hl,
-            })
-        end
+    if #line > 1 then
+        pcall(vim.api.nvim_buf_set_extmark, footer.buf, namespace, 0, 1, {
+            end_col = #line,
+            hl_group = "RfcBrowserFooterDesc",
+        })
     end
 end
 
