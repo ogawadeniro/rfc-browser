@@ -14,15 +14,13 @@ local f = footer.open({
     },
 })
 local line = vim.api.nvim_buf_get_lines(f.buf, 0, 1, false)[1]
-t.eq(line, " <CR>:open x:close", "items use key:description separated by a space")
+t.eq(line, " <CR>: open x: close", "items are rendered as chips")
 
 local marks = vim.api.nvim_buf_get_extmarks(f.buf, footer.namespace, 0, -1, { details = true })
-t.eq(#marks, 2, "each item has its own highlight")
-t.eq(marks[1][4].hl_group, "RfcBrowserFooterDesc", "first item uses the inactive tab color")
-t.eq(marks[2][4].hl_group, "RfcBrowserFooterDesc", "second item uses the inactive tab color")
--- 項目間のスペースは着色しない
-t.eq(marks[1][4].end_col, 10, "first item ends before the space")
-t.eq(marks[2][3], 11, "second item starts after the space")
+t.eq(#marks, 6, "each chip has corners and a body")
+t.eq(marks[1][4].hl_group, "RfcBrowserFooterChip", "left corner")
+t.eq(marks[2][4].hl_group, "RfcBrowserFooterDesc", "body")
+t.eq(marks[3][4].hl_group, "RfcBrowserFooterChip", "right corner")
 
 -- キー配列から項目を作る
 local items = footer.items({ "help", "follow", "next_window" }, "body")

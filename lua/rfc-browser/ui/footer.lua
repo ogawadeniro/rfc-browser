@@ -12,8 +12,11 @@ M.namespace = namespace
 local function define_highlight()
     -- Pmenu をベースにすることで、背景色が付いた読みやすい帯になる
     vim.api.nvim_set_hl(0, "RfcBrowserHelp", { link = "Pmenu", default = true })
-    -- フッター全体を非アクティブタブと同じ色にする
+    -- 項目本文は非アクティブタブと同じ色にする
     vim.api.nvim_set_hl(0, "RfcBrowserFooterDesc", { link = "RfcBrowserTabInactive", default = true })
+    -- チップの角は非アクティブタブの背景色に合わせる
+    local inactive = vim.api.nvim_get_hl(0, { name = "RfcBrowserTabInactive" })
+    vim.api.nvim_set_hl(0, "RfcBrowserFooterChip", { fg = inactive.bg, default = true })
 end
 
 define_highlight()
@@ -130,12 +133,27 @@ function M.set_rows(footer, rows)
                 parts[#parts + 1] = " "
                 col = col + 1
             end
-            local text = tostring(item.key or "") .. ":" .. tostring(item.desc or "")
+            local body = tostring(item.key or "") .. ": " .. tostring(item.desc or "")
+            local text = "" .. body .. ""
             parts[#parts + 1] = text
+            local start_col = col
             spans[#spans + 1] = {
                 row = row_index - 1,
-                start_col = col,
-                end_col = col + #text,
+                start_col = start_col,
+                end_col = start_col + 3,
+                hl = "RfcBrowserFooterChip",
+            }
+            spans[#spans + 1] = {
+                row = row_index - 1,
+                start_col = start_col + 3,
+                end_col = start_col + 3 + #body,
+                hl = "RfcBrowserFooterDesc",
+            }
+            spans[#spans + 1] = {
+                row = row_index - 1,
+                start_col = start_col + 3 + #body,
+                end_col = start_col + #text,
+                hl = "RfcBrowserFooterChip",
             }
             col = col + #text
         end
@@ -156,7 +174,7 @@ function M.set_rows(footer, rows)
         if start_col < end_col then
             pcall(vim.api.nvim_buf_set_extmark, footer.buf, namespace, span.row, start_col, {
                 end_col = end_col,
-                hl_group = "RfcBrowserFooterDesc",
+                hl_group = span.hl,
             })
         end
     end
