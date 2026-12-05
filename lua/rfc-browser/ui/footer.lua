@@ -41,7 +41,7 @@ function M.open(opts)
         row = opts.row or M.row(),
         col = opts.col or 0,
         width = width,
-        height = 1,
+        height = opts.height or 1,
         style = "minimal",
         -- フッターへフォーカスが移らないようにする
         focusable = false,
@@ -58,7 +58,7 @@ function M.open(opts)
     vim.wo[win].cursorline = false
     vim.wo[win].winhighlight = "Normal:RfcBrowserHelp,EndOfBuffer:RfcBrowserHelp"
 
-    local footer = { buf = buf, win = win, width = width }
+    local footer = { buf = buf, win = win, width = width, height = opts.height or 1 }
     if opts.items then
         M.set_items(footer, opts.items)
     else
@@ -80,16 +80,9 @@ function M.set(footer, text)
     vim.api.nvim_buf_clear_namespace(footer.buf, namespace, 0, -1)
 end
 
--- すべてのバッファで共通のキー（フッターの左側に固定する）
-M.COMMON = {
-    "help", "follow", "next_window", "prev_window",
-    "tab_next", "tab_prev", "close_all", "close_all_alt",
-}
-
--- 共通キー + バッファ固有キーから、フッター表示用の項目を作る
-function M.items(context, specific)
+-- キー名の配列から、フッター表示用の項目を作る
+function M.items(names, context)
     local config = require("rfc-browser.config")
-    local names = vim.list_extend(vim.deepcopy(M.COMMON), specific or {})
     -- ペアの相手側は代表側にまとめる
     local paired = {}
     for _, name in ipairs(names) do
@@ -118,37 +111,50 @@ end
 
 -- キーと説明を「キー:説明」の形にしてフッターに表示する
 function M.set_items(footer, items)
+    M.set_rows(footer, { items })
+end
+
+-- 行ごとの項目をフッターに表示する
+function M.set_rows(footer, rows)
     if not footer or not footer.buf or not vim.api.nvim_buf_is_valid(footer.buf) then
         return
     end
     local width = math.max((footer.width or vim.o.columns) - 1, 1)
-    local parts = {}
+    local lines = {}
     local spans = {}
-    local col = 0
-    for index, item in ipairs(items or {}) do
-        if index > 1 then
-            parts[#parts + 1] = " "
-            col = col + 1
+    for row_index, items in ipairs(rows or {}) do
+        local parts = {}
+        local col = 0
+        for index, item in ipairs(items or {}) do
+            if index > 1 then
+                parts[#parts + 1] = " "
+                col = col + 1
+            end
+            local text = tostring(item.key or "") .. ":" .. tostring(item.desc or "")
+            parts[#parts + 1] = text
+            spans[#spans + 1] = {
+                row = row_index - 1,
+                start_col = col,
+                end_col = col + #text,
+            }
+            col = col + #text
         end
-        local text = tostring(item.key or "") .. ":" .. tostring(item.desc or "")
-        parts[#parts + 1] = text
-        spans[#spans + 1] = { start_col = col, end_col = col + #text }
-        col = col + #text
+        lines[#lines + 1] = util.truncate(" " .. table.concat(parts), width)
     end
 
-    local line = util.truncate(" " .. table.concat(parts), width)
     vim.bo[footer.buf].modifiable = true
-    vim.api.nvim_buf_set_lines(footer.buf, 0, -1, false, { line })
+    vim.api.nvim_buf_set_lines(footer.buf, 0, -1, false, lines)
     vim.bo[footer.buf].modifiable = false
 
     -- 項目ごとに非アクティブタブと同じ色を付ける
     -- 項目間のスペースは着色しない
     vim.api.nvim_buf_clear_namespace(footer.buf, namespace, 0, -1)
     for _, span in ipairs(spans) do
+        local line = lines[span.row + 1] or ""
         local start_col = span.start_col + 1
         local end_col = math.min(span.end_col + 1, #line)
         if start_col < end_col then
-            pcall(vim.api.nvim_buf_set_extmark, footer.buf, namespace, 0, start_col, {
+            pcall(vim.api.nvim_buf_set_extmark, footer.buf, namespace, span.row, start_col, {
                 end_col = end_col,
                 hl_group = "RfcBrowserFooterDesc",
             })
@@ -169,7 +175,7 @@ function M.resize(footer, opts)
         row = opts.row or M.row(),
         col = opts.col or 0,
         width = width,
-        height = 1,
+        height = footer.height or 1,
     })
     M.set(footer, opts.text or "")
 end

@@ -24,33 +24,30 @@ t.eq(marks[2][4].hl_group, "RfcBrowserFooterDesc", "second item uses the inactiv
 t.eq(marks[1][4].end_col, 10, "first item ends before the space")
 t.eq(marks[2][3], 11, "second item starts after the space")
 
--- 共通キーが先頭に並び、バッファ固有キーが後ろに来る
-local items = footer.items("list", { "filters" })
-t.eq(items[1].key, "g?", "common keys come first")
-t.eq(items[#items].key, "f", "buffer-specific keys come last")
-t.eq(#items, #footer.COMMON - 2, "common and specific keys are merged")
+-- キー配列から項目を作る
+local items = footer.items({ "help", "follow", "next_window" }, "body")
+t.eq(items[1].key, "g?", "first item")
+t.eq(items[#items].key, "<Tab>/<S-Tab>", "paired key is last")
+t.eq(#items, 3, "items are built")
 
 -- バッファ固有の説明も設定から取る
-local body_items = footer.items("body", {})
-local body_next
-for _, item in ipairs(body_items) do
-    if item.key == "<Tab>/<S-Tab>" then
-        body_next = item
-    end
-end
-t.ok(body_next, "paired key is joined")
-t.eq(body_next.desc, "toc", "items uses the context help")
+local body_items = footer.items({ "next_window" }, "body")
+t.eq(body_items[1].desc, "toc", "items uses the context help")
 
 -- 既定の説明は switch window
-local default_items = footer.items(nil, {})
-local default_next
-for _, item in ipairs(default_items) do
-    if item.key == "<Tab>/<S-Tab>" then
-        default_next = item
-    end
-end
-t.ok(default_next, "paired key is joined for the default context")
-t.eq(default_next.desc, "switch window", "items uses the default help")
+local default_items = footer.items({ "next_window" })
+t.eq(default_items[1].desc, "switch window", "items uses the default help")
+
+-- 2行に分けて表示できる
+footer.set_rows(f, {
+    footer.items({ "help", "next_window" }, "body"),
+    footer.items({ "follow", "next_section" }, "body"),
+})
+local lines = vim.api.nvim_buf_get_lines(f.buf, 0, -1, false)
+t.eq(#lines, 2, "footer has two lines")
+t.ok(lines[1]:find("g?", 1, true), "first line has help")
+t.ok(lines[2]:find("follow link", 1, true), "second line has follow link")
+t.ok(lines[2]:find("]]/[[", 1, true), "second line has section keys")
 
 vim.api.nvim_buf_delete(f.buf, { force = true })
 print("footer_test: ok")

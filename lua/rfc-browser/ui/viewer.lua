@@ -153,7 +153,7 @@ local function compute_layout(override_width)
 
     local tabbar_row = inner.top
     local top = tabbar_row + 1
-    local footer_row = inner.bottom
+    local footer_row = inner.bottom - 1
     local bottom_border = math.max(footer_row - 1, top + 2)
     local height = math.max(bottom_border - top - 1, 1)
 
@@ -218,6 +218,7 @@ local function compute_layout(override_width)
             row = footer_row,
             col = inner.left,
             width = inner.width,
+            height = 2,
         },
         -- 最上部のタブバー
         tabbar = {
@@ -257,14 +258,13 @@ local function update_footer(state)
     end
     local win = vim.api.nvim_get_current_win()
     local is_toc = state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) and win == state.toc_win
-    local specific
-    if is_toc then
-        specific = { "history_back", "history_forward", "home", "tab_close" }
-    else
-        specific = { "next_section", "prev_section", "history_back", "history_forward", "home" }
-    end
+    local first = { "help", "next_window", "tab_next", "close_all", "history_back", "home", "tab_close" }
+    local second = is_toc and { "follow" } or { "follow", "next_section" }
     local context = is_toc and "toc" or "body"
-    footer_ui.set_items(state.footer, footer_ui.items(context, specific))
+    footer_ui.set_rows(state.footer, {
+        footer_ui.items(first, context),
+        footer_ui.items(second, context),
+    })
 end
 
 -- 目次の表示行を組み立てる
@@ -552,6 +552,7 @@ function M.activate(state)
         row = state.layout.footer.row,
         col = state.layout.footer.col,
         width = state.layout.footer.width,
+        height = state.layout.footer.height,
         text = "",
     })
 
