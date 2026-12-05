@@ -133,7 +133,7 @@ local function luminance(color)
     return 0.299 * r + 0.587 * g + 0.114 * b
 end
 t.ok((luminance(active_hl.fg) or 255) < 100, "active tab text is dark")
-t.eq(vim.api.nvim_get_hl(0, { name = "RfcBrowserTabInactive", link = true }).link, "PmenuSel", "inactive tab uses old active color")
+t.ok(vim.api.nvim_get_hl(0, { name = "RfcBrowserTabInactive" }).bg ~= nil, "inactive tab has a background")
 
 -- gt/gT 相当の移動
 tabs.next(1)

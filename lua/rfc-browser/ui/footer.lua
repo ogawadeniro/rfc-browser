@@ -138,8 +138,8 @@ function M.set_rows(footer, rows)
                 parts[#parts + 1] = " "
                 col = col + 1
             end
-            local left = "" .. tostring(item.key or "") .. "  "
-            local right = tostring(item.desc or "") .. ""
+            local left = "" .. tostring(item.key or "") .. " "
+            local right = " " .. tostring(item.desc or "") .. ""
             local text = left .. right
             parts[#parts + 1] = text
             local start_col = col

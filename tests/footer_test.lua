@@ -31,6 +31,8 @@ t.eq(chip_key_hl.fg, key_hl.bg, "left corner matches the key background")
 local desc_hl = vim.api.nvim_get_hl(0, { name = "RfcBrowserFooterDesc" })
 local chip_desc_hl = vim.api.nvim_get_hl(0, { name = "RfcBrowserFooterChipDesc" })
 t.eq(chip_desc_hl.fg, desc_hl.bg, "right corner matches the description background")
+t.ok(desc_hl.bg ~= nil, "description side has a background")
+t.ok(chip_desc_hl.fg ~= nil, "right corner has a color")
 
 -- キー配列から項目を作る
 local items = footer.items({ "help", "follow", "next_window" }, "body")

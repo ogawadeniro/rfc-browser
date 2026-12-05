@@ -33,11 +33,21 @@ end
 -- タブバー用のハイライト
 local function define_highlights()
     vim.api.nvim_set_hl(0, "RfcBrowserTabbar", { link = "Pmenu", default = true })
-    -- 非アクティブは今までのアクティブと同じ色にする
-    vim.api.nvim_set_hl(0, "RfcBrowserTabInactive", { link = "PmenuSel", default = true })
+    -- 非アクティブは PmenuSel をベースにし、未定義なら Pmenu を少し明るくする
+    local pmenu = resolve_hl("Pmenu")
+    local pmenu_sel = resolve_hl("PmenuSel")
+    local normal = resolve_hl("Normal")
+    local inactive_fg = pmenu_sel.fg or pmenu.fg or normal.fg
+    local inactive_bg = pmenu_sel.bg
+    if not inactive_bg and pmenu.bg then
+        local r = math.floor(pmenu.bg / 65536) % 256
+        local g = math.floor(pmenu.bg / 256) % 256
+        local b = pmenu.bg % 256
+        inactive_bg = math.min(r + 24, 255) * 65536 + math.min(g + 24, 255) * 256 + math.min(b + 24, 255)
+    end
+    vim.api.nvim_set_hl(0, "RfcBrowserTabInactive", { fg = inactive_fg, bg = inactive_bg, default = true })
 
     local border = resolve_hl("FloatBorder")
-    local normal = resolve_hl("Normal")
     local bg = border.fg or normal.fg
     if bg then
         -- アクティブは枠線と同じ背景色にし、文字は暗い色にする
