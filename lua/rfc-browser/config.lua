@@ -87,8 +87,8 @@ M.defaults = {
         tab_prev = { key = "gT", help = "prev tab", desc = "RFC: Previous tab" },
         tab_close = { key = "x", help = "close tab", desc = "RFC: Close tab" },
         -- RFCBrowser全体を閉じる（タブ状態は保持）
-        close_all = { key = "q", help = "close", desc = "RFC: Close all windows", pair = "close_all_alt" },
-        close_all_alt = { key = "<C-c>", help = "close", desc = "RFC: Close all windows" },
+        close_all = { key = "q", help = "close browser", desc = "RFC: Close all windows", pair = "close_all_alt" },
+        close_all_alt = { key = "<C-c>", help = "close browser", desc = "RFC: Close all windows" },
         -- ブックマークの追加・削除
         bookmark = {
             key = "m",

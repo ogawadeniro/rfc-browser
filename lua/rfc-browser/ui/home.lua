@@ -266,7 +266,7 @@ local function update_footer(state)
     local win = vim.api.nvim_get_current_win()
     local context = win == state.prompt_win and "prompt" or "list"
     local first = footer_ui.items({ "help", "next_window", "tab_next", "close_all" })
-    local second = footer_ui.items({ "follow", "filters" }, context)
+    local second = footer_ui.items({ "filters", "follow" }, context)
     footer_ui.set_rows(state.footer, { first, second })
 end
 
