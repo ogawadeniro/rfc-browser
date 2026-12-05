@@ -82,6 +82,9 @@ local footer_cfg = vim.api.nvim_win_get_config(state.footer.win)
 t.eq(footer_cfg.focusable, false, "footer is not focusable")
 t.eq(footer_cfg.zindex, 30, "footer is in the chrome layer")
 t.ok(buf_lines(state.footer.buf)[1]:find("help", 1, true), "prompt footer help")
+t.eq(vim.api.nvim_buf_line_count(state.footer.buf), 2, "home footer has two lines")
+t.ok(buf_lines(state.footer.buf)[1]:find("switch window", 1, true), "common footer line")
+t.ok(table.concat(buf_lines(state.footer.buf), "\n"):find("results", 1, true), "prompt footer line")
 t.eq(vim.api.nvim_get_current_win(), state.prompt_win, "initial focus is prompt")
 t.eq(vim.api.nvim_get_mode().mode, "n", "initial prompt mode is normal")
 
@@ -165,7 +168,7 @@ t.ok(find_line(buf_lines(state.results_buf), "RFC 9111"), "unfiltered result res
 vim.api.nvim_set_current_win(state.prompt_win)
 press("<Tab>")
 t.eq(vim.api.nvim_get_current_win(), state.results_win, "Tab moves to results")
-t.ok(buf_lines(state.footer.buf)[1]:find("open", 1, true), "results footer help")
+t.ok(table.concat(buf_lines(state.footer.buf), "\n"):find("open", 1, true), "results footer help")
 
 -- Enter で検索プロンプトから結果へ移動すること
 vim.api.nvim_set_current_win(state.prompt_win)

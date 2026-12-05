@@ -258,13 +258,14 @@ local function update_footer(state)
     end
     local win = vim.api.nvim_get_current_win()
     local is_toc = state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) and win == state.toc_win
-    local first = { "help", "next_window", "tab_next", "close_all", "history_back", "home", "tab_close" }
-    local second = is_toc and { "follow" } or { "follow", "next_section" }
     local context = is_toc and "toc" or "body"
-    footer_ui.set_rows(state.footer, {
-        footer_ui.items(first, context),
-        footer_ui.items(second, context),
-    })
+    local first = footer_ui.items({ "help", "next_window", "tab_next", "close_all" })
+    local second_names = { "history_back", "home", "tab_close", "follow" }
+    if not is_toc then
+        second_names[#second_names + 1] = "next_section"
+    end
+    local second = footer_ui.items(second_names, context)
+    footer_ui.set_rows(state.footer, { first, second })
 end
 
 -- 目次の表示行を組み立てる

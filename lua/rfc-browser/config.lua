@@ -71,15 +71,11 @@ M.defaults = {
             help = "switch window",
             desc = "RFC: Next window",
             pair = "prev_window",
-            body = { help = "toc", desc = "RFC: Table of contents" },
-            toc = { help = "body", desc = "RFC: Back to body" },
         },
         prev_window = {
             key = "<S-Tab>",
             help = "switch window",
             desc = "RFC: Previous window",
-            body = { help = "toc", desc = "RFC: Table of contents" },
-            toc = { help = "body", desc = "RFC: Back to body" },
         },
         -- ジャンプ履歴
         history_back = { key = "<C-b>", help = "back", desc = "RFC: Jump back", pair = "history_forward" },

@@ -43,7 +43,7 @@ local function compute_layout()
 
     local tabbar_row = inner.top
     local top = tabbar_row + 1
-    local footer_row = inner.bottom
+    local footer_row = inner.bottom - 1
     local bottom_border = math.max(footer_row - 1, top + 4)
     local max_content = math.max(bottom_border - top - 3, 3)
 
@@ -104,6 +104,7 @@ local function compute_layout()
             row = footer_row,
             col = inner.left,
             width = inner.width,
+            height = 2,
         },
         -- 最上部のタブバー
         tabbar = {
@@ -263,12 +264,10 @@ local function update_footer(state)
     end
 
     local win = vim.api.nvim_get_current_win()
-    local names = {
-        "help", "follow", "next_window", "prev_window", "filters",
-        "tab_next", "tab_prev", "close_all", "close_all_alt", "tab_close",
-    }
     local context = win == state.prompt_win and "prompt" or "list"
-    footer_ui.set_items(state.footer, footer_ui.items(names, context))
+    local first = footer_ui.items({ "help", "next_window", "tab_next", "close_all" })
+    local second = footer_ui.items({ "follow", "filters" }, context)
+    footer_ui.set_rows(state.footer, { first, second })
 end
 
 -- プロンプトに入力された検索語を取り出す
@@ -814,6 +813,7 @@ function M.activate(state)
         row = state.layout.footer.row,
         col = state.layout.footer.col,
         width = state.layout.footer.width,
+        height = state.layout.footer.height,
         text = "",
     })
     update_filter_icon(state)

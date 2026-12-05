@@ -31,8 +31,8 @@ t.eq(items[#items].key, "<Tab>/<S-Tab>", "paired key is last")
 t.eq(#items, 3, "items are built")
 
 -- バッファ固有の説明も設定から取る
-local body_items = footer.items({ "next_window" }, "body")
-t.eq(body_items[1].desc, "toc", "items uses the context help")
+local remove_items = footer.items({ "bookmark" }, "remove")
+t.eq(remove_items[1].desc, "remove bookmark", "items uses the context help")
 
 -- 既定の説明は switch window
 local default_items = footer.items({ "next_window" })
