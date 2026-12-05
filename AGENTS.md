@@ -91,13 +91,13 @@ RFC fetching, XML / HTML parsing, and data conversion
 
 Footers show only the main keys as `key:description`. Each footer item uses the inactive tab color; the spaces between items use the normal color. Press `g?` to list every key for the current buffer.
 
-Keymaps are defined as `{ key, help, desc }` tables in `config.keymaps`. `help` is used in the footer, and `desc` is used for `vim.keymap.set` and the `g?` help window. Both can have `prompt`, `list`, `body`, and `toc` variants as `{ help = ..., desc = ... }`. Use `pair` to merge two keys in the footer (e.g. `<C-n>/<C-p>switch window`).
+Keymaps are defined as `{ key, help, desc }` tables in `config.keymaps`. `help` is used in the footer, and `desc` is used for `vim.keymap.set` and the `g?` help window. Both can have `prompt`, `list`, `body`, and `toc` variants as `{ help = ..., desc = ... }`. Use `pair` to merge two keys in the footer (e.g. `<Tab>/<S-Tab>switch window`).
 
 - `g?`: show the keymap help for the current buffer
 - `q` / `<C-c>`: close all windows, keep tab state
 - `x`: close the current RFC tab (Home cannot be closed)
-- `<C-n>` / `<C-p>`: next / previous window
-- `<C-o>` / `<C-i>`: jump back / forward
+- `<Tab>` / `<S-Tab>`: next / previous window
+- `<C-b>` / `<C-f>`: jump back / forward
 - `gt` / `gT`: next / previous tab
 - `gh`: go to Home
 - `i` / `a`: enter insert mode in the search prompt

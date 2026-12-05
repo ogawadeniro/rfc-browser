@@ -67,23 +67,23 @@ M.defaults = {
         prev_section = { key = "[[", help = "prev", desc = "RFC: Previous section" },
         -- ウィンドウ移動
         next_window = {
-            key = "<C-n>",
+            key = "<Tab>",
             help = "switch window",
             desc = "RFC: Next window",
             pair = "prev_window",
-            body = { help = "toc", desc = "RFC: Next window" },
-            toc = { help = "body", desc = "RFC: Next window" },
+            body = { help = "toc", desc = "RFC: Table of contents" },
+            toc = { help = "body", desc = "RFC: Back to body" },
         },
         prev_window = {
-            key = "<C-p>",
+            key = "<S-Tab>",
             help = "switch window",
             desc = "RFC: Previous window",
-            body = { help = "toc", desc = "RFC: Previous window" },
-            toc = { help = "body", desc = "RFC: Previous window" },
+            body = { help = "toc", desc = "RFC: Table of contents" },
+            toc = { help = "body", desc = "RFC: Back to body" },
         },
         -- ジャンプ履歴
-        history_back = { key = "<C-o>", help = "back", desc = "RFC: Jump back", pair = "history_forward" },
-        history_forward = { key = "<C-i>", help = "forward", desc = "RFC: Jump forward" },
+        history_back = { key = "<C-b>", help = "back", desc = "RFC: Jump back", pair = "history_forward" },
+        history_forward = { key = "<C-f>", help = "forward", desc = "RFC: Jump forward" },
         -- トップページへ戻る
         home = { key = "gh", help = "home", desc = "RFC: Go to Home tab" },
         -- タブ操作

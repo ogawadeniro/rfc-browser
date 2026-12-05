@@ -140,10 +140,10 @@ t.eq(vim.api.nvim_buf_line_count(state.toc_buf), #state.result.sections, "toc li
 
 -- C-n で本文と目次を移動できること
 vim.api.nvim_set_current_win(state.body_win)
-vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<C-n>", true, false, true), "x", false)
-t.eq(vim.api.nvim_get_current_win(), state.toc_win, "C-n moves body to toc")
-vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<C-n>", true, false, true), "x", false)
-t.eq(vim.api.nvim_get_current_win(), state.body_win, "C-n moves toc to body")
+vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Tab>", true, false, true), "x", false)
+t.eq(vim.api.nvim_get_current_win(), state.toc_win, "Tab moves body to toc")
+vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes("<Tab>", true, false, true), "x", false)
+t.eq(vim.api.nvim_get_current_win(), state.body_win, "Tab moves toc to body")
 
 -- 目次の <CR> で本文のセクションへジャンプすること
 local index = math.min(3, #state.result.sections)

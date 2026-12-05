@@ -56,7 +56,7 @@ Running `:RFCBrowser` with no arguments opens a browser-like home page. The sear
 
 | Key | Action |
 | --- | --- |
-| `<C-n>` / `<C-p>` | Move to the next / previous window |
+| `<Tab>` / `<S-Tab>` | Move to the next / previous window |
 | `g?` | Show the keymap help |
 | `i` / `a` | Start editing the search prompt |
 | `s` | Move to the search prompt |
@@ -135,9 +135,9 @@ RFC 9110 · HTTP Semantics  [HTML] [cache]
 | `<CR>` | Jump to the link under the cursor |
 | `]]` | Next section |
 | `[[` | Previous section |
-| `<C-n>` / `<C-p>` | Focus the table of contents |
+| `<Tab>` / `<S-Tab>` | Focus the table of contents |
 | `g?` | Show the keymap help |
-| `<C-o>` / `<C-i>` | Jump back / forward |
+| `<C-b>` / `<C-f>` | Jump back / forward |
 | `m` | Add or remove a bookmark |
 | `C` | Add or remove the body cache (with confirmation) |
 | `gt` / `gT` | Move to the next / previous tab |
@@ -150,9 +150,9 @@ RFC 9110 · HTTP Semantics  [HTML] [cache]
 | Key | Action |
 | --- | --- |
 | `<CR>` | Jump to the selected section |
-| `<C-n>` / `<C-p>` | Return to the body |
+| `<Tab>` / `<S-Tab>` | Return to the body |
 | `g?` | Show the keymap help |
-| `<C-o>` / `<C-i>` | Jump back / forward |
+| `<C-b>` / `<C-f>` | Jump back / forward |
 | `gt` / `gT` | Move to the next / previous tab |
 | `gh` | Go to the Home tab |
 | `x` | Close the current tab |
@@ -238,7 +238,7 @@ require("rfc-browser").setup({
         prev_section = { key = "[[", help = "prev", desc = "RFC: Previous section" },
         -- Window movement
         next_window = {
-            key = "<C-n>",
+            key = "<Tab>",
             help = "switch window",
             desc = "RFC: Next window",
             pair = "prev_window",
@@ -246,15 +246,15 @@ require("rfc-browser").setup({
             toc = { help = "body", desc = "RFC: Back to body" },
         },
         prev_window = {
-            key = "<C-p>",
+            key = "<S-Tab>",
             help = "previous window",
             desc = "RFC: Previous window",
             body = { help = "toc", desc = "RFC: Table of contents" },
             toc = { help = "body", desc = "RFC: Back to body" },
         },
         -- Jump history
-        history_back = { key = "<C-o>", help = "back", desc = "RFC: Jump back", pair = "history_forward" },
-        history_forward = { key = "<C-i>", help = "forward", desc = "RFC: Jump forward" },
+        history_back = { key = "<C-b>", help = "back", desc = "RFC: Jump back", pair = "history_forward" },
+        history_forward = { key = "<C-f>", help = "forward", desc = "RFC: Jump forward" },
         -- Return to the Home tab
         home = { key = "gh", help = "home", desc = "RFC: Go to Home tab" },
         -- Tab operations

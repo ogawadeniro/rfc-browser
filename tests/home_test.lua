@@ -163,8 +163,8 @@ t.ok(find_line(buf_lines(state.results_buf), "RFC 9111"), "unfiltered result res
 
 -- C-n で検索結果へ移動すること
 vim.api.nvim_set_current_win(state.prompt_win)
-press("<C-n>")
-t.eq(vim.api.nvim_get_current_win(), state.results_win, "C-n moves to results")
+press("<Tab>")
+t.eq(vim.api.nvim_get_current_win(), state.results_win, "Tab moves to results")
 t.ok(buf_lines(state.footer.buf)[1]:find("open", 1, true), "results footer help")
 
 -- Enter で検索プロンプトから結果へ移動すること
