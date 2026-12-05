@@ -14,18 +14,14 @@ local f = footer.open({
     },
 })
 local line = vim.api.nvim_buf_get_lines(f.buf, 0, 1, false)[1]
-t.eq(line, " <CR>: open x: close", "items are rendered as chips")
+t.eq(line, " <CR>  open x  close", "items are two-tone chips")
 
 local marks = vim.api.nvim_buf_get_extmarks(f.buf, footer.namespace, 0, -1, { details = true })
-t.eq(#marks, 6, "each chip has corners and a body")
-t.eq(marks[1][4].hl_group, "RfcBrowserFooterChip", "left corner")
-t.eq(marks[2][4].hl_group, "RfcBrowserFooterDesc", "body")
-t.eq(marks[3][4].hl_group, "RfcBrowserFooterChip", "right corner")
-
--- チップの角の色は項目の背景色と同じ
-local desc_hl = vim.api.nvim_get_hl(0, { name = "RfcBrowserFooterDesc" })
-local chip_hl = vim.api.nvim_get_hl(0, { name = "RfcBrowserFooterChip" })
-t.eq(chip_hl.fg, desc_hl.bg, "chip corner matches the item background")
+t.eq(#marks, 4, "each chip has a key side and a description side")
+t.eq(marks[1][4].hl_group, "RfcBrowserFooterKey", "key side")
+t.eq(marks[2][4].hl_group, "RfcBrowserFooterDesc", "description side")
+t.eq(marks[3][4].hl_group, "RfcBrowserFooterKey", "second key side")
+t.eq(marks[4][4].hl_group, "RfcBrowserFooterDesc", "second description side")
 
 -- キー配列から項目を作る
 local items = footer.items({ "help", "follow", "next_window" }, "body")

@@ -12,11 +12,9 @@ M.namespace = namespace
 local function define_highlight()
     -- Pmenu をベースにすることで、背景色が付いた読みやすい帯になる
     vim.api.nvim_set_hl(0, "RfcBrowserHelp", { link = "Pmenu", default = true })
-    -- 項目本文は非アクティブタブと同じ色にする
+    -- チップのキー側はアクティブタブ、説明側は非アクティブタブの色にする
+    vim.api.nvim_set_hl(0, "RfcBrowserFooterKey", { link = "RfcBrowserTabActive", default = true })
     vim.api.nvim_set_hl(0, "RfcBrowserFooterDesc", { link = "RfcBrowserTabInactive", default = true })
-    -- チップの角は項目の背景色に合わせる
-    local selected = vim.api.nvim_get_hl(0, { name = "PmenuSel" })
-    vim.api.nvim_set_hl(0, "RfcBrowserFooterChip", { fg = selected.bg, default = true })
 end
 
 define_highlight()
@@ -133,27 +131,22 @@ function M.set_rows(footer, rows)
                 parts[#parts + 1] = " "
                 col = col + 1
             end
-            local body = tostring(item.key or "") .. ": " .. tostring(item.desc or "")
-            local text = "" .. body .. ""
+            local left = "" .. tostring(item.key or "") .. "  "
+            local right = tostring(item.desc or "") .. ""
+            local text = left .. right
             parts[#parts + 1] = text
             local start_col = col
             spans[#spans + 1] = {
                 row = row_index - 1,
                 start_col = start_col,
-                end_col = start_col + 3,
-                hl = "RfcBrowserFooterChip",
+                end_col = start_col + #left,
+                hl = "RfcBrowserFooterKey",
             }
             spans[#spans + 1] = {
                 row = row_index - 1,
-                start_col = start_col + 3,
-                end_col = start_col + 3 + #body,
-                hl = "RfcBrowserFooterDesc",
-            }
-            spans[#spans + 1] = {
-                row = row_index - 1,
-                start_col = start_col + 3 + #body,
+                start_col = start_col + #left,
                 end_col = start_col + #text,
-                hl = "RfcBrowserFooterChip",
+                hl = "RfcBrowserFooterDesc",
             }
             col = col + #text
         end
