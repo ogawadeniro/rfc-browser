@@ -1,6 +1,7 @@
 -- トップページ（検索・ブックマーク・履歴）のテスト
 local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
 vim.opt.rtp:prepend(root)
+vim.o.columns = 120
 local t = dofile(root .. "/tests/helpers.lua")
 local config = require("rfc-browser.config")
 
@@ -178,8 +179,10 @@ t.eq(vim.api.nvim_get_current_win(), state.results_win, "enter moves to results"
 -- b / r / s で各ゾーンへ移動すること
 press("b")
 t.eq(vim.api.nvim_get_current_win(), state.bookmarks_win, "b moves to bookmarks")
+t.ok(table.concat(buf_lines(state.footer.buf), "\n"):find("remove bookmark", 1, true), "bookmarks footer has m")
 press("r")
 t.eq(vim.api.nvim_get_current_win(), state.recent_win, "r moves to recent")
+t.ok(table.concat(buf_lines(state.footer.buf), "\n"):find("add bookmark", 1, true), "recent footer has m")
 press("s")
 t.eq(vim.api.nvim_get_current_win(), state.prompt_win, "s moves to prompt")
 

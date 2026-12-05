@@ -260,8 +260,13 @@ local function update_footer(state)
     local is_toc = state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) and win == state.toc_win
     local context = is_toc and "toc" or "body"
     local first = footer_ui.items({ "help", "next_window", "tab_next", "close_all" })
-    local second_names = { "history_back", "home", "tab_close", "follow" }
-    if not is_toc then
+    local second_names = { "history_back", "home", "tab_close" }
+    if is_toc then
+        second_names[#second_names + 1] = "follow"
+    else
+        second_names[#second_names + 1] = "bookmark"
+        second_names[#second_names + 1] = "cache"
+        second_names[#second_names + 1] = "follow"
         second_names[#second_names + 1] = "next_section"
     end
     local second = footer_ui.items(second_names, context)

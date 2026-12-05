@@ -264,9 +264,16 @@ local function update_footer(state)
     end
 
     local win = vim.api.nvim_get_current_win()
-    local context = win == state.prompt_win and "prompt" or "list"
+    local context = win == state.prompt_win and "prompt"
+        or win == state.bookmarks_win and "remove"
+        or win == state.recent_win and "add"
+        or "list"
     local first = footer_ui.items({ "help", "next_window", "tab_next", "close_all" })
-    local second = footer_ui.items({ "filters", "follow" }, context)
+    local names = { "filters", "follow" }
+    if win == state.bookmarks_win or win == state.recent_win then
+        names[#names + 1] = "bookmark"
+    end
+    local second = footer_ui.items(names, context)
     footer_ui.set_rows(state.footer, { first, second })
 end
 

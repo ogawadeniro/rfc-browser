@@ -1,6 +1,7 @@
 -- フローティングUI（本文＋目次）のテスト
 local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
 vim.opt.rtp:prepend(root)
+vim.o.columns = 120
 local t = dofile(root .. "/tests/helpers.lua")
 local parser = require("rfc-browser.xml.parser")
 local ast = require("rfc-browser.render.ast")
@@ -107,6 +108,8 @@ t.eq(footer_cfg.focusable, false, "footer is not focusable")
 t.ok(vim.wo[state.footer.win].winhighlight:find("RfcBrowserHelp", 1, true), "footer highlight")
 local footer_text = table.concat(vim.api.nvim_buf_get_lines(state.footer.buf, 0, -1, false), "\n")
 t.ok(footer_text:find("link", 1, true), "footer shows link key")
+t.ok(footer_text:find("bookmark", 1, true), "footer shows bookmark key")
+t.ok(footer_text:find("cache", 1, true), "footer shows cache key")
 t.eq(vim.api.nvim_buf_line_count(state.footer.buf), 2, "footer has two lines")
 t.eq(footer_cfg.height, 2, "footer window is two lines")
 
