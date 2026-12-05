@@ -50,6 +50,7 @@ Running `:RFCBrowser` with no arguments opens a browser-like home page. The sear
 - Fuzzy search by title (subsequence matching, prefix and word-start ranking)
 - Open the filter window with `f` to choose status/stream and hide obsoleted RFCs
 - Press `m` on a recent RFC to add it to bookmarks
+- Cached RFCs show a database icon in bookmarks and recent RFCs
 - Press `m` on a bookmark to remove it
 
 ## Keymaps

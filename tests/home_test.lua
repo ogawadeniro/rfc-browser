@@ -6,9 +6,11 @@ local t = dofile(root .. "/tests/helpers.lua")
 local config = require("rfc-browser.config")
 
 local state_file = vim.fn.tempname() .. "/state.json"
-config.setup({ state_file = state_file, recent_limit = 5 })
+local cache_dir = vim.fn.tempname()
+config.setup({ state_file = state_file, cache_dir = cache_dir, recent_limit = 5 })
 
 local store = require("rfc-browser.core.store")
+local cache = require("rfc-browser.core.cache")
 local index = require("rfc-browser.core.index")
 local home = require("rfc-browser.ui.home")
 
@@ -196,6 +198,14 @@ vim.api.nvim_win_set_cursor(state.recent_win, { recent_line, 0 })
 press("m")
 t.eq(store.is_bookmarked(9110), true, "recent m adds bookmark")
 t.ok(find_line(buf_lines(state.bookmarks_buf), "RFC 9110"), "bookmark list updated")
+
+-- キャッシュ済みのRFCには左端にアイコンが付く
+cache.write("9110", "body")
+home.refresh(state.buf)
+t.ok(buf_lines(state.bookmarks_buf)[1]:find("󰆓", 1, true), "cached bookmark has an icon")
+cache.remove("9110")
+home.refresh(state.buf)
+t.ok(not buf_lines(state.bookmarks_buf)[1]:find("󰆓", 1, true), "uncached bookmark has no icon")
 
 -- ブックマークで m を押すと削除されること
 local updated_bm_line = find_line(buf_lines(state.bookmarks_buf), "RFC 9110")

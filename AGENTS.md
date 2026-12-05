@@ -6,6 +6,7 @@ Neovim Buffer / Window / Keymap / Highlight
 
 - Display the home page (search, bookmarks, reading history) in a floating UI
 - Home: search zone on the left, bookmarks and recent RFCs on the right
+- Show a cache icon at the left edge of cached bookmarks and recent RFCs
 - Initial focus is the search prompt in normal mode; `i` / `a` starts insert
 - Display the search prompt, search results, bookmarks, and recent RFCs in separate windows
 - Display a browser-like tab bar at the top

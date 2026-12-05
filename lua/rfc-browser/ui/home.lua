@@ -2,6 +2,7 @@
 local config = require("rfc-browser.config")
 local util = require("rfc-browser.util")
 local store = require("rfc-browser.core.store")
+local cache = require("rfc-browser.core.cache")
 local index = require("rfc-browser.core.index")
 local footer_ui = require("rfc-browser.ui.footer")
 local help_ui = require("rfc-browser.ui.help")
@@ -28,6 +29,7 @@ local function define_highlights()
         RfcBrowserHomeHint = "Comment",
         RfcBrowserHomeNumber = "@markup.link",
         RfcBrowserFilterIcon = "Comment",
+        RfcBrowserCacheIcon = "DiagnosticOk",
     }
     for name, link in pairs(groups) do
         vim.api.nvim_set_hl(0, name, { link = link, default = true })
@@ -199,10 +201,20 @@ local function render_entries(buf, win, entries, lines_map, width, empty_text)
         marks[1] = { line = 1, col = 0, end_col = #lines[1], hl = "RfcBrowserHomeHint" }
     else
         for _, entry in ipairs(entries) do
-            local prefix = ("  RFC %-4d  "):format(entry.number)
+            local cached = cache.exists(tostring(entry.number))
+            local icon = cached and "󰆓 " or "  "
+            local prefix = icon .. ("RFC %-4d  "):format(entry.number)
             local remain = math.max(width - vim.fn.strdisplaywidth(prefix) - 1, 8)
             local line = prefix .. util.truncate(entry.title or "", remain)
             lines[#lines + 1] = line
+            if cached then
+                marks[#marks + 1] = {
+                    line = #lines,
+                    col = 0,
+                    end_col = #"󰆓",
+                    hl = "RfcBrowserCacheIcon",
+                }
+            end
             marks[#marks + 1] = {
                 line = #lines,
                 col = 2,
