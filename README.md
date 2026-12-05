@@ -145,19 +145,19 @@ buffer. Press `q`, `<Esc>`, or `g?` to close the help.
 | `i` / `a` | Start typing in the search prompt |
 | `<CR>` | Move to search results, or open the selected RFC in a list |
 | `<Tab>` / `<S-Tab>` | Switch windows |
-| `s` | Move to the search prompt |
+| `s` | Move to the search prompt (list windows) |
 | `b` | Move to bookmarks |
 | `r` | Move to recent RFCs |
 | `f` | Open filters |
 | `m` | Add a bookmark from recent RFCs; remove a bookmark |
 | `gt` / `gT` | Next / previous tab |
-| `x` | Close the current tab |
 | `q` / `<C-c>` | Close all windows and keep the tab state |
 | `g?` | Show the keymap help |
 
-In the search prompt, normal-mode editing keys (`x`, `s`, `b`, `r`, `f`) work
-as usual. `s` / `b` / `r` / `f` move between Home windows from the list windows.
-The Home tab cannot be closed, so `x` closes other tabs only outside the prompt.
+`b` / `r` / `f` also work in the search prompt. `x` and `s` are left free in
+the prompt for normal-mode editing (`x` deletes a character, `s` substitutes).
+The Home tab cannot be closed, so `x` closes other tabs only in the body and
+table of contents windows.
 
 ### Body
 

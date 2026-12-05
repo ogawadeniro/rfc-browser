@@ -96,15 +96,16 @@ Keymaps are defined as `{ key, help, desc }` tables in `config.keymaps`. `help` 
 
 - `g?`: show the keymap help for the current buffer
 - `q` / `<C-c>`: close all windows, keep tab state
-- `x`: close the current RFC tab (Home cannot be closed)
+- `x`: close the current RFC tab (body / table of contents only; not mapped on Home)
 - `<Tab>` / `<S-Tab>`: next / previous window
 - `<C-b>` / `<C-f>`: jump back / forward
 - `gt` / `gT`: next / previous tab
 - `gh`: go to Home
 - `i` / `a`: enter insert mode in the search prompt
 - `<CR>`: follow the link under the cursor / open the selected entry
-- `s`: focus the search prompt, `b`: bookmarks, `r`: recent, `f`: filters (list windows)
-- The search prompt is a normal modifiable buffer; normal-mode editing keys (`x`, `s`, `b`, `r`, `f`) are kept free there
+- `s`: focus the search prompt (list windows)
+- `b` / `r` / `f`: bookmarks / recent / filters (list windows and the search prompt)
+- The search prompt is a normal modifiable buffer; `x` and `s` are kept free for normal-mode editing
 - `m`: add/remove bookmark, `C`: add/remove cache
 
 ## Notifications

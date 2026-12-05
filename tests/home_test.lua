@@ -110,9 +110,8 @@ t.eq(vim.api.nvim_get_mode().mode, "n", "initial prompt mode is normal")
 -- 入力欄はノーマルモードでも自由に編集できること
 vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { "foo bar" })
 vim.api.nvim_win_set_cursor(state.prompt_win, { 1, 6 })
-press("bx")
-t.eq(vim.api.nvim_get_current_win(), state.prompt_win, "normal-mode b does not leave the prompt")
-t.eq(buf_lines(state.prompt_buf)[1], "foo ar", "normal-mode x edits the prompt")
+press("0x")
+t.eq(buf_lines(state.prompt_buf)[1], "oo bar", "normal-mode x edits the prompt")
 t.ok(vim.bo[state.prompt_buf].modifiable, "prompt stays modifiable")
 
 -- s が置換操作として使えること
@@ -120,6 +119,22 @@ vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { "http" })
 vim.api.nvim_win_set_cursor(state.prompt_win, { 1, 0 })
 press("sX<Esc>")
 t.eq(buf_lines(state.prompt_buf)[1], "Xttp", "normal-mode s substitutes a character")
+
+-- x と s は入力欄でマップされていないこと
+t.eq(vim.fn.maparg("x", "n", false, true).buffer, nil, "x is not mapped in the prompt")
+t.eq(vim.fn.maparg("s", "n", false, true).buffer, nil, "s is not mapped in the prompt")
+
+-- b / r / f は入力欄からも移動できること
+t.eq(vim.fn.maparg("b", "n", false, true).buffer, 1, "b is mapped in the prompt")
+t.eq(vim.fn.maparg("r", "n", false, true).buffer, 1, "r is mapped in the prompt")
+t.eq(vim.fn.maparg("f", "n", false, true).buffer, 1, "f is mapped in the prompt")
+vim.api.nvim_set_current_win(state.prompt_win)
+press("b")
+t.eq(vim.api.nvim_get_current_win(), state.bookmarks_win, "b moves to bookmarks from the prompt")
+
+-- Home の一覧では x をマップしないこと
+t.eq(vim.fn.maparg("x", "n", false, true).buffer, nil, "x is not mapped in the bookmarks list")
+vim.api.nvim_set_current_win(state.prompt_win)
 
 -- 各ウィンドウの枠線が重ならず、画面内に収まること
 local function border_box(cfg)
