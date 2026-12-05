@@ -19,8 +19,8 @@ local filter_namespace = vim.api.nvim_create_namespace("rfc-browser-home-filter"
 local states = setmetatable({}, { __mode = "k" })
 M.states = states
 
--- 検索プロンプトの文言
-local PROMPT_TEXT = "  "
+-- 検索プロンプトのアイコン
+local PROMPT_ICON = " "
 
 -- ハイライトグループを定義する
 local function define_highlights()
@@ -80,9 +80,14 @@ local function compute_layout()
         top = top,
         prompt = {
             row = top,
-            col = left_col,
-            width = search_width,
+            col = left_col + 2,
+            width = math.max(search_width - 2, 1),
             height = prompt_height,
+        },
+        prompt_icon = {
+            row = top,
+            col = left_col,
+            width = 2,
         },
         results = {
             row = results_row,
@@ -129,12 +134,13 @@ end
 
 -- 検索プロンプト用バッファの基本設定
 local function init_prompt_buffer(buf)
-    vim.bo[buf].buftype = "prompt"
+    vim.bo[buf].buftype = "nofile"
     vim.bo[buf].bufhidden = "hide"
     vim.bo[buf].swapfile = false
     vim.bo[buf].undolevels = -1
+    vim.bo[buf].modifiable = true
     vim.bo[buf].filetype = "rfc-home"
-    vim.fn.prompt_setprompt(buf, PROMPT_TEXT)
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "" })
 end
 
 -- フローティングウィンドウの見た目を整える
@@ -296,7 +302,7 @@ local function normalize_prompt(state)
     end
     local lines = vim.api.nvim_buf_get_lines(state.prompt_buf, 0, -1, false)
     if #lines == 0 then
-        vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { PROMPT_TEXT })
+        vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { "" })
         return
     end
     if #lines == 1 then
@@ -313,9 +319,6 @@ end
 -- プロンプトに入力された検索語を取り出す
 local function get_query(state)
     local line = vim.api.nvim_buf_get_lines(state.prompt_buf, 0, 1, false)[1] or ""
-    if line:sub(1, #PROMPT_TEXT) == PROMPT_TEXT then
-        line = line:sub(#PROMPT_TEXT + 1)
-    end
     return vim.trim(line)
 end
 
@@ -787,11 +790,6 @@ function M.create()
     }
     states[prompt_buf] = state
 
-    -- Enter で検索結果へ移す
-    vim.fn.prompt_setcallback(prompt_buf, function()
-        focus_results(state)
-    end)
-
     set_prompt_keymaps(state)
     set_list_keymaps(state, results_buf, "results")
     set_list_keymaps(state, bookmarks_buf, "bookmarks")
@@ -838,6 +836,13 @@ function M.activate(state)
     state.layout = compute_layout()
 
     state.prompt_win = open_window(state.prompt_buf, state.layout.prompt, { cursorline = false })
+    state.prompt_icon = footer_ui.open({
+        row = state.layout.prompt_icon.row,
+        col = state.layout.prompt_icon.col,
+        width = state.layout.prompt_icon.width,
+        text = PROMPT_ICON,
+        zindex = z.CONTENT,
+    })
     state.results_win = open_window(state.results_buf, state.layout.results, {
         title = " Search Results ",
         cursorline = true,
@@ -875,6 +880,7 @@ function M.deactivate(state)
 
     pcall(vim.cmd, "stopinsert")
     footer_ui.close(state.footer)
+    footer_ui.close(state.prompt_icon)
     for _, win in ipairs({ state.prompt_win, state.results_win, state.bookmarks_win, state.recent_win }) do
         if win and vim.api.nvim_win_is_valid(win) then
             pcall(vim.api.nvim_win_close, win, true)
@@ -886,6 +892,7 @@ function M.deactivate(state)
     state.bookmarks_win = nil
     state.recent_win = nil
     state.footer = nil
+    state.prompt_icon = nil
     state.active = false
 end
 
@@ -910,6 +917,7 @@ function M.close(buf)
     M.deactivate(state)
     pcall(vim.cmd, "stopinsert")
     footer_ui.close(state.footer)
+    footer_ui.close(state.prompt_icon)
     for _, win in ipairs({ state.prompt_win, state.results_win, state.bookmarks_win, state.recent_win }) do
         if win and vim.api.nvim_win_is_valid(win) then
             pcall(vim.api.nvim_win_close, win, true)
@@ -959,6 +967,13 @@ function M.refresh(buf)
     end
 
     move(state.prompt_win, layout.prompt, nil)
+    if state.prompt_icon then
+        footer_ui.resize(state.prompt_icon, {
+            row = layout.prompt_icon.row,
+            col = layout.prompt_icon.col,
+            width = layout.prompt_icon.width,
+        })
+    end
     move(state.results_win, layout.results, results_title(state))
     move(state.bookmarks_win, layout.bookmarks, " Bookmarks ")
     move(state.recent_win, layout.recent, " Recent RFCs ")
@@ -986,7 +1001,7 @@ function M._set_query(state, query)
     if not state or not vim.api.nvim_buf_is_valid(state.prompt_buf) then
         return
     end
-    vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { PROMPT_TEXT .. query })
+    vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { query })
     update_results(state)
 end
 

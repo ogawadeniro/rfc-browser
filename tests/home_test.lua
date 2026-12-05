@@ -75,19 +75,20 @@ t.eq(vim.api.nvim_win_get_config(state.prompt_win).zindex, 20, "prompt is in the
 t.eq(vim.api.nvim_win_get_config(state.prompt_win).height, 1, "prompt is one line")
 
 -- 行指向の貼り付けで複数行になっても1行に戻る
-vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { "  http", "semantics" })
+vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { "http", "semantics" })
 vim.api.nvim_exec_autocmds("TextChanged", { buffer = state.prompt_buf })
 vim.wait(200)
 t.eq(vim.api.nvim_buf_line_count(state.prompt_buf), 1, "prompt stays one line after a linewise paste")
 t.ok(buf_lines(state.prompt_buf)[1]:find("http semantics", 1, true), "pasted lines are joined")
 t.ok(find_line(buf_lines(state.results_buf), "RFC 9110"), "joined text searches")
+t.ok(state.prompt_icon and vim.api.nvim_win_is_valid(state.prompt_icon.win), "prompt icon window")
 
 -- 空になったプロンプトはプロンプト文字列に戻す
 vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, {})
 vim.api.nvim_exec_autocmds("TextChanged", { buffer = state.prompt_buf })
 vim.wait(200)
 t.eq(vim.api.nvim_buf_line_count(state.prompt_buf), 1, "empty prompt is restored")
-t.eq(vim.bo[state.prompt_buf].buftype, "prompt", "prompt buffer")
+t.eq(vim.bo[state.prompt_buf].buftype, "nofile", "prompt buffer")
 t.eq(vim.bo[state.prompt_buf].filetype, "rfc-home", "prompt filetype")
 t.ok(state.results_win and vim.api.nvim_win_is_valid(state.results_win), "results window")
 t.ok(state.bookmarks_win and vim.api.nvim_win_is_valid(state.bookmarks_win), "bookmarks window")
@@ -127,8 +128,9 @@ t.ok(recent_box.bottom < state.layout.footer.row, "recent border fits above foot
 t.ok(prompt_box.top >= 0, "prompt border is inside screen")
 
 -- フッターは画面全体ではなくRFCBrowserのウィンドウ幅に合わせる
-t.eq(footer_cfg.col, prompt_box.left, "footer aligns with RFCBrowser left edge")
-t.eq(footer_cfg.width, bookmarks_box.right - prompt_box.left + 1, "footer aligns with RFCBrowser width")
+local icon_left = state.layout.prompt_icon.col
+t.eq(footer_cfg.col, icon_left, "footer aligns with RFCBrowser left edge")
+t.eq(footer_cfg.width, bookmarks_box.right - icon_left + 1, "footer aligns with RFCBrowser width")
 t.eq(footer_cfg.row, results_box.bottom + 1, "footer touches results border")
 t.eq(footer_cfg.row, recent_box.bottom + 1, "footer touches recent border")
 t.ok(footer_cfg.row + 1 < vim.o.lines - vim.o.cmdheight, "footer is inside the frame")
