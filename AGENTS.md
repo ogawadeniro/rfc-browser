@@ -73,7 +73,7 @@ RFC fetching, XML / HTML parsing, and data conversion
 
 ## Links
 
-- Link data comes from XML `xref` / `eref` and HTML `<a href>`
+- Link data comes from XML `xref` / `eref`, HTML `<a href>`, and plain-text RFC references (`RFC 2119`)
 - `core/link.lua` owns the rules
   - `rfc_number(target)`: `RFC2119` / rfc-editor URL → RFC number
   - `is_followable(result, target)`: section, reference entry, RFC, `http(s)` / `mailto`

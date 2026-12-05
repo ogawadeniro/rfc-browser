@@ -77,4 +77,16 @@ for _, line in ipairs(result.lines) do
     ::continue::
 end
 
+-- 文書構造にない RFC 参照もリンクになる
+local Builder = render.Builder
+local b = Builder.new()
+b:append("See RFC 0952 and RFC 783.", {})
+b:flush()
+t.eq(#b.links, 2, "text RFC references become links")
+t.eq(b.links[1].user_data.target, "RFC 0952", "first text RFC link")
+t.eq(b.links[2].user_data.target, "RFC 783", "second text RFC link")
+local link_ui = require("rfc-browser.core.link")
+t.ok(link_ui.is_followable({}, b.links[1].user_data.target), "text RFC link is followable")
+t.ok(link_ui.is_external(b.links[1].user_data.target), "text RFC link is external")
+
 print("render_test: ok")

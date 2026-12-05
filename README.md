@@ -162,6 +162,7 @@ RFC 9110 · HTTP Semantics  [HTML] [cache]
 
 - Highlight links that can be followed with `<CR>`
 - Press `<CR>` on an RFC reference to open that RFC in a new tab
+- Plain-text RFC references (e.g. `RFC 2119`) are also linked
 - rfc-editor URLs also open inside the plugin
 - Show a notification after following a link
 - Internal and external links use different highlight colors

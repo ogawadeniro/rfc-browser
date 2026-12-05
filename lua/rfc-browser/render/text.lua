@@ -36,9 +36,40 @@ function Builder:line_no()
     return #self.lines + 1
 end
 
+-- テキスト中の RFC 参照をリンクとして登録する
+local function add_text_links(self, text, base)
+    local line = self:line_no()
+    local init = 1
+    while true do
+        local start_pos, end_pos = text:find("%f[%a][Rr][Ff][Cc]%s*%d+%f[%W]", init)
+        if not start_pos then
+            break
+        end
+        local s = base + start_pos - 1
+        local e = base + end_pos
+        -- 既存のリンクと重ならないようにする
+        local overlap = false
+        for _, link in ipairs(self.links) do
+            if link.line == line and s < link.end_col and link.col < e then
+                overlap = true
+                break
+            end
+        end
+        if not overlap then
+            self:mark(s, e, nil, {
+                kind = "link",
+                target = text:sub(start_pos, end_pos),
+                external = false,
+            })
+        end
+        init = end_pos + 1
+    end
+end
+
 -- 現在行を確定して次の行へ
 function Builder:flush()
     if self.cur ~= nil then
+        add_text_links(self, self.cur, 0)
         self.lines[#self.lines + 1] = self.cur
         self.cur = nil
         self.cur_w = 0
