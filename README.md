@@ -154,7 +154,7 @@ buffer. Press `q`, `<Esc>`, or `g?` to close the help.
 | `r` | Move to recent RFCs |
 | `f` | Open filters |
 | `m` | Add a bookmark from recent RFCs; remove a bookmark |
-| `gt` / `gT` | Next / previous tab |
+| `g<Tab>` / `g<S-Tab>` | Next / previous tab |
 | `q` / `<C-c>` | Close all windows and keep the tab state |
 | `g?` | Show the keymap help |
 
@@ -173,7 +173,7 @@ table of contents windows.
 | `<C-b>` / `<C-f>` | Jump back / forward |
 | `m` | Add or remove a bookmark |
 | `C` | Add or remove the body cache |
-| `gt` / `gT` | Next / previous tab |
+| `g<Tab>` / `g<S-Tab>` | Next / previous tab |
 | `gh` | Go to the Home tab |
 | `x` | Close the current tab |
 | `q` / `<C-c>` | Close all windows and keep the tab state |
@@ -186,7 +186,7 @@ table of contents windows.
 | `<CR>` | Jump to the selected section |
 | `<Tab>` / `<S-Tab>` | Return to the body |
 | `<C-b>` / `<C-f>` | Jump back / forward |
-| `gt` / `gT` | Next / previous tab |
+| `g<Tab>` / `g<S-Tab>` | Next / previous tab |
 | `gh` | Go to the Home tab |
 | `q` / `<C-c>` | Close all windows and keep the tab state |
 | `g?` | Show the keymap help |

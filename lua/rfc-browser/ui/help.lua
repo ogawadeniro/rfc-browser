@@ -12,7 +12,7 @@ local function format_maps(buf)
 
     -- 設定側のキー表記に合わせる（<C-I> を <C-i> にするなど）
     local function configured_lhs(lhs)
-        -- 完全一致を優先する（gT と gt を取り違えないように）
+        -- 完全一致を優先する（大文字小文字だけが違うキーを取り違えないように）
         for _, value in pairs(config.options.keymaps) do
             if type(value) == "table" and value.key == lhs then
                 return value.key

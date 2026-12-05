@@ -69,14 +69,14 @@ end
 t.ok(has_ctrl_b, "help shows C-b")
 t.ok(has_ctrl_f, "help shows C-f")
 
--- 大文字を含むキーはそのまま表示する
-local has_upper_gT = false
+-- 修飾キーを含むキーは設定どおりに表示する
+local has_prev_tab = false
 for _, line in ipairs(lines) do
-    if line:find("gT", 1, true) then
-        has_upper_gT = true
+    if line:find("g<S-Tab>", 1, true) then
+        has_prev_tab = true
     end
 end
-t.ok(has_upper_gT, "help keeps gT uppercase")
+t.ok(has_prev_tab, "help shows g<S-Tab>")
 
 -- もう一度呼ぶと閉じて元のウィンドウへ戻る
 help.toggle(buf)

@@ -72,5 +72,18 @@ list, active = tabs.list()
 t.eq(#list, 3, "C-c keeps tab state")
 t.eq(active, nil, "C-c closes all windows")
 
+-- g<Tab> / g<S-Tab> でタブを移動する
+tabs._reset()
+tabs.home_tab()
+tabs.open_doc(doc(9001, "One"))
+tabs.open_doc(doc(9002, "Two"))
+tabs.home_tab()
+press("g<Tab>")
+list, active = tabs.list()
+t.eq(active.number, 9001, "g<Tab> moves to the next tab")
+press("g<S-Tab>")
+list, active = tabs.list()
+t.eq(active.kind, "home", "g<S-Tab> moves to the previous tab")
+
 tabs._reset()
 print("keymap_test: ok")

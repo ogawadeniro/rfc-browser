@@ -102,7 +102,7 @@ Keymaps are defined as `{ key, help, desc }` tables in `config.keymaps`. `help` 
 - `x`: close the current RFC tab (body / table of contents only; not mapped on Home)
 - `<Tab>` / `<S-Tab>`: next / previous window
 - `<C-b>` / `<C-f>`: jump back / forward
-- `gt` / `gT`: next / previous tab
+- `g<Tab>` / `g<S-Tab>`: next / previous tab
 - `gh`: go to Home
 - `i` / `a`: enter insert mode in the search prompt
 - `<CR>`: follow the link under the cursor / open the selected entry

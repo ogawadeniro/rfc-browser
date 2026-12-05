@@ -83,8 +83,8 @@ M.defaults = {
         -- トップページへ戻る
         home = { key = "gh", help = "home", desc = "RFC: Go to Home tab" },
         -- タブ操作
-        tab_next = { key = "gt", help = "next tab", desc = "RFC: Next tab", pair = "tab_prev" },
-        tab_prev = { key = "gT", help = "prev tab", desc = "RFC: Previous tab" },
+        tab_next = { key = "g<Tab>", help = "next tab", desc = "RFC: Next tab", pair = "tab_prev" },
+        tab_prev = { key = "g<S-Tab>", help = "prev tab", desc = "RFC: Previous tab" },
         tab_close = { key = "x", help = "close tab", desc = "RFC: Close tab" },
         -- RFCBrowser全体を閉じる（タブ状態は保持）
         close_all = { key = "q", help = "close browser", desc = "RFC: Close all windows", pair = "close_all_alt" },
