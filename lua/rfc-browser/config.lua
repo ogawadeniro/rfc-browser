@@ -37,32 +37,38 @@ M.defaults = {
     end,
     -- バッファローカルのキーマップ
     keymaps = {
-        follow = "<CR>",
+        follow = {
+            key = "<CR>",
+            help = "follow link",
+            prompt = "results",
+            list = "open",
+            toc = "jump",
+        },
         -- キーマップのヘルプを開く
-        help = "g?",
+        help = { key = "g?", help = "help" },
         -- フィルターを開く
-        filters = "f",
-        next_section = "]]",
-        prev_section = "[[",
+        filters = { key = "f", help = "filters" },
+        next_section = { key = "]]", help = "next" },
+        prev_section = { key = "[[", help = "prev" },
         -- ウィンドウ移動
-        next_window = "<C-n>",
-        prev_window = "<C-p>",
+        next_window = { key = "<C-n>", help = "next window", body = "toc", toc = "body" },
+        prev_window = { key = "<C-p>", help = "previous window", body = "toc", toc = "body" },
         -- ジャンプ履歴
-        history_back = "<C-o>",
-        history_forward = "<C-i>",
+        history_back = { key = "<C-o>", help = "back" },
+        history_forward = { key = "<C-i>", help = "forward" },
         -- トップページへ戻る
-        home = "gh",
+        home = { key = "gh", help = "home" },
         -- タブ操作
-        tab_next = "gt",
-        tab_prev = "gT",
-        tab_close = "x",
+        tab_next = { key = "gt", help = "next tab" },
+        tab_prev = { key = "gT", help = "prev tab" },
+        tab_close = { key = "x", help = "close tab" },
         -- RFCBrowser全体を閉じる（タブ状態は保持）
-        close_all = "q",
-        close_all_alt = "<C-c>",
+        close_all = { key = "q", help = "close" },
+        close_all_alt = { key = "<C-c>", help = "close" },
         -- ブックマークの追加・削除
-        bookmark = "m",
+        bookmark = { key = "m", help = "bookmark" },
         -- 本文キャッシュの追加・削除（確認プロンプトあり）
-        cache = "C",
+        cache = { key = "C", help = "cache" },
     },
 }
 
@@ -73,6 +79,37 @@ M.options = vim.deepcopy(M.defaults)
 function M.setup(opts)
     M.options = vim.tbl_deep_extend("force", M.defaults, opts or {})
     return M.options
+end
+
+-- キーマップのキー文字列だけを取り出したテーブルを返す
+function M.keys()
+    local out = {}
+    for name, value in pairs(M.options.keymaps) do
+        out[name] = type(value) == "table" and value.key or value
+    end
+    return out
+end
+
+-- 1つのキーマップのキー文字列を返す
+function M.key(name)
+    local value = M.options.keymaps[name]
+    if type(value) == "table" then
+        return value.key
+    end
+    return value
+end
+
+-- 1つのキーマップの説明を返す
+-- context に対応する説明があればそちらを優先する
+function M.keymap_help(name, context)
+    local value = M.options.keymaps[name]
+    if type(value) ~= "table" then
+        return nil
+    end
+    if context and value[context] then
+        return value[context]
+    end
+    return value.help
 end
 
 return M

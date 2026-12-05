@@ -82,24 +82,15 @@ function M.set(footer, text)
 end
 
 -- キー名の配列から、フッター表示用の項目を作る
--- キーは設定から、説明は実際のバッファのキーマップから取る
-function M.items(buf, names)
-    local km = require("rfc-browser.config").options.keymaps
-    local maps = vim.api.nvim_buf_get_keymap(buf, "n")
+-- キーと説明は設定の keymaps テーブルから取る
+function M.items(names, context)
+    local config = require("rfc-browser.config")
     local items = {}
     for _, name in ipairs(names) do
-        local lhs = km[name]
-        if lhs and lhs ~= "" then
-            local desc = nil
-            for _, map in ipairs(maps) do
-                if map.lhs:lower() == lhs:lower() then
-                    desc = (map.desc or ""):gsub("^RFC: ", "")
-                    break
-                end
-            end
-            if desc and desc ~= "" then
-                items[#items + 1] = { key = lhs, desc = desc:lower() }
-            end
+        local lhs = config.key(name)
+        local help = config.keymap_help(name, context)
+        if lhs and lhs ~= "" and help and help ~= "" then
+            items[#items + 1] = { key = lhs, desc = help }
         end
     end
     return items

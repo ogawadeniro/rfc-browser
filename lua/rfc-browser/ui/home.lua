@@ -263,12 +263,12 @@ local function update_footer(state)
     end
 
     local win = vim.api.nvim_get_current_win()
-    local buf = vim.api.nvim_win_get_buf(win)
     local names = {
         "help", "follow", "next_window", "prev_window", "filters",
         "tab_next", "tab_prev", "close_all", "close_all_alt", "tab_close",
     }
-    footer_ui.set_items(state.footer, footer_ui.items(buf, names))
+    local context = win == state.prompt_win and "prompt" or "list"
+    footer_ui.set_items(state.footer, footer_ui.items(names, context))
 end
 
 -- プロンプトに入力された検索語を取り出す
@@ -556,7 +556,7 @@ end
 
 -- 一覧ウィンドウのキーマップを設定する
 local function set_list_keymaps(state, buf, kind)
-    local km = config.options.keymaps
+    local km = config.keys()
     local lines_map = kind == "results" and state.result_lines
         or kind == "bookmarks" and state.bookmark_lines
         or state.recent_lines
@@ -593,23 +593,23 @@ local function set_list_keymaps(state, buf, kind)
         open_filter_window(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Filter by status" })
 
-    vim.keymap.set("n", config.options.keymaps.close_all, function()
+    vim.keymap.set("n", km.close_all, function()
         close_all_tabs()
     end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
 
-    vim.keymap.set("n", config.options.keymaps.close_all_alt, function()
+    vim.keymap.set("n", km.close_all_alt, function()
         close_all_tabs()
     end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
 
-    vim.keymap.set("n", config.options.keymaps.tab_close, function()
+    vim.keymap.set("n", km.tab_close, function()
         -- Homeタブは閉じない
     end, { buffer = buf, nowait = true, desc = "RFC: Close tab (RFC tabs only)" })
 
-    vim.keymap.set("n", config.options.keymaps.tab_next, function()
+    vim.keymap.set("n", km.tab_next, function()
         switch_tab(1)
     end, { buffer = buf, nowait = true, desc = "RFC: Next tab" })
 
-    vim.keymap.set("n", config.options.keymaps.tab_prev, function()
+    vim.keymap.set("n", km.tab_prev, function()
         switch_tab(-1)
     end, { buffer = buf, nowait = true, desc = "RFC: Previous tab" })
 
@@ -627,7 +627,7 @@ end
 -- 検索プロンプトのキーマップを設定する
 local function set_prompt_keymaps(state)
     local buf = state.prompt_buf
-    local km = config.options.keymaps
+    local km = config.keys()
 
     vim.keymap.set("i", km.next_window, function()
         cycle(state, 1)
@@ -684,23 +684,23 @@ local function set_prompt_keymaps(state)
         open_filter_window(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Filter by status" })
 
-    vim.keymap.set("n", config.options.keymaps.close_all, function()
+    vim.keymap.set("n", km.close_all, function()
         close_all_tabs()
     end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
 
-    vim.keymap.set("n", config.options.keymaps.close_all_alt, function()
+    vim.keymap.set("n", km.close_all_alt, function()
         close_all_tabs()
     end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
 
-    vim.keymap.set("n", config.options.keymaps.tab_close, function()
+    vim.keymap.set("n", km.tab_close, function()
         -- Homeタブは閉じない
     end, { buffer = buf, nowait = true, desc = "RFC: Close tab (RFC tabs only)" })
 
-    vim.keymap.set("n", config.options.keymaps.tab_next, function()
+    vim.keymap.set("n", km.tab_next, function()
         switch_tab(1)
     end, { buffer = buf, nowait = true, desc = "RFC: Next tab" })
 
-    vim.keymap.set("n", config.options.keymaps.tab_prev, function()
+    vim.keymap.set("n", km.tab_prev, function()
         switch_tab(-1)
     end, { buffer = buf, nowait = true, desc = "RFC: Previous tab" })
 end

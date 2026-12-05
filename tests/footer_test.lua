@@ -23,14 +23,15 @@ t.eq(marks[2][4].hl_group, "RfcBrowserFooterDesc", "first description highlight"
 t.eq(marks[3][4].hl_group, "RfcBrowserFooterKey", "second key highlight")
 t.eq(marks[4][4].hl_group, "RfcBrowserFooterDesc", "second description highlight")
 
--- items は設定キーと実際のキーマップ説明から作る
-local buf = vim.api.nvim_create_buf(false, true)
-vim.keymap.set("n", "<CR>", function() end, { buffer = buf, desc = "RFC: Test Action" })
-local items = footer.items(buf, { "follow" })
+-- items は設定の keymaps テーブルから作る
+local items = footer.items({ "follow" }, "list")
 t.eq(#items, 1, "items builds from configured keys")
 t.eq(items[1].key, "<CR>", "items uses the configured key")
-t.eq(items[1].desc, "test action", "items uses the keymap description")
+t.eq(items[1].desc, "open", "items uses the configured help")
+
+-- バッファ固有の説明も設定から取る
+local body_items = footer.items({ "next_window" }, "body")
+t.eq(body_items[1].desc, "toc", "items uses the context help")
 
 vim.api.nvim_buf_delete(f.buf, { force = true })
-vim.api.nvim_buf_delete(buf, { force = true })
 print("footer_test: ok")

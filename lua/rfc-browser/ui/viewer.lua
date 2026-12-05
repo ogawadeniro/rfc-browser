@@ -256,9 +256,9 @@ local function update_footer(state)
         return
     end
     local win = vim.api.nvim_get_current_win()
-    local buf = vim.api.nvim_win_get_buf(win)
+    local is_toc = state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) and win == state.toc_win
     local names
-    if state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) and win == state.toc_win then
+    if is_toc then
         names = {
             "help", "follow", "next_window", "prev_window", "history_back",
             "history_forward", "tab_next", "tab_prev", "home", "close_all", "close_all_alt", "tab_close",
@@ -270,7 +270,8 @@ local function update_footer(state)
             "home", "close_all", "close_all_alt",
         }
     end
-    footer_ui.set_items(state.footer, footer_ui.items(buf, names))
+    local context = is_toc and "toc" or "body"
+    footer_ui.set_items(state.footer, footer_ui.items(names, context))
 end
 
 -- 目次の表示行を組み立てる
@@ -374,7 +375,7 @@ local function open_toc(state)
     local focus_body = function()
         M.focus_body(state.body_buf)
     end
-    local km = config.options.keymaps
+    local km = config.keys()
     vim.keymap.set("n", km.home, function()
         go_home_tab(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Go to Home tab" })
@@ -429,7 +430,7 @@ end
 local function set_body_keymaps(state)
     local buf = state.body_buf
     local actions = require("rfc-browser.ui.actions")
-    local km = config.options.keymaps
+    local km = config.keys()
 
     vim.keymap.set("n", km.follow, function()
         actions.follow(buf)
