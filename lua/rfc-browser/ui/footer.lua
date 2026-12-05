@@ -117,11 +117,17 @@ function M.set_items(footer, items)
     end
     local width = math.max((footer.width or vim.o.columns) - 1, 1)
     local parts = {}
+    local spans = {}
+    local col = 0
     for index, item in ipairs(items or {}) do
         if index > 1 then
             parts[#parts + 1] = " "
+            col = col + 1
         end
-        parts[#parts + 1] = tostring(item.key or "") .. ":" .. tostring(item.desc or "")
+        local text = tostring(item.key or "") .. ":" .. tostring(item.desc or "")
+        parts[#parts + 1] = text
+        spans[#spans + 1] = { start_col = col, end_col = col + #text }
+        col = col + #text
     end
 
     local line = util.truncate(" " .. table.concat(parts), width)
@@ -129,13 +135,18 @@ function M.set_items(footer, items)
     vim.api.nvim_buf_set_lines(footer.buf, 0, -1, false, { line })
     vim.bo[footer.buf].modifiable = false
 
-    -- フッター全体を非アクティブタブと同じ色にする
+    -- 項目ごとに非アクティブタブと同じ色を付ける
+    -- 項目間のスペースは着色しない
     vim.api.nvim_buf_clear_namespace(footer.buf, namespace, 0, -1)
-    if #line > 1 then
-        pcall(vim.api.nvim_buf_set_extmark, footer.buf, namespace, 0, 1, {
-            end_col = #line,
-            hl_group = "RfcBrowserFooterDesc",
-        })
+    for _, span in ipairs(spans) do
+        local start_col = span.start_col + 1
+        local end_col = math.min(span.end_col + 1, #line)
+        if start_col < end_col then
+            pcall(vim.api.nvim_buf_set_extmark, footer.buf, namespace, 0, start_col, {
+                end_col = end_col,
+                hl_group = "RfcBrowserFooterDesc",
+            })
+        end
     end
 end
 
