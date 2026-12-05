@@ -91,7 +91,7 @@ RFC fetching, XML / HTML parsing, and data conversion
 
 Footers show only the main keys as `key:description`. Each footer item uses the inactive tab color; the spaces between items use the normal color. Press `g?` to list every key for the current buffer.
 
-Keymaps are defined as `{ key, help }` tables in `config.keymaps`. The `help` field can also have `prompt`, `list`, `body`, and `toc` variants for buffer-specific descriptions. Use `pair` to merge two keys in the footer (e.g. `<C-n>/<C-p>switch window`).
+Keymaps are defined as `{ key, help }` tables in `config.keymaps`. The `help` field can also have `prompt`, `list`, `body`, and `toc` variants for buffer-specific descriptions. Use `pair` to merge two keys in the footer (e.g. `<C-n>/<C-p>switch window`). `vim.keymap.set` descriptions are generated from `help` via `config.descs(context)`; do not write literal `desc` strings.
 
 - `g?`: show the keymap help for the current buffer
 - `q` / `<C-c>`: close all windows, keep tab state

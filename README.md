@@ -219,6 +219,15 @@ require("rfc-browser").setup({
         help = { key = "g?", help = "help" },
         -- Open the filter window
         filters = { key = "f", help = "filters" },
+        -- Move to the search prompt
+        search = { key = "s", help = "search" },
+        -- Move to the bookmarks list
+        bookmarks = { key = "b", help = "bookmarks" },
+        -- Move to the recent RFC list
+        recent = { key = "r", help = "recent" },
+        -- Start typing in the search prompt
+        insert = { key = "i", help = "insert search" },
+        insert_alt = { key = "a", help = "insert search" },
         next_section = { key = "]]", help = "next", pair = "prev_section" },
         prev_section = { key = "[[", help = "prev" },
         -- Window movement
@@ -237,7 +246,7 @@ require("rfc-browser").setup({
         close_all = { key = "q", help = "close", pair = "close_all_alt" },
         close_all_alt = { key = "<C-c>", help = "close" },
         -- Add/remove a bookmark
-        bookmark = { key = "m", help = "bookmark" },
+        bookmark = { key = "m", help = "bookmark", remove = "remove bookmark", add = "add bookmark" },
         -- Add/remove the body cache (with confirmation)
         cache = { key = "C", help = "cache" },
     },

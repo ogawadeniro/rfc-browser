@@ -557,70 +557,71 @@ end
 -- 一覧ウィンドウのキーマップを設定する
 local function set_list_keymaps(state, buf, kind)
     local km = config.keys()
+    local desc = config.descs(kind == "bookmarks" and "remove" or kind == "recent" and "add" or "list")
     local lines_map = kind == "results" and state.result_lines
         or kind == "bookmarks" and state.bookmark_lines
         or state.recent_lines
 
     vim.keymap.set("n", km.next_window, function()
         cycle(state, 1)
-    end, { buffer = buf, nowait = true, desc = "RFC: Next window" })
+    end, { buffer = buf, nowait = true, desc = desc.next_window })
 
     vim.keymap.set("n", km.prev_window, function()
         cycle(state, -1)
-    end, { buffer = buf, nowait = true, desc = "RFC: Previous window" })
+    end, { buffer = buf, nowait = true, desc = desc.prev_window })
 
     vim.keymap.set("n", km.help, function()
         help_ui.toggle(buf)
-    end, { buffer = buf, nowait = true, desc = "RFC: Keymap help" })
+    end, { buffer = buf, nowait = true, desc = desc.help })
 
-    vim.keymap.set("n", "<CR>", function()
+    vim.keymap.set("n", km.follow, function()
         open_entry(state, cursor_number(lines_map))
-    end, { buffer = buf, nowait = true, desc = "RFC: Open selected RFC" })
+    end, { buffer = buf, nowait = true, desc = desc.follow })
 
-    vim.keymap.set("n", "s", function()
+    vim.keymap.set("n", km.search, function()
         focus_prompt(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: Search prompt" })
+    end, { buffer = buf, nowait = true, desc = desc.search })
 
-    vim.keymap.set("n", "b", function()
+    vim.keymap.set("n", km.bookmarks, function()
         focus_bookmarks(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: Bookmarks" })
+    end, { buffer = buf, nowait = true, desc = desc.bookmarks })
 
-    vim.keymap.set("n", "r", function()
+    vim.keymap.set("n", km.recent, function()
         focus_recent(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: Recent RFCs" })
+    end, { buffer = buf, nowait = true, desc = desc.recent })
 
     vim.keymap.set("n", km.filters, function()
         open_filter_window(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: Filter by status" })
+    end, { buffer = buf, nowait = true, desc = desc.filters })
 
     vim.keymap.set("n", km.close_all, function()
         close_all_tabs()
-    end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
+    end, { buffer = buf, nowait = true, desc = desc.close_all })
 
     vim.keymap.set("n", km.close_all_alt, function()
         close_all_tabs()
-    end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
+    end, { buffer = buf, nowait = true, desc = desc.close_all })
 
     vim.keymap.set("n", km.tab_close, function()
         -- Homeタブは閉じない
-    end, { buffer = buf, nowait = true, desc = "RFC: Close tab (RFC tabs only)" })
+    end, { buffer = buf, nowait = true, desc = desc.tab_close })
 
     vim.keymap.set("n", km.tab_next, function()
         switch_tab(1)
-    end, { buffer = buf, nowait = true, desc = "RFC: Next tab" })
+    end, { buffer = buf, nowait = true, desc = desc.tab_next })
 
     vim.keymap.set("n", km.tab_prev, function()
         switch_tab(-1)
-    end, { buffer = buf, nowait = true, desc = "RFC: Previous tab" })
+    end, { buffer = buf, nowait = true, desc = desc.tab_prev })
 
     if kind == "bookmarks" then
-        vim.keymap.set("n", "m", function()
+        vim.keymap.set("n", km.bookmark, function()
             remove_bookmark_from_list(state)
-        end, { buffer = buf, nowait = true, desc = "RFC: Remove bookmark" })
+        end, { buffer = buf, nowait = true, desc = desc.bookmark })
     elseif kind == "recent" then
-        vim.keymap.set("n", "m", function()
+        vim.keymap.set("n", km.bookmark, function()
             add_bookmark_from_recent(state)
-        end, { buffer = buf, nowait = true, desc = "RFC: Add bookmark" })
+        end, { buffer = buf, nowait = true, desc = desc.bookmark })
     end
 end
 
@@ -628,81 +629,82 @@ end
 local function set_prompt_keymaps(state)
     local buf = state.prompt_buf
     local km = config.keys()
+    local desc = config.descs("prompt")
 
     vim.keymap.set("i", km.next_window, function()
         cycle(state, 1)
-    end, { buffer = buf, nowait = true, desc = "RFC: Next window" })
+    end, { buffer = buf, nowait = true, desc = desc.next_window })
 
     vim.keymap.set("i", km.prev_window, function()
         cycle(state, -1)
-    end, { buffer = buf, nowait = true, desc = "RFC: Previous window" })
+    end, { buffer = buf, nowait = true, desc = desc.prev_window })
 
     vim.keymap.set("i", km.help, function()
         vim.cmd("stopinsert")
         help_ui.toggle(buf)
-    end, { buffer = buf, nowait = true, desc = "RFC: Keymap help" })
+    end, { buffer = buf, nowait = true, desc = desc.help })
 
-    vim.keymap.set("i", "<CR>", function()
+    vim.keymap.set("i", km.follow, function()
         focus_results(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: Search results" })
+    end, { buffer = buf, nowait = true, desc = desc.follow })
 
     vim.keymap.set("n", km.next_window, function()
         cycle(state, 1)
-    end, { buffer = buf, nowait = true, desc = "RFC: Next window" })
+    end, { buffer = buf, nowait = true, desc = desc.next_window })
 
     vim.keymap.set("n", km.prev_window, function()
         cycle(state, -1)
-    end, { buffer = buf, nowait = true, desc = "RFC: Previous window" })
+    end, { buffer = buf, nowait = true, desc = desc.prev_window })
 
-    vim.keymap.set("n", "<CR>", function()
+    vim.keymap.set("n", km.follow, function()
         focus_results(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: Search results" })
+    end, { buffer = buf, nowait = true, desc = desc.follow })
 
     vim.keymap.set("n", km.help, function()
         help_ui.toggle(buf)
-    end, { buffer = buf, nowait = true, desc = "RFC: Keymap help" })
+    end, { buffer = buf, nowait = true, desc = desc.help })
 
     local start_insert = function()
         vim.cmd("startinsert!")
     end
-    vim.keymap.set("n", "i", start_insert, { buffer = buf, nowait = true, desc = "RFC: Insert search text" })
-    vim.keymap.set("n", "a", start_insert, { buffer = buf, nowait = true, desc = "RFC: Insert search text" })
+    vim.keymap.set("n", km.insert, start_insert, { buffer = buf, nowait = true, desc = desc.insert })
+    vim.keymap.set("n", km.insert_alt, start_insert, { buffer = buf, nowait = true, desc = desc.insert })
 
-    vim.keymap.set("n", "s", function()
+    vim.keymap.set("n", km.search, function()
         focus_prompt(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: Search prompt" })
+    end, { buffer = buf, nowait = true, desc = desc.search })
 
-    vim.keymap.set("n", "b", function()
+    vim.keymap.set("n", km.bookmarks, function()
         focus_bookmarks(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: Bookmarks" })
+    end, { buffer = buf, nowait = true, desc = desc.bookmarks })
 
-    vim.keymap.set("n", "r", function()
+    vim.keymap.set("n", km.recent, function()
         focus_recent(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: Recent RFCs" })
+    end, { buffer = buf, nowait = true, desc = desc.recent })
 
     vim.keymap.set("n", km.filters, function()
         open_filter_window(state)
-    end, { buffer = buf, nowait = true, desc = "RFC: Filter by status" })
+    end, { buffer = buf, nowait = true, desc = desc.filters })
 
     vim.keymap.set("n", km.close_all, function()
         close_all_tabs()
-    end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
+    end, { buffer = buf, nowait = true, desc = desc.close_all })
 
     vim.keymap.set("n", km.close_all_alt, function()
         close_all_tabs()
-    end, { buffer = buf, nowait = true, desc = "RFC: Close all windows" })
+    end, { buffer = buf, nowait = true, desc = desc.close_all })
 
     vim.keymap.set("n", km.tab_close, function()
         -- Homeタブは閉じない
-    end, { buffer = buf, nowait = true, desc = "RFC: Close tab (RFC tabs only)" })
+    end, { buffer = buf, nowait = true, desc = desc.tab_close })
 
     vim.keymap.set("n", km.tab_next, function()
         switch_tab(1)
-    end, { buffer = buf, nowait = true, desc = "RFC: Next tab" })
+    end, { buffer = buf, nowait = true, desc = desc.tab_next })
 
     vim.keymap.set("n", km.tab_prev, function()
         switch_tab(-1)
-    end, { buffer = buf, nowait = true, desc = "RFC: Previous tab" })
+    end, { buffer = buf, nowait = true, desc = desc.tab_prev })
 end
 
 -- トップページの状態を作る（ウィンドウはまだ開かない）

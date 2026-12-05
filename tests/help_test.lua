@@ -45,10 +45,10 @@ t.ok(#lines > 0, "help has lines")
 local has_follow = false
 local has_history = false
 for _, line in ipairs(lines) do
-    if line:find("Follow link", 1, true) then
+    if line:find("follow link", 1, true) then
         has_follow = true
     end
-    if line:find("Jump back", 1, true) then
+    if line:find("back", 1, true) then
         has_history = true
     end
 end
@@ -68,6 +68,15 @@ for _, line in ipairs(lines) do
 end
 t.ok(has_lower_ctrl_i, "help shows lowercase C-i")
 t.ok(not has_upper_ctrl_i, "help does not show uppercase C-I")
+
+-- 大文字を含むキーはそのまま表示する
+local has_upper_gT = false
+for _, line in ipairs(lines) do
+    if line:find("gT", 1, true) then
+        has_upper_gT = true
+    end
+end
+t.ok(has_upper_gT, "help keeps gT uppercase")
 
 -- もう一度呼ぶと閉じて元のウィンドウへ戻る
 help.toggle(buf)

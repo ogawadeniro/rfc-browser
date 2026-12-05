@@ -48,6 +48,15 @@ M.defaults = {
         help = { key = "g?", help = "help" },
         -- フィルターを開く
         filters = { key = "f", help = "filters" },
+        -- 検索プロンプトへ
+        search = { key = "s", help = "search" },
+        -- ブックマーク一覧へ
+        bookmarks = { key = "b", help = "bookmarks" },
+        -- 最近開いたRFC一覧へ
+        recent = { key = "r", help = "recent" },
+        -- 検索入力を始める
+        insert = { key = "i", help = "insert search" },
+        insert_alt = { key = "a", help = "insert search" },
         next_section = { key = "]]", help = "next", pair = "prev_section" },
         prev_section = { key = "[[", help = "prev" },
         -- ウィンドウ移動
@@ -66,7 +75,7 @@ M.defaults = {
         close_all = { key = "q", help = "close", pair = "close_all_alt" },
         close_all_alt = { key = "<C-c>", help = "close" },
         -- ブックマークの追加・削除
-        bookmark = { key = "m", help = "bookmark" },
+        bookmark = { key = "m", help = "bookmark", remove = "remove bookmark", add = "add bookmark" },
         -- 本文キャッシュの追加・削除（確認プロンプトあり）
         cache = { key = "C", help = "cache" },
     },
@@ -119,6 +128,16 @@ function M.keymap_pair(name)
         return value.pair
     end
     return nil
+end
+
+-- vim.keymap.set 用の desc をまとめて作る
+function M.descs(context)
+    local out = {}
+    for name in pairs(M.options.keymaps) do
+        local help = M.keymap_help(name, context)
+        out[name] = help and ("RFC: " .. help) or nil
+    end
+    return out
 end
 
 return M

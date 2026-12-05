@@ -1,4 +1,5 @@
 -- RFC検索のフィルターウィンドウ
+local config = require("rfc-browser.config")
 local footer_ui = require("rfc-browser.ui.footer")
 local z = require("rfc-browser.ui.zindex")
 
@@ -292,9 +293,9 @@ function M.open(filters, statuses, streams, cb)
         pcall(vim.api.nvim_win_set_cursor, win, { selectable_lines[#selectable_lines] or 1, 0 })
     end, { buffer = buf, nowait = true, desc = "RFC: Last item" })
     vim.keymap.set("n", "<Space>", toggle, { buffer = buf, nowait = true, desc = "RFC: Toggle filter" })
-    vim.keymap.set("n", "g?", function()
+    vim.keymap.set("n", config.key("help"), function()
         require("rfc-browser.ui.help").toggle(buf)
-    end, { buffer = buf, nowait = true, desc = "RFC: Keymap help" })
+    end, { buffer = buf, nowait = true, desc = config.descs().help })
     vim.keymap.set("n", "<CR>", decide, { buffer = buf, nowait = true, desc = "RFC: Apply" })
     vim.keymap.set("n", "<Esc>", function()
         close(nil)
