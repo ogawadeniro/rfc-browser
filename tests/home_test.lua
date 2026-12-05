@@ -30,6 +30,10 @@ index._set({
         stream = "IETF",
     },
 })
+index._set_source({
+    updated_at = "2026-11-28T10:00:00Z",
+    checked_at = os.time({ year = 2026, month = 12, day = 5, hour = 12 }),
+})
 
 -- 行を探すヘルパ
 local function find_line(lines, needle)
@@ -113,6 +117,20 @@ t.ok(table.concat(buf_lines(state.footer.buf), "\n"):find("results", 1, true), "
 t.eq(vim.api.nvim_get_current_win(), state.prompt_win, "initial focus is prompt")
 t.eq(vim.api.nvim_get_mode().mode, "n", "initial prompt mode is normal")
 
+-- index のメタデータが空の検索結果に表示されること
+local empty_lines = buf_lines(state.results_buf)
+t.ok(find_line(empty_lines, "Index updated 2026-11-28"), "index updated date")
+t.ok(find_line(empty_lines, "Last checked 2026-12-05"), "index checked date")
+
+-- index の更新通知でメタデータが描き直されること
+index._set_source({
+    updated_at = "2026-12-01T10:00:00Z",
+    checked_at = os.time({ year = 2026, month = 12, day = 5, hour = 12 }),
+})
+index._notify_change()
+vim.wait(100)
+t.ok(find_line(buf_lines(state.results_buf), "Index updated 2026-12-01"), "metadata refreshes on index update")
+
 -- 入力欄はノーマルモードでも自由に編集できること
 vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { "foo bar" })
 vim.api.nvim_win_set_cursor(state.prompt_win, { 1, 6 })
@@ -189,6 +207,7 @@ t.ok(find_line(result_lines, "HTTP Semantics"), "result entry")
 local result_line = find_line(result_lines, "RFC 9110  HTTP Semantics")
 t.ok(result_line, "result line")
 t.eq(state.result_lines[result_line], 9110, "result number")
+t.eq(find_line(result_lines, "Index updated"), nil, "metadata hidden while searching")
 
 -- マッチしたタイトル部分が強調されること
 local function find_hl_marks(buf, hl)

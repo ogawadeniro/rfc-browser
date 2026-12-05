@@ -364,6 +364,17 @@ local function update_filter_icon(state)
     })
 end
 
+-- 日時（ISO文字列または epoch 秒）を YYYY-MM-DD に整形する
+local function format_date(value)
+    if type(value) == "number" then
+        return os.date("%Y-%m-%d", value)
+    end
+    if type(value) ~= "string" or value == "" then
+        return nil
+    end
+    return value:match("^(%d%d%d%d%-%d%d%-%d%d)")
+end
+
 -- 連続するマッチ位置を範囲にまとめる（max_len を超える位置は捨てる）
 local function match_ranges(positions, max_len)
     local ranges = {}
@@ -420,6 +431,18 @@ local function update_results(state)
     if query == "" then
         hint("Type a search query")
         hint("e.g. 9110 / http semantics")
+        local meta = index.metadata()
+        local updated = format_date(meta.updated_at)
+        local checked = format_date(meta.checked_at)
+        if updated or checked then
+            lines[#lines + 1] = ""
+        end
+        if updated then
+            hint("Index updated " .. updated)
+        end
+        if checked then
+            hint("Last checked " .. checked)
+        end
     elseif not index.is_ready() then
         if state.index_error then
             hint("Failed to load the index")
@@ -901,6 +924,22 @@ function M.activate(state)
     state.active = true
     state.layout = compute_layout()
 
+    -- index の更新確認が終わったら、空の検索結果に出すメタデータを描き直す
+    if state.index_unsubscribe then
+        state.index_unsubscribe()
+    end
+    state.index_unsubscribe = index.on_change(function()
+        vim.schedule(function()
+            if not state.active or states[state.buf] ~= state then
+                return
+            end
+            if get_query(state) ~= "" then
+                return
+            end
+            update_results(state)
+        end)
+    end)
+
     state.prompt_frame = open_window(state.prompt_frame_buf, state.layout.prompt, {
         border = true,
         focusable = false,
@@ -959,6 +998,11 @@ function M.deactivate(state)
     state.recent_win = nil
     state.footer = nil
     state.active = false
+
+    if state.index_unsubscribe then
+        state.index_unsubscribe()
+        state.index_unsubscribe = nil
+    end
 end
 
 -- トップページを開く（単体利用・テスト用）

@@ -55,6 +55,9 @@ If an RFC is already open, its tab is selected instead of opening a duplicate.
 bookmarks and recent RFCs are on the right. The cursor starts in the search
 prompt in normal mode.
 
+When the search box is empty, the results area shows the index update date and
+the last check date.
+
 ### Search
 
 - Numbers match the RFC number exactly or by prefix (`911`, `9110`)

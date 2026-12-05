@@ -35,6 +35,8 @@ local checked = false
 local fetching = false
 -- 初回読み込み待ちのコールバック
 local waiters = nil
+-- index の更新後に呼ぶリスナー
+local change_listeners = {}
 
 -- doc-id の一覧を返す（obsoletes / updates など）
 local function collect_doc_ids(node, name)
@@ -188,6 +190,13 @@ local function source_from_headers(headers)
     }
 end
 
+-- 更新を購読者へ知らせる
+local function notify_change()
+    for _, listener in ipairs(change_listeners) do
+        pcall(listener)
+    end
+end
+
 -- 解析済みインデックスをキャッシュへ書き込む
 local function save_cache()
     cache.write("index.json", vim.json.encode({
@@ -218,7 +227,9 @@ local function refresh(cb, conditional)
             end
             source.checked_at = os.time()
             save_cache()
-            return cb(nil, entries, true)
+            cb(nil, entries, true)
+            notify_change()
+            return
         end
 
         if not body then
@@ -234,6 +245,7 @@ local function refresh(cb, conditional)
         source = source_from_headers(response_headers)
         save_cache()
         cb(nil, entries, false)
+        notify_change()
     end)
 end
 
@@ -295,6 +307,36 @@ end
 -- index が読み込み済みかどうか
 function M.is_ready()
     return entries ~= nil
+end
+
+-- index の更新情報を返す
+function M.metadata()
+    local updated_at = source and source.updated_at or nil
+    local checked_at = source and source.checked_at or nil
+    -- source が無い古いキャッシュでは index.json の mtime を使う
+    if not updated_at then
+        local stat = vim.uv.fs_stat(cache.path("index.json"))
+        if stat then
+            updated_at = os.date("!%Y-%m-%dT%H:%M:%SZ", stat.mtime.sec)
+        end
+    end
+    return {
+        updated_at = updated_at,
+        checked_at = checked_at,
+    }
+end
+
+-- index の更新を購読する。戻り値は購読解除関数
+function M.on_change(listener)
+    change_listeners[#change_listeners + 1] = listener
+    return function()
+        for i, item in ipairs(change_listeners) do
+            if item == listener then
+                table.remove(change_listeners, i)
+                return
+            end
+        end
+    end
 end
 
 -- 値の一覧を大文字キーの集合へ変換する
@@ -494,6 +536,17 @@ function M._reset()
     checked = false
     fetching = false
     waiters = nil
+    change_listeners = {}
+end
+
+-- テスト用に index の更新情報を設定する
+function M._set_source(value)
+    source = value
+end
+
+-- テスト用に更新通知を発火する
+function M._notify_change()
+    notify_change()
 end
 
 -- テスト用にエントリを直接設定する

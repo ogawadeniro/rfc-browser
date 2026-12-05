@@ -90,6 +90,50 @@ t.eq(entries["1"].title, "Host Software", "fallback entries")
 t.eq(calls[1].headers["If-None-Match"], "W/\"v3\"", "fallback conditional header")
 t.ok(cache.exists("index.json"), "cache remains after offline")
 
+-- 更新情報の取得と変更通知
+write_cache("W/\"v4\"")
+index._reset()
+index._set_source({
+    etag = "W/\"v4\"",
+    last_modified = "2026-11-28T10:00:00Z",
+    updated_at = "2026-11-28T10:00:00Z",
+    checked_at = os.time({ year = 2026, month = 12, day = 5, hour = 12 }),
+})
+local meta = index.metadata()
+t.eq(meta.updated_at, "2026-11-28T10:00:00Z", "metadata updated_at")
+t.eq(meta.checked_at, os.time({ year = 2026, month = 12, day = 5, hour = 12 }), "metadata checked_at")
+
+local notified = 0
+local unsubscribe = index.on_change(function()
+    notified = notified + 1
+end)
+index._notify_change()
+t.eq(notified, 1, "change listener notified")
+unsubscribe()
+index._notify_change()
+t.eq(notified, 1, "unsubscribed listener is not called")
+
+-- 更新チェック後にも通知されること
+index._reset()
+write_cache("W/\"v5\"")
+local changed = 0
+local off = index.on_change(function()
+    changed = changed + 1
+end)
+fetch.request = function(_, _, cb)
+    cb(nil, nil, 304, { etag = "W/\"v5\"" })
+end
+index.ensure(function() end)
+t.ok(changed >= 1, "ensure notifies listeners")
+off()
+
+-- source が無いキャッシュは mtime を更新日として使うこと
+index._reset()
+write_cache("W/\"v6\"")
+local fallback = index.metadata()
+t.ok(fallback.updated_at, "metadata falls back to cache mtime")
+t.eq(fallback.checked_at, nil, "checked_at is nil without source")
+
 fetch.request = original_request
 vim.fn.delete(cache_dir, "rf")
 
