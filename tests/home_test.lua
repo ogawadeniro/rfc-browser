@@ -73,6 +73,20 @@ t.ok(state, "home state")
 t.eq(vim.api.nvim_win_get_config(state.prompt_win).relative, "editor", "prompt is floating")
 t.eq(vim.api.nvim_win_get_config(state.prompt_win).zindex, 20, "prompt is in the content layer")
 t.eq(vim.api.nvim_win_get_config(state.prompt_win).height, 1, "prompt is one line")
+
+-- 行指向の貼り付けで複数行になっても1行に戻る
+vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { "  http", "semantics" })
+vim.api.nvim_exec_autocmds("TextChanged", { buffer = state.prompt_buf })
+vim.wait(200)
+t.eq(vim.api.nvim_buf_line_count(state.prompt_buf), 1, "prompt stays one line after a linewise paste")
+t.ok(buf_lines(state.prompt_buf)[1]:find("http semantics", 1, true), "pasted lines are joined")
+t.ok(find_line(buf_lines(state.results_buf), "RFC 9110"), "joined text searches")
+
+-- 空になったプロンプトはプロンプト文字列に戻す
+vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, {})
+vim.api.nvim_exec_autocmds("TextChanged", { buffer = state.prompt_buf })
+vim.wait(200)
+t.eq(vim.api.nvim_buf_line_count(state.prompt_buf), 1, "empty prompt is restored")
 t.eq(vim.bo[state.prompt_buf].buftype, "prompt", "prompt buffer")
 t.eq(vim.bo[state.prompt_buf].filetype, "rfc-home", "prompt filetype")
 t.ok(state.results_win and vim.api.nvim_win_is_valid(state.results_win), "results window")

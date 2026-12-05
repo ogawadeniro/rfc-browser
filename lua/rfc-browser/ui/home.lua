@@ -289,6 +289,27 @@ local function update_footer(state)
     footer_ui.set_rows(state.footer, { first, second })
 end
 
+-- 行指向の貼り付けなどで複数行になったプロンプトを1行に戻す
+local function normalize_prompt(state)
+    if not state or not state.prompt_buf or not vim.api.nvim_buf_is_valid(state.prompt_buf) then
+        return
+    end
+    local lines = vim.api.nvim_buf_get_lines(state.prompt_buf, 0, -1, false)
+    if #lines == 0 then
+        vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { PROMPT_TEXT })
+        return
+    end
+    if #lines == 1 then
+        return
+    end
+    local joined = table.concat(lines, " ")
+    vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { joined })
+    local win = vim.fn.bufwinid(state.prompt_buf)
+    if win ~= -1 then
+        pcall(vim.api.nvim_win_set_cursor, win, { 1, math.max(#joined - 1, 0) })
+    end
+end
+
 -- プロンプトに入力された検索語を取り出す
 local function get_query(state)
     local line = vim.api.nvim_buf_get_lines(state.prompt_buf, 0, 1, false)[1] or ""
@@ -777,13 +798,16 @@ function M.create()
     set_list_keymaps(state, recent_buf, "recent")
 
     -- 入力のたびに検索結果を絞り込む
-    vim.api.nvim_create_autocmd("TextChangedI", {
+    -- 行指向の貼り付けにも対応するため、複数行は1行に戻す
+    vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
         buffer = prompt_buf,
         callback = function()
             vim.schedule(function()
-                if states[prompt_buf] == state then
-                    update_results(state)
+                if states[prompt_buf] ~= state then
+                    return
                 end
+                normalize_prompt(state)
+                update_results(state)
             end)
         end,
     })
