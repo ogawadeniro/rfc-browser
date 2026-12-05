@@ -4,6 +4,7 @@ local util = require("rfc-browser.util")
 local store = require("rfc-browser.core.store")
 local rfc = require("rfc-browser.core.rfc")
 local index = require("rfc-browser.core.index")
+local fuzzy = require("rfc-browser.core.fuzzy")
 local footer_ui = require("rfc-browser.ui.footer")
 local help_ui = require("rfc-browser.ui.help")
 local z = require("rfc-browser.ui.zindex")
@@ -28,6 +29,7 @@ local function define_highlights()
         RfcBrowserHomeSection = "@markup.heading.2",
         RfcBrowserHomeHint = "Comment",
         RfcBrowserHomeNumber = "@markup.link",
+        RfcBrowserHomeMatch = "Search",
         RfcBrowserFilterIcon = "Comment",
         RfcBrowserCacheIcon = "DiagnosticOk",
     }
@@ -202,7 +204,7 @@ local function apply_marks(buf, marks)
         pcall(vim.api.nvim_buf_set_extmark, buf, namespace, mark.line - 1, mark.col or 0, {
             end_col = mark.end_col,
             hl_group = mark.hl,
-            priority = 100,
+            priority = mark.priority or 100,
         })
     end
 end
@@ -362,6 +364,28 @@ local function update_filter_icon(state)
     })
 end
 
+-- 連続するマッチ位置を範囲にまとめる（max_len を超える位置は捨てる）
+local function match_ranges(positions, max_len)
+    local ranges = {}
+    local first, last = nil, nil
+    for _, pos in ipairs(positions) do
+        if pos <= max_len then
+            if first and pos == last + 1 then
+                last = pos
+            else
+                if first then
+                    ranges[#ranges + 1] = { first, last }
+                end
+                first, last = pos, pos
+            end
+        end
+    end
+    if first then
+        ranges[#ranges + 1] = { first, last }
+    end
+    return ranges
+end
+
 -- 検索結果を更新する
 local function update_results(state)
     if not state or not vim.api.nvim_buf_is_valid(state.results_buf) then
@@ -420,18 +444,51 @@ local function update_results(state)
             hint("No matching RFCs")
         else
             local width = state.layout.results.width - 2
+            -- 番号検索用に "RFC" 接頭辞を落としておく
+            local q = vim.trim(query):gsub("^[Rr][Ff][Cc]%s*", "")
+            local number_query = q:match("^%d+$")
             for _, entry in ipairs(entries) do
                 local prefix = ("  RFC %-4d  "):format(entry.number)
                 local remain = math.max(width - vim.fn.strdisplaywidth(prefix) - 1, 8)
-                local line = prefix .. util.truncate(entry.title or "", remain)
+                local body = util.truncate(entry.title or "", remain)
+                local line = prefix .. body
                 lines[#lines + 1] = line
+                local row = #lines
                 marks[#marks + 1] = {
-                    line = #lines,
+                    line = row,
                     col = 2,
                     end_col = 6 + #tostring(entry.number),
                     hl = "RfcBrowserHomeNumber",
                 }
-                state.result_lines[#lines] = entry.number
+                -- タイトル内のマッチ部分を強調する
+                -- 省略したタイトルでは、末尾に足した省略記号を除外して位置を求める
+                local shown = body
+                if body ~= entry.title then
+                    shown = body:sub(1, #body - #"…")
+                end
+                local positions = fuzzy.query_match_positions(q, shown)
+                for _, range in ipairs(match_ranges(positions, #shown)) do
+                    marks[#marks + 1] = {
+                        line = row,
+                        col = #prefix + range[1] - 1,
+                        end_col = #prefix + range[2],
+                        hl = "RfcBrowserHomeMatch",
+                        priority = 110,
+                    }
+                end
+                -- 数字クエリはRFC番号の一致部分も強調する
+                if number_query then
+                    local number = tostring(entry.number)
+                    local count = math.min(#number_query, #number)
+                    marks[#marks + 1] = {
+                        line = row,
+                        col = 6,
+                        end_col = 6 + count,
+                        hl = "RfcBrowserHomeMatch",
+                        priority = 110,
+                    }
+                end
+                state.result_lines[row] = entry.number
             end
         end
         title = (" Search Results (%d) "):format(#entries)

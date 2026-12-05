@@ -184,6 +184,44 @@ local result_line = find_line(result_lines, "RFC 9110  HTTP Semantics")
 t.ok(result_line, "result line")
 t.eq(state.result_lines[result_line], 9110, "result number")
 
+-- マッチしたタイトル部分が強調されること
+local function find_hl_marks(buf, hl)
+    local out = {}
+    for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, -1, 0, -1, { details = true })) do
+        if mark[4].hl_group == hl then
+            out[#out + 1] = mark
+        end
+    end
+    return out
+end
+
+local function has_hl_mark(buf, hl, row, col, end_col)
+    for _, mark in ipairs(find_hl_marks(buf, hl)) do
+        if mark[2] == row and mark[3] == col and mark[4].end_col == end_col then
+            return true
+        end
+    end
+    return false
+end
+
+t.ok(has_hl_mark(state.results_buf, "RfcBrowserHomeMatch", result_line - 1, 12, 16),
+    "http is highlighted in the title")
+
+-- 複数トークンはそれぞれのマッチ位置が強調されること
+home._set_query(state, "http sem")
+local sem_line = find_line(buf_lines(state.results_buf), "RFC 9110")
+t.ok(has_hl_mark(state.results_buf, "RfcBrowserHomeMatch", sem_line - 1, 12, 16),
+    "http token is highlighted")
+t.ok(has_hl_mark(state.results_buf, "RfcBrowserHomeMatch", sem_line - 1, 17, 20),
+    "sem token is highlighted")
+
+-- 番号検索ではRFC番号の一致部分が強調されること
+home._set_query(state, "911")
+local number_line = find_line(buf_lines(state.results_buf), "RFC 9110")
+t.ok(has_hl_mark(state.results_buf, "RfcBrowserHomeMatch", number_line - 1, 6, 9),
+    "number prefix is highlighted")
+home._set_query(state, "http")
+
 -- f でフィルターを選択できること
 local filter_ui = require("rfc-browser.ui.filter")
 local original_filter_open = filter_ui.open

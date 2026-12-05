@@ -190,6 +190,77 @@ function M.score(needle, haystack)
     return compute(needle, haystack)
 end
 
+-- マッチした文字の位置を返す（1始まりのバイト位置）
+-- 単語の先頭を優先しつつ、貪欲に部分列を探す
+function M.match_positions(needle, haystack)
+    local ln = needle:lower()
+    local lh = haystack:lower()
+    local n = #ln
+    local m = #lh
+    if n == 0 or m == 0 or n > m then
+        return {}
+    end
+
+    local positions = {}
+    local pos = 1
+    for i = 1, n do
+        local char = ln:sub(i, i)
+        local hit = nil
+        -- 単語の先頭にある同じ文字を優先する
+        local j = pos
+        while j <= m do
+            j = lh:find(char, j, true)
+            if not j then
+                break
+            end
+            local prev_char = (j > 1) and lh:sub(j - 1, j - 1) or "/"
+            if prev_char == "/" or prev_char == " " or prev_char == "-"
+                or prev_char == "_" or prev_char == "." then
+                hit = j
+                break
+            end
+            j = j + 1
+        end
+        if not hit then
+            hit = lh:find(char, pos, true)
+        end
+        if not hit then
+            return {}
+        end
+        positions[#positions + 1] = hit
+        pos = hit + 1
+    end
+    return positions
+end
+
+-- 複数トークンのマッチ位置をまとめて返す（重複は除外）
+function M.query_match_positions(query, text)
+    if not text or text == "" then
+        return {}
+    end
+    local set = {}
+    local found = false
+    for token in query:lower():gmatch("%S+") do
+        local positions = M.match_positions(token, text)
+        if #positions == 0 then
+            return {}
+        end
+        for _, p in ipairs(positions) do
+            set[p] = true
+            found = true
+        end
+    end
+    if not found then
+        return {}
+    end
+    local out = {}
+    for p in pairs(set) do
+        out[#out + 1] = p
+    end
+    table.sort(out)
+    return out
+end
+
 -- 空白区切りの各トークンをあいまい一致させ、合計スコアを返す
 -- 1つでも一致しなければ nil（AND検索）
 function M.match_query(query, text)

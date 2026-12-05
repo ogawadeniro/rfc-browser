@@ -71,6 +71,8 @@ RFC fetching, XML / HTML parsing, and data conversion
 - Rank by score; ties are ordered by RFC number
 - Two-stage scoring: a coarse greedy score narrows all entries, then a precise DP scores the top candidates
 - Per-title prepare cache (lowercased chars and match bonuses) avoids rebuilding on every keystroke
+- Matched characters in result titles are highlighted with `RfcBrowserHomeMatch`
+- Numeric queries also highlight the matched prefix in the RFC number
 
 ## Links
 
