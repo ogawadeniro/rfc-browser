@@ -724,22 +724,9 @@ local function set_prompt_keymaps(state)
     vim.keymap.set("n", km.insert, start_insert, { buffer = buf, nowait = true, desc = desc.insert })
     vim.keymap.set("n", km.insert_alt, start_insert, { buffer = buf, nowait = true, desc = desc.insert })
 
-    vim.keymap.set("n", km.search, function()
-        focus_prompt(state)
-    end, { buffer = buf, nowait = true, desc = desc.search })
-
-    vim.keymap.set("n", km.bookmarks, function()
-        focus_bookmarks(state)
-    end, { buffer = buf, nowait = true, desc = desc.bookmarks })
-
-    vim.keymap.set("n", km.recent, function()
-        focus_recent(state)
-    end, { buffer = buf, nowait = true, desc = desc.recent })
-
-    vim.keymap.set("n", km.filters, function()
-        open_filter_window(state)
-    end, { buffer = buf, nowait = true, desc = desc.filters })
-
+    -- 入力欄は通常のバッファとして編集できるようにする。
+    -- 1文字キー（s/b/r/f/x）はノーマルモードの編集操作と衝突するため、
+    -- ここではマップせず、一覧ウィンドウ側のキーマップに任せる。
     vim.keymap.set("n", km.close_all, function()
         close_all_tabs()
     end, { buffer = buf, nowait = true, desc = desc.close_all })
@@ -747,10 +734,6 @@ local function set_prompt_keymaps(state)
     vim.keymap.set("n", km.close_all_alt, function()
         close_all_tabs()
     end, { buffer = buf, nowait = true, desc = desc.close_all })
-
-    vim.keymap.set("n", km.tab_close, function()
-        -- Homeタブは閉じない
-    end, { buffer = buf, nowait = true, desc = desc.tab_close })
 
     vim.keymap.set("n", km.tab_next, function()
         switch_tab(1)

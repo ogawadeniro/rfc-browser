@@ -107,6 +107,20 @@ t.ok(table.concat(buf_lines(state.footer.buf), "\n"):find("results", 1, true), "
 t.eq(vim.api.nvim_get_current_win(), state.prompt_win, "initial focus is prompt")
 t.eq(vim.api.nvim_get_mode().mode, "n", "initial prompt mode is normal")
 
+-- 入力欄はノーマルモードでも自由に編集できること
+vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { "foo bar" })
+vim.api.nvim_win_set_cursor(state.prompt_win, { 1, 6 })
+press("bx")
+t.eq(vim.api.nvim_get_current_win(), state.prompt_win, "normal-mode b does not leave the prompt")
+t.eq(buf_lines(state.prompt_buf)[1], "foo ar", "normal-mode x edits the prompt")
+t.ok(vim.bo[state.prompt_buf].modifiable, "prompt stays modifiable")
+
+-- s が置換操作として使えること
+vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { "http" })
+vim.api.nvim_win_set_cursor(state.prompt_win, { 1, 0 })
+press("sX<Esc>")
+t.eq(buf_lines(state.prompt_buf)[1], "Xttp", "normal-mode s substitutes a character")
+
 -- 各ウィンドウの枠線が重ならず、画面内に収まること
 local function border_box(cfg)
     return {

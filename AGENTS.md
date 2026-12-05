@@ -103,7 +103,8 @@ Keymaps are defined as `{ key, help, desc }` tables in `config.keymaps`. `help` 
 - `gh`: go to Home
 - `i` / `a`: enter insert mode in the search prompt
 - `<CR>`: follow the link under the cursor / open the selected entry
-- `s`: focus the search prompt, `b`: bookmarks, `r`: recent, `f`: filters
+- `s`: focus the search prompt, `b`: bookmarks, `r`: recent, `f`: filters (list windows)
+- The search prompt is a normal modifiable buffer; normal-mode editing keys (`x`, `s`, `b`, `r`, `f`) are kept free there
 - `m`: add/remove bookmark, `C`: add/remove cache
 
 ## Notifications

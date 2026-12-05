@@ -155,6 +155,10 @@ buffer. Press `q`, `<Esc>`, or `g?` to close the help.
 | `q` / `<C-c>` | Close all windows and keep the tab state |
 | `g?` | Show the keymap help |
 
+In the search prompt, normal-mode editing keys (`x`, `s`, `b`, `r`, `f`) work
+as usual. `s` / `b` / `r` / `f` move between Home windows from the list windows.
+The Home tab cannot be closed, so `x` closes other tabs only outside the prompt.
+
 ### Body
 
 | Key | Action |
