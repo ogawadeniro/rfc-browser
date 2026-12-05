@@ -244,6 +244,7 @@ function M.toggle_bookmark(buf)
     else
         util.notify(("Removed RFC%d from bookmarks"):format(doc.number), vim.log.levels.INFO)
     end
+    require("rfc-browser.ui.viewer").refresh_title(buf)
 end
 
 -- 現在のRFC本文のキャッシュを追加・削除する

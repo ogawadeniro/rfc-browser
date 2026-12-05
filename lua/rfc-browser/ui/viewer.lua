@@ -241,14 +241,26 @@ local function body_title(doc, width)
         base = base .. " · " .. title
     end
 
+    -- ブックマーク・キャッシュの状態をアイコンで示す
+    local store = require("rfc-browser.core.store")
+    local cache = require("rfc-browser.core.cache")
+    local icons = {}
+    if store.is_bookmarked(doc.number) then
+        icons[#icons + 1] = ""
+    end
+    if cache.exists(tostring(doc.number)) then
+        icons[#icons + 1] = "󰆓"
+    end
+    local prefix = #icons > 0 and (table.concat(icons, " ") .. " ") or ""
+
     -- 取得元フォーマットはRFCタイトルと分けて末尾に表示する
     local suffix = "  [" .. tostring(doc.format or "?"):upper() .. "]"
     if doc.from_cache then
         suffix = suffix .. " [cache]"
     end
 
-    local max_base = math.max(width - 4 - util.display_width(suffix), 4)
-    return " " .. util.truncate(base, max_base) .. suffix .. " "
+    local max_base = math.max(width - 4 - util.display_width(suffix) - util.display_width(prefix), 4)
+    return " " .. prefix .. util.truncate(base, max_base) .. suffix .. " "
 end
 
 -- 現在のフォーカスに合わせてフッターを更新する

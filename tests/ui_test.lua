@@ -3,6 +3,11 @@ local root = vim.fn.fnamemodify(debug.getinfo(1, "S").source:sub(2), ":p:h:h")
 vim.opt.rtp:prepend(root)
 vim.o.columns = 120
 local t = dofile(root .. "/tests/helpers.lua")
+local config = require("rfc-browser.config")
+config.setup({
+    state_file = vim.fn.tempname() .. "/state.json",
+    cache_dir = vim.fn.tempname(),
+})
 local parser = require("rfc-browser.xml.parser")
 local ast = require("rfc-browser.render.ast")
 local viewer = require("rfc-browser.ui.viewer")
@@ -35,6 +40,16 @@ local title_text = win_title(state.body_win)
 t.contains(title_text, "Sample RFC", "title shows RFC title")
 t.contains(title_text, "[XML]", "title shows source format")
 t.ok(title_text:find("Sample RFC  %[XML%]"), "source format is separated from title")
+
+-- タイトルにブックマークとキャッシュのアイコンが付く
+local store = require("rfc-browser.core.store")
+local cache = require("rfc-browser.core.cache")
+store.add_bookmark(9999, "Sample RFC")
+cache.write("9999", "body")
+viewer.refresh_title(buf)
+local updated_title = win_title(state.body_win)
+t.ok(updated_title:find("", 1, true), "title shows bookmark icon")
+t.ok(updated_title:find("󰆓", 1, true), "title shows cache icon")
 
 -- <CR> で飛べるリンクにハイライトが付いていること
 local link_marks = 0
