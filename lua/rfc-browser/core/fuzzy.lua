@@ -190,8 +190,21 @@ function M.score(needle, haystack)
     return compute(needle, haystack)
 end
 
+-- pos 以降で rest が部分列として現れるか
+local function has_rest(lower, rest, pos)
+    local j = pos
+    for i = 1, #rest do
+        j = lower:find(rest:sub(i, i), j, true)
+        if not j then
+            return false
+        end
+        j = j + 1
+    end
+    return true
+end
+
 -- マッチした文字の位置を返す（1始まりのバイト位置）
--- 単語の先頭を優先しつつ、貪欲に部分列を探す
+-- 単語の先頭を優先しつつ、後続が一致できなくなる場合は最初の出現に戻す
 function M.match_positions(needle, haystack)
     local ln = needle:lower()
     local lh = haystack:lower()
@@ -205,7 +218,12 @@ function M.match_positions(needle, haystack)
     local pos = 1
     for i = 1, n do
         local char = ln:sub(i, i)
-        local hit = nil
+        local earliest = lh:find(char, pos, true)
+        if not earliest then
+            return {}
+        end
+
+        local hit = earliest
         -- 単語の先頭にある同じ文字を優先する
         local j = pos
         while j <= m do
@@ -216,17 +234,15 @@ function M.match_positions(needle, haystack)
             local prev_char = (j > 1) and lh:sub(j - 1, j - 1) or "/"
             if prev_char == "/" or prev_char == " " or prev_char == "-"
                 or prev_char == "_" or prev_char == "." then
-                hit = j
+                -- 残りの文字がその先で一致できる場合だけ採用する
+                if has_rest(lh, ln:sub(i + 1), j + 1) then
+                    hit = j
+                end
                 break
             end
             j = j + 1
         end
-        if not hit then
-            hit = lh:find(char, pos, true)
-        end
-        if not hit then
-            return {}
-        end
+
         positions[#positions + 1] = hit
         pos = hit + 1
     end

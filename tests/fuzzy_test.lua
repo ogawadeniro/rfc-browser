@@ -43,6 +43,9 @@ t.eq(table.concat(fuzzy.match_positions("http", "HTTP Semantics"), ","), "1,2,3,
 t.eq(table.concat(fuzzy.match_positions("sem", "HTTP Semantics"), ","), "6,7,8", "positions prefer word start")
 t.eq(table.concat(fuzzy.query_match_positions("http sem", "HTTP Semantics"), ","), "1,2,3,4,6,7,8", "positions of multiple tokens")
 t.eq(#fuzzy.query_match_positions("zzz", "HTTP Semantics"), 0, "no positions when unmatched")
+-- 単語先頭を優先すると後続が一致できなくなる場合は最初の出現に戻す
+t.eq(table.concat(fuzzy.match_positions("ab", "xab a"), ","), "2,3", "positions fall back when word start breaks the rest")
+t.eq(table.concat(fuzzy.match_positions("sem", "xsem Semantic"), ","), "6,7,8", "positions use a safe word start")
 
 -- 粗スコアも同じAND条件で候補を返す
 t.ok(fuzzy.coarse_match_query("http sem", "HTTP Semantics"), "coarse multiple tokens match")

@@ -461,13 +461,13 @@ local function update_results(state)
                     hl = "RfcBrowserHomeNumber",
                 }
                 -- タイトル内のマッチ部分を強調する
-                -- 省略したタイトルでは、末尾に足した省略記号を除外して位置を求める
-                local shown = body
+                -- 省略したタイトルでは、末尾に足した省略記号を除外して可視長を求める
+                local visible_len = #body
                 if body ~= entry.title then
-                    shown = body:sub(1, #body - #"…")
+                    visible_len = #body - #"…"
                 end
-                local positions = fuzzy.query_match_positions(q, shown)
-                for _, range in ipairs(match_ranges(positions, #shown)) do
+                local positions = fuzzy.query_match_positions(q, entry.title or "")
+                for _, range in ipairs(match_ranges(positions, visible_len)) do
                     marks[#marks + 1] = {
                         line = row,
                         col = #prefix + range[1] - 1,

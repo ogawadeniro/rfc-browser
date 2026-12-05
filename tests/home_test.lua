@@ -23,6 +23,12 @@ index._set({
     ["9111"] = { number = 9111, title = "HTTP/1.1", status = "PROPOSED STANDARD", stream = "IETF" },
     ["2119"] = { number = 2119, title = "Key words for use in RFCs", status = "BEST CURRENT PRACTICE", stream = "IETF" },
     ["8446"] = { number = 8446, title = "TLS 1.3", status = "PROPOSED STANDARD", stream = "IETF" },
+    ["9999"] = {
+        number = 9999,
+        title = "HTTP " .. string.rep("x", 200) .. " zzz",
+        status = "EXPERIMENTAL",
+        stream = "IETF",
+    },
 })
 
 -- 行を探すヘルパ
@@ -220,6 +226,13 @@ home._set_query(state, "911")
 local number_line = find_line(buf_lines(state.results_buf), "RFC 9110")
 t.ok(has_hl_mark(state.results_buf, "RfcBrowserHomeMatch", number_line - 1, 6, 9),
     "number prefix is highlighted")
+
+-- タイトルが省略されても、見えている範囲のマッチは強調されること
+home._set_query(state, "http zzz")
+local long_line = find_line(buf_lines(state.results_buf), "RFC 9999")
+t.ok(long_line, "long title result")
+t.ok(has_hl_mark(state.results_buf, "RfcBrowserHomeMatch", long_line - 1, 12, 16),
+    "visible match is highlighted when another token is truncated")
 home._set_query(state, "http")
 
 -- f でフィルターを選択できること
