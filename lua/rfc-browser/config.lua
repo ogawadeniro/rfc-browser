@@ -41,7 +41,7 @@ M.defaults = {
             key = "<CR>",
             help = "follow link",
             desc = "RFC: Follow link",
-            prompt = { help = "results", desc = "RFC: Search results" },
+            prompt = { help = "results", desc = "RFC: Go to search results" },
             list = { help = "open", desc = "RFC: Open selected RFC" },
             toc = { help = "jump", desc = "RFC: Jump to section" },
         },
@@ -57,9 +57,9 @@ M.defaults = {
             prompt = { desc = "RFC: Search prompt" },
         },
         -- ブックマーク一覧へ
-        bookmarks = { key = "b", help = "bookmarks", desc = "RFC: Bookmarks" },
+        bookmarks = { key = "b", help = "bookmarks", desc = "RFC: Go to the bookmark window" },
         -- 最近開いたRFC一覧へ
-        recent = { key = "r", help = "recent", desc = "RFC: Recent RFCs" },
+        recent = { key = "r", help = "recent", desc = "RFC: Go to the recent RFCs window" },
         -- 検索入力を始める
         insert = { key = "i", help = "insert search", desc = "RFC: Insert search text" },
         insert_alt = { key = "a", help = "insert search", desc = "RFC: Insert search text" },
@@ -71,15 +71,15 @@ M.defaults = {
             help = "switch window",
             desc = "RFC: Next window",
             pair = "prev_window",
-            body = { help = "toc", desc = "RFC: Table of contents" },
-            toc = { help = "body", desc = "RFC: Back to body" },
+            body = { help = "toc", desc = "RFC: Next window" },
+            toc = { help = "body", desc = "RFC: Next window" },
         },
         prev_window = {
             key = "<C-p>",
-            help = "previous window",
+            help = "switch window",
             desc = "RFC: Previous window",
-            body = { help = "toc", desc = "RFC: Table of contents" },
-            toc = { help = "body", desc = "RFC: Back to body" },
+            body = { help = "toc", desc = "RFC: Previous window" },
+            toc = { help = "body", desc = "RFC: Previous window" },
         },
         -- ジャンプ履歴
         history_back = { key = "<C-o>", help = "back", desc = "RFC: Jump back", pair = "history_forward" },
