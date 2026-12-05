@@ -89,7 +89,7 @@ RFC fetching, XML / HTML parsing, and data conversion
 
 ## Keymaps
 
-Footers show only the main keys as chips (`key  description`). The key side uses the active tab color and the description side uses the inactive tab color. Press `g?` to list every key for the current buffer.
+Footers show only the main keys as chips (`key  description`). The key side uses the active tab color and the description side uses the inactive tab color. The corners have no background and use the background color of their side as the foreground. Press `g?` to list every key for the current buffer.
 
 Keymaps are defined as `{ key, help, desc }` tables in `config.keymaps`. `help` is used in the footer, and `desc` is used for `vim.keymap.set` and the `g?` help window. Both can have `prompt`, `list`, `body`, and `toc` variants as `{ help = ..., desc = ... }`. Use `pair` to merge two keys in the footer (e.g. `<Tab>/<S-Tab>switch window`).
 

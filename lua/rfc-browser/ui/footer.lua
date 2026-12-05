@@ -12,9 +12,16 @@ M.namespace = namespace
 local function define_highlight()
     -- Pmenu をベースにすることで、背景色が付いた読みやすい帯になる
     vim.api.nvim_set_hl(0, "RfcBrowserHelp", { link = "Pmenu", default = true })
-    -- チップのキー側はアクティブタブ、説明側は非アクティブタブの色にする
-    vim.api.nvim_set_hl(0, "RfcBrowserFooterKey", { link = "RfcBrowserTabActive", default = true })
-    vim.api.nvim_set_hl(0, "RfcBrowserFooterDesc", { link = "RfcBrowserTabInactive", default = true })
+    -- タブの色を定義してから、チップの色に使う
+    require("rfc-browser.ui.tabbar")
+    local active = vim.api.nvim_get_hl(0, { name = "RfcBrowserTabActive" })
+    local inactive = vim.api.nvim_get_hl(0, { name = "RfcBrowserTabInactive" })
+    -- キー側はアクティブタブ、説明側は非アクティブタブの色にする
+    vim.api.nvim_set_hl(0, "RfcBrowserFooterKey", { fg = active.fg, bg = active.bg, default = true })
+    vim.api.nvim_set_hl(0, "RfcBrowserFooterDesc", { fg = inactive.fg, bg = inactive.bg, default = true })
+    -- 角は背景なしで、それぞれの側の背景色を文字色にする
+    vim.api.nvim_set_hl(0, "RfcBrowserFooterChipKey", { fg = active.bg, default = true })
+    vim.api.nvim_set_hl(0, "RfcBrowserFooterChipDesc", { fg = inactive.bg, default = true })
 end
 
 define_highlight()
@@ -139,14 +146,26 @@ function M.set_rows(footer, rows)
             spans[#spans + 1] = {
                 row = row_index - 1,
                 start_col = start_col,
+                end_col = start_col + 3,
+                hl = "RfcBrowserFooterChipKey",
+            }
+            spans[#spans + 1] = {
+                row = row_index - 1,
+                start_col = start_col + 3,
                 end_col = start_col + #left,
                 hl = "RfcBrowserFooterKey",
             }
             spans[#spans + 1] = {
                 row = row_index - 1,
                 start_col = start_col + #left,
-                end_col = start_col + #text,
+                end_col = start_col + #text - 3,
                 hl = "RfcBrowserFooterDesc",
+            }
+            spans[#spans + 1] = {
+                row = row_index - 1,
+                start_col = start_col + #text - 3,
+                end_col = start_col + #text,
+                hl = "RfcBrowserFooterChipDesc",
             }
             col = col + #text
         end
