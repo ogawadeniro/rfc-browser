@@ -45,11 +45,16 @@ t.ok(title_text:find("Sample RFC  %[XML%]"), "source format is separated from ti
 local store = require("rfc-browser.core.store")
 local cache = require("rfc-browser.core.cache")
 store.add_bookmark(9999, "Sample RFC")
-cache.write("9999", "body")
+cache.write("xml/rfc9999.xml", "body")
 viewer.refresh_title(buf)
 local updated_title = win_title(state.body_win)
 t.ok(updated_title:find("", 1, true), "title shows bookmark icon")
 t.ok(updated_title:find("󰆓", 1, true), "title shows cache icon")
+
+-- キャッシュ由来でも [cache] テキストは表示しない
+doc.from_cache = true
+viewer.refresh_title(buf)
+t.ok(not win_title(state.body_win):find("[cache]", 1, true), "title has no [cache] text")
 
 -- <CR> で飛べるリンクにハイライトが付いていること
 local link_marks = 0

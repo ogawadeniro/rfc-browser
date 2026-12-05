@@ -96,7 +96,7 @@ local title_text = ""
 for _, chunk in ipairs(title or {}) do
     title_text = title_text .. tostring(chunk[1] or "")
 end
-t.ok(title_text:find("[cache]", 1, true), "cache marker in title")
+t.ok(title_text:find("󰆓", 1, true), "cache icon in title")
 t.ok(title_text:find("[XML]", 1, true), "source format in title")
 
 -- はいで削除する

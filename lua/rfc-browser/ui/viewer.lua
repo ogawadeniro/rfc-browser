@@ -243,21 +243,18 @@ local function body_title(doc, width)
 
     -- ブックマーク・キャッシュの状態をアイコンで示す
     local store = require("rfc-browser.core.store")
-    local cache = require("rfc-browser.core.cache")
+    local rfc = require("rfc-browser.core.rfc")
     local icons = {}
     if store.is_bookmarked(doc.number) then
         icons[#icons + 1] = ""
     end
-    if cache.exists(tostring(doc.number)) then
+    if rfc.has_body_cache_for(doc.number) then
         icons[#icons + 1] = "󰆓"
     end
     local prefix = #icons > 0 and (table.concat(icons, " ") .. " ") or ""
 
     -- 取得元フォーマットはRFCタイトルと分けて末尾に表示する
     local suffix = "  [" .. tostring(doc.format or "?"):upper() .. "]"
-    if doc.from_cache then
-        suffix = suffix .. " [cache]"
-    end
 
     local max_base = math.max(width - 4 - util.display_width(suffix) - util.display_width(prefix), 4)
     return " " .. prefix .. util.truncate(base, max_base) .. suffix .. " "
