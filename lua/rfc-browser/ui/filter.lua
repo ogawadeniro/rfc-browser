@@ -130,7 +130,7 @@ function M.open(filters, statuses, streams, cb)
     local width = 44
     local max_height = math.max(math.min(rows - 4, 16), 1)
     local height = math.min(#lines, max_height)
-    local row = math.max(math.floor((rows - (height + 3)) / 2), 0)
+    local row = math.max(math.floor((rows - (height + 4)) / 2), 0)
     local col = math.max(math.floor((cols - width) / 2), 0)
 
     local buf = vim.api.nvim_create_buf(false, true)
@@ -169,10 +169,15 @@ function M.open(filters, statuses, streams, cb)
         row = row + height + 2,
         col = col,
         width = width,
-        items = {
-            { key = "<Space>", desc = "toggle" },
-            { key = "<CR>", desc = "apply" },
-            { key = "<Esc>/q", desc = "cancel" },
+        height = 2,
+        rows = {
+            {
+                { key = "<Space>", desc = "toggle" },
+                { key = "<CR>", desc = "apply" },
+            },
+            {
+                { key = "<Esc>/q", desc = "cancel" },
+            },
         },
         zindex = z.MODAL_HELP,
     })

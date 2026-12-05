@@ -47,6 +47,7 @@ for _, candidate in ipairs(vim.api.nvim_list_wins()) do
 end
 t.ok(help_win, "help bar exists")
 t.eq(vim.api.nvim_win_get_config(help_win).zindex, 41, "help bar is just above the filter")
+t.eq(vim.api.nvim_buf_line_count(vim.api.nvim_win_get_buf(help_win)), 2, "help bar has two lines")
 
 -- Spaceでトグル
 press("<Space>")

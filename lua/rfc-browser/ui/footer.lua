@@ -67,7 +67,9 @@ function M.open(opts)
     vim.wo[win].winhighlight = "Normal:RfcBrowserHelp,EndOfBuffer:RfcBrowserHelp"
 
     local footer = { buf = buf, win = win, width = width, height = opts.height or 1 }
-    if opts.items then
+    if opts.rows then
+        M.set_rows(footer, opts.rows)
+    elseif opts.items then
         M.set_items(footer, opts.items)
     else
         M.set(footer, opts.text or "")
