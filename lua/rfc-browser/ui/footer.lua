@@ -80,10 +80,16 @@ function M.set(footer, text)
     vim.api.nvim_buf_clear_namespace(footer.buf, namespace, 0, -1)
 end
 
--- キー名の配列から、フッター表示用の項目を作る
--- キーと説明は設定の keymaps テーブルから取る
-function M.items(names, context)
+-- すべてのバッファで共通のキー（フッターの左側に固定する）
+M.COMMON = {
+    "help", "follow", "next_window", "prev_window",
+    "tab_next", "tab_prev", "close_all", "close_all_alt",
+}
+
+-- 共通キー + バッファ固有キーから、フッター表示用の項目を作る
+function M.items(context, specific)
     local config = require("rfc-browser.config")
+    local names = vim.list_extend(vim.deepcopy(M.COMMON), specific or {})
     -- ペアの相手側は代表側にまとめる
     local paired = {}
     for _, name in ipairs(names) do

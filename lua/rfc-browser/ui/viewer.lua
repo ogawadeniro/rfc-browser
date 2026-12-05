@@ -257,21 +257,14 @@ local function update_footer(state)
     end
     local win = vim.api.nvim_get_current_win()
     local is_toc = state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) and win == state.toc_win
-    local names
+    local specific
     if is_toc then
-        names = {
-            "help", "follow", "next_window", "prev_window", "history_back",
-            "history_forward", "tab_next", "tab_prev", "home", "close_all", "close_all_alt", "tab_close",
-        }
+        specific = { "history_back", "history_forward", "home", "tab_close" }
     else
-        names = {
-            "help", "follow", "next_section", "prev_section", "next_window",
-            "prev_window", "history_back", "history_forward", "tab_next", "tab_prev",
-            "home", "close_all", "close_all_alt",
-        }
+        specific = { "next_section", "prev_section", "history_back", "history_forward", "home" }
     end
     local context = is_toc and "toc" or "body"
-    footer_ui.set_items(state.footer, footer_ui.items(names, context))
+    footer_ui.set_items(state.footer, footer_ui.items(context, specific))
 end
 
 -- 目次の表示行を組み立てる
@@ -397,7 +390,7 @@ local function open_toc(state)
         close_current_tab(state)
     end, { buffer = buf, nowait = true, desc = desc.tab_close })
     vim.keymap.set("n", km.next_window, focus_body, { buffer = buf, nowait = true, desc = desc.next_window })
-    vim.keymap.set("n", km.prev_window, focus_body, { buffer = buf, nowait = true, desc = desc.next_window })
+    vim.keymap.set("n", km.prev_window, focus_body, { buffer = buf, nowait = true, desc = desc.prev_window })
     vim.keymap.set("n", km.help, function()
         help_ui.toggle(buf)
     end, { buffer = buf, nowait = true, desc = desc.help })

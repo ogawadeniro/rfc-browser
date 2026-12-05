@@ -263,12 +263,9 @@ local function update_footer(state)
     end
 
     local win = vim.api.nvim_get_current_win()
-    local names = {
-        "help", "follow", "next_window", "prev_window", "filters",
-        "tab_next", "tab_prev", "close_all", "close_all_alt", "tab_close",
-    }
     local context = win == state.prompt_win and "prompt" or "list"
-    footer_ui.set_items(state.footer, footer_ui.items(names, context))
+    local specific = { "filters", "tab_close" }
+    footer_ui.set_items(state.footer, footer_ui.items(context, specific))
 end
 
 -- プロンプトに入力された検索語を取り出す

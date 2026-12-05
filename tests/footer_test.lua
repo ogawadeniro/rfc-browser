@@ -24,25 +24,33 @@ t.eq(marks[2][4].hl_group, "RfcBrowserFooterDesc", "second item uses the inactiv
 t.eq(marks[1][4].end_col, 10, "first item ends before the space")
 t.eq(marks[2][3], 11, "second item starts after the space")
 
--- items は設定の keymaps テーブルから作る
-local items = footer.items({ "follow" }, "list")
-t.eq(#items, 1, "items builds from configured keys")
-t.eq(items[1].key, "<CR>", "items uses the configured key")
-t.eq(items[1].desc, "open", "items uses the configured help")
+-- 共通キーが先頭に並び、バッファ固有キーが後ろに来る
+local items = footer.items("list", { "filters" })
+t.eq(items[1].key, "g?", "common keys come first")
+t.eq(items[#items].key, "f", "buffer-specific keys come last")
+t.eq(#items, #footer.COMMON - 2, "common and specific keys are merged")
 
 -- バッファ固有の説明も設定から取る
-local body_items = footer.items({ "next_window" }, "body")
-t.eq(body_items[1].desc, "toc", "items uses the context help")
+local body_items = footer.items("body", {})
+local body_next
+for _, item in ipairs(body_items) do
+    if item.key == "<Tab>/<S-Tab>" then
+        body_next = item
+    end
+end
+t.ok(body_next, "paired key is joined")
+t.eq(body_next.desc, "toc", "items uses the context help")
 
 -- 既定の説明は switch window
-local default_items = footer.items({ "next_window" })
-t.eq(default_items[1].desc, "switch window", "items uses the default help")
-
--- ペアのキーは1項目にまとめる
-local paired = footer.items({ "next_window", "prev_window" }, "body")
-t.eq(#paired, 1, "paired keys are merged")
-t.eq(paired[1].key, "<C-n>/<C-p>", "paired key is joined")
-t.eq(paired[1].desc, "toc", "paired description")
+local default_items = footer.items(nil, {})
+local default_next
+for _, item in ipairs(default_items) do
+    if item.key == "<Tab>/<S-Tab>" then
+        default_next = item
+    end
+end
+t.ok(default_next, "paired key is joined for the default context")
+t.eq(default_next.desc, "switch window", "items uses the default help")
 
 vim.api.nvim_buf_delete(f.buf, { force = true })
 print("footer_test: ok")
