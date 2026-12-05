@@ -20,7 +20,7 @@ local states = setmetatable({}, { __mode = "k" })
 M.states = states
 
 -- 検索プロンプトのアイコン
-local PROMPT_ICON = " "
+local PROMPT_ICON = "  "
 
 -- ハイライトグループを定義する
 local function define_highlights()
@@ -80,14 +80,21 @@ local function compute_layout()
         top = top,
         prompt = {
             row = top,
-            col = left_col + 2,
-            width = math.max(search_width - 2, 1),
+            col = left_col,
+            width = search_width,
             height = prompt_height,
         },
         prompt_icon = {
-            row = top,
-            col = left_col,
-            width = 2,
+            row = top + 1,
+            col = left_col + 1,
+            width = 3,
+            height = 1,
+        },
+        prompt_input = {
+            row = top + 1,
+            col = left_col + 4,
+            width = math.max(search_width - 5, 1),
+            height = 1,
         },
         results = {
             row = results_row,
@@ -143,6 +150,24 @@ local function init_prompt_buffer(buf)
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "" })
 end
 
+-- 検索プロンプトの外枠バッファ
+local function init_frame_buffer(buf)
+    vim.bo[buf].buftype = "nofile"
+    vim.bo[buf].bufhidden = "hide"
+    vim.bo[buf].swapfile = false
+    vim.bo[buf].modifiable = false
+end
+
+-- 検索プロンプトのアイコンバッファ
+local function init_prompt_icon_buffer(buf)
+    vim.bo[buf].buftype = "nofile"
+    vim.bo[buf].bufhidden = "hide"
+    vim.bo[buf].swapfile = false
+    vim.bo[buf].modifiable = true
+    vim.api.nvim_buf_set_lines(buf, 0, -1, false, { PROMPT_ICON })
+    vim.bo[buf].modifiable = false
+end
+
 -- フローティングウィンドウの見た目を整える
 local function configure_window(win, opts)
     opts = opts or {}
@@ -167,7 +192,8 @@ local function open_window(buf, cfg, opts)
         width = cfg.width,
         height = cfg.height,
         style = "minimal",
-        border = "rounded",
+        border = opts.border == false and "none" or "rounded",
+        focusable = opts.focusable ~= false,
         title = opts.title,
         title_pos = opts.title and "center" or nil,
         zindex = opts.zindex or z.CONTENT,
@@ -757,6 +783,12 @@ function M.create()
     local prompt_buf = vim.api.nvim_create_buf(false, true)
     init_prompt_buffer(prompt_buf)
 
+    local prompt_frame_buf = vim.api.nvim_create_buf(false, true)
+    init_frame_buffer(prompt_frame_buf)
+
+    local prompt_icon_buf = vim.api.nvim_create_buf(false, true)
+    init_prompt_icon_buffer(prompt_icon_buf)
+
     local results_buf = vim.api.nvim_create_buf(false, true)
     init_list_buffer(results_buf)
 
@@ -769,6 +801,8 @@ function M.create()
     local state = {
         buf = prompt_buf,
         prompt_buf = prompt_buf,
+        prompt_frame_buf = prompt_frame_buf,
+        prompt_icon_buf = prompt_icon_buf,
         results_buf = results_buf,
         bookmarks_buf = bookmarks_buf,
         recent_buf = recent_buf,
@@ -835,13 +869,17 @@ function M.activate(state)
     state.active = true
     state.layout = compute_layout()
 
-    state.prompt_win = open_window(state.prompt_buf, state.layout.prompt, { cursorline = false })
-    state.prompt_icon = footer_ui.open({
-        row = state.layout.prompt_icon.row,
-        col = state.layout.prompt_icon.col,
-        width = state.layout.prompt_icon.width,
-        text = PROMPT_ICON,
-        zindex = z.CONTENT,
+    state.prompt_frame = open_window(state.prompt_frame_buf, state.layout.prompt, {
+        border = true,
+        focusable = false,
+    })
+    state.prompt_icon = open_window(state.prompt_icon_buf, state.layout.prompt_icon, {
+        border = false,
+        focusable = false,
+    })
+    state.prompt_win = open_window(state.prompt_buf, state.layout.prompt_input, {
+        border = false,
+        cursorline = false,
     })
     state.results_win = open_window(state.results_buf, state.layout.results, {
         title = " Search Results ",
@@ -880,19 +918,19 @@ function M.deactivate(state)
 
     pcall(vim.cmd, "stopinsert")
     footer_ui.close(state.footer)
-    footer_ui.close(state.prompt_icon)
-    for _, win in ipairs({ state.prompt_win, state.results_win, state.bookmarks_win, state.recent_win }) do
+    for _, win in ipairs({ state.prompt_frame, state.prompt_icon, state.prompt_win, state.results_win, state.bookmarks_win, state.recent_win }) do
         if win and vim.api.nvim_win_is_valid(win) then
             pcall(vim.api.nvim_win_close, win, true)
         end
     end
 
+    state.prompt_frame = nil
+    state.prompt_icon = nil
     state.prompt_win = nil
     state.results_win = nil
     state.bookmarks_win = nil
     state.recent_win = nil
     state.footer = nil
-    state.prompt_icon = nil
     state.active = false
 end
 
@@ -917,8 +955,7 @@ function M.close(buf)
     M.deactivate(state)
     pcall(vim.cmd, "stopinsert")
     footer_ui.close(state.footer)
-    footer_ui.close(state.prompt_icon)
-    for _, win in ipairs({ state.prompt_win, state.results_win, state.bookmarks_win, state.recent_win }) do
+    for _, win in ipairs({ state.prompt_frame, state.prompt_icon, state.prompt_win, state.results_win, state.bookmarks_win, state.recent_win }) do
         if win and vim.api.nvim_win_is_valid(win) then
             pcall(vim.api.nvim_win_close, win, true)
         end
@@ -966,14 +1003,9 @@ function M.refresh(buf)
         })
     end
 
-    move(state.prompt_win, layout.prompt, nil)
-    if state.prompt_icon then
-        footer_ui.resize(state.prompt_icon, {
-            row = layout.prompt_icon.row,
-            col = layout.prompt_icon.col,
-            width = layout.prompt_icon.width,
-        })
-    end
+    move(state.prompt_frame, layout.prompt, nil)
+    move(state.prompt_icon, layout.prompt_icon, nil)
+    move(state.prompt_win, layout.prompt_input, nil)
     move(state.results_win, layout.results, results_title(state))
     move(state.bookmarks_win, layout.bookmarks, " Bookmarks ")
     move(state.recent_win, layout.recent, " Recent RFCs ")

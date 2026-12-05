@@ -81,7 +81,7 @@ vim.wait(200)
 t.eq(vim.api.nvim_buf_line_count(state.prompt_buf), 1, "prompt stays one line after a linewise paste")
 t.ok(buf_lines(state.prompt_buf)[1]:find("http semantics", 1, true), "pasted lines are joined")
 t.ok(find_line(buf_lines(state.results_buf), "RFC 9110"), "joined text searches")
-t.ok(state.prompt_icon and vim.api.nvim_win_is_valid(state.prompt_icon.win), "prompt icon window")
+t.ok(state.prompt_icon and vim.api.nvim_win_is_valid(state.prompt_icon), "prompt icon window")
 
 -- 空になったプロンプトはプロンプト文字列に戻す
 vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, {})
@@ -128,9 +128,8 @@ t.ok(recent_box.bottom < state.layout.footer.row, "recent border fits above foot
 t.ok(prompt_box.top >= 0, "prompt border is inside screen")
 
 -- フッターは画面全体ではなくRFCBrowserのウィンドウ幅に合わせる
-local icon_left = state.layout.prompt_icon.col
-t.eq(footer_cfg.col, icon_left, "footer aligns with RFCBrowser left edge")
-t.eq(footer_cfg.width, bookmarks_box.right - icon_left + 1, "footer aligns with RFCBrowser width")
+t.eq(footer_cfg.col, prompt_box.left, "footer aligns with RFCBrowser left edge")
+t.eq(footer_cfg.width, bookmarks_box.right - prompt_box.left + 1, "footer aligns with RFCBrowser width")
 t.eq(footer_cfg.row, results_box.bottom + 1, "footer touches results border")
 t.eq(footer_cfg.row, recent_box.bottom + 1, "footer touches recent border")
 t.ok(footer_cfg.row + 1 < vim.o.lines - vim.o.cmdheight, "footer is inside the frame")
