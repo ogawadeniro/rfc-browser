@@ -2,7 +2,7 @@
 local config = require("rfc-browser.config")
 local util = require("rfc-browser.util")
 local store = require("rfc-browser.core.store")
-local cache = require("rfc-browser.core.cache")
+local rfc = require("rfc-browser.core.rfc")
 local index = require("rfc-browser.core.index")
 local footer_ui = require("rfc-browser.ui.footer")
 local help_ui = require("rfc-browser.ui.help")
@@ -201,7 +201,7 @@ local function render_entries(buf, win, entries, lines_map, width, empty_text)
         marks[1] = { line = 1, col = 0, end_col = #lines[1], hl = "RfcBrowserHomeHint" }
     else
         for _, entry in ipairs(entries) do
-            local cached = cache.exists(tostring(entry.number))
+            local cached = rfc.has_body_cache_for(entry.number)
             local icon = cached and "󰆓 " or "  "
             local prefix = icon .. ("RFC %-4d  "):format(entry.number)
             local remain = math.max(width - vim.fn.strdisplaywidth(prefix) - 1, 8)

@@ -200,10 +200,10 @@ t.eq(store.is_bookmarked(9110), true, "recent m adds bookmark")
 t.ok(find_line(buf_lines(state.bookmarks_buf), "RFC 9110"), "bookmark list updated")
 
 -- キャッシュ済みのRFCには左端にアイコンが付く
-cache.write("9110", "body")
+cache.write("xml/rfc9110.xml", "body")
 home.refresh(state.buf)
 t.ok(buf_lines(state.bookmarks_buf)[1]:find("󰆓", 1, true), "cached bookmark has an icon")
-cache.remove("9110")
+cache.remove("xml/rfc9110.xml")
 home.refresh(state.buf)
 t.ok(not buf_lines(state.bookmarks_buf)[1]:find("󰆓", 1, true), "uncached bookmark has no icon")
 

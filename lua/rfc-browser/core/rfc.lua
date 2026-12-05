@@ -120,6 +120,16 @@ function M.has_body_cache(doc)
     return cache.exists(doc.cache_key)
 end
 
+-- 指定したRFC番号の本文キャッシュがあるか
+function M.has_body_cache_for(number)
+    for _, format in ipairs({ "xml", "html", "txt" }) do
+        if cache.exists(body_key(number, format)) then
+            return true
+        end
+    end
+    return false
+end
+
 -- 現在の本文をキャッシュへ保存する
 function M.cache_body(doc)
     if not doc or not doc.cache_key or not doc.raw then
