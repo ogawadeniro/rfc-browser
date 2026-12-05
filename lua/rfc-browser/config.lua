@@ -38,6 +38,8 @@ M.defaults = {
     -- バッファローカルのキーマップ
     keymaps = {
         follow = "<CR>",
+        -- キーマップのヘルプを開く
+        help = "g?",
         next_section = "]]",
         prev_section = "[[",
         -- ウィンドウ移動
@@ -46,7 +48,6 @@ M.defaults = {
         -- ジャンプ履歴
         history_back = "<C-o>",
         history_forward = "<C-i>",
-        toc = "gO",
         -- トップページへ戻る
         home = "gh",
         -- タブ操作

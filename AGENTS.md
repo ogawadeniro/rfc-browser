@@ -89,6 +89,9 @@ RFC fetching, XML / HTML parsing, and data conversion
 
 ## Keymaps
 
+Footers show only the main keys. Press `g?` to list every key for the current buffer.
+
+- `g?`: show the keymap help for the current buffer
 - `q` / `<C-c>`: close all windows, keep tab state
 - `x`: close the current RFC tab (Home cannot be closed)
 - `<C-n>` / `<C-p>`: next / previous window

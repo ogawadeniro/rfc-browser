@@ -4,6 +4,7 @@ local util = require("rfc-browser.util")
 local store = require("rfc-browser.core.store")
 local index = require("rfc-browser.core.index")
 local footer_ui = require("rfc-browser.ui.footer")
+local help_ui = require("rfc-browser.ui.help")
 local z = require("rfc-browser.ui.zindex")
 
 local M = {}
@@ -263,19 +264,24 @@ local function update_footer(state)
 
     local win = vim.api.nvim_get_current_win()
     local km = config.options.keymaps
-    local tab_help = ("%s/%s:tabs"):format(km.tab_next, km.tab_prev)
-    local close_help = ("%s/%s:close all"):format(km.close_all, km.close_all_alt)
+    local tab_help = ("%s/%s tabs"):format(km.tab_next, km.tab_prev)
+    local close_help = ("%s/%s close"):format(km.close_all, km.close_all_alt)
     local text
     if win == state.prompt_win then
-        text = ("i:insert <CR>:results %s:next f:filters %s %s"):format(km.next_window, tab_help, close_help)
+        text = ("%s help  <CR> results  %s/%s window  f filters  %s %s %s close tab"):format(
+            km.help, km.next_window, km.prev_window, tab_help, close_help, km.tab_close)
     elseif win == state.results_win then
-        text = ("<CR>:open %s:next s:search f:filters b:bookmarks r:recent %s %s"):format(km.next_window, tab_help, close_help)
+        text = ("%s help  <CR> open  %s/%s window  f filters  %s %s %s close tab"):format(
+            km.help, km.next_window, km.prev_window, tab_help, close_help, km.tab_close)
     elseif win == state.bookmarks_win then
-        text = ("<CR>:open m:remove %s:next s:search f:filters r:recent %s %s"):format(km.next_window, tab_help, close_help)
+        text = ("%s help  <CR> open  %s/%s window  f filters  %s %s %s close tab"):format(
+            km.help, km.next_window, km.prev_window, tab_help, close_help, km.tab_close)
     elseif win == state.recent_win then
-        text = ("<CR>:open m:add %s:next s:search f:filters b:bookmarks %s %s"):format(km.next_window, tab_help, close_help)
+        text = ("%s help  <CR> open  %s/%s window  f filters  %s %s %s close tab"):format(
+            km.help, km.next_window, km.prev_window, tab_help, close_help, km.tab_close)
     else
-        text = ("%s:next s:search f:filters b:bookmarks r:recent %s %s"):format(km.next_window, tab_help, close_help)
+        text = ("%s help  %s/%s window  f filters  %s %s %s close tab"):format(
+            km.help, km.next_window, km.prev_window, tab_help, close_help, km.tab_close)
     end
     footer_ui.set(state.footer, text)
 end
@@ -578,6 +584,10 @@ local function set_list_keymaps(state, buf, kind)
         cycle(state, -1)
     end, { buffer = buf, nowait = true, desc = "RFC: Previous window" })
 
+    vim.keymap.set("n", km.help, function()
+        help_ui.toggle(buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: Keymap help" })
+
     vim.keymap.set("n", "<CR>", function()
         open_entry(state, cursor_number(lines_map))
     end, { buffer = buf, nowait = true, desc = "RFC: Open selected RFC" })
@@ -634,13 +644,18 @@ local function set_prompt_keymaps(state)
     local buf = state.prompt_buf
     local km = config.options.keymaps
 
-    vim.keymap.set("i", "<Tab>", function()
+    vim.keymap.set("i", km.next_window, function()
         cycle(state, 1)
     end, { buffer = buf, nowait = true, desc = "RFC: Next window" })
 
-    vim.keymap.set("i", "<S-Tab>", function()
+    vim.keymap.set("i", km.prev_window, function()
         cycle(state, -1)
     end, { buffer = buf, nowait = true, desc = "RFC: Previous window" })
+
+    vim.keymap.set("i", km.help, function()
+        vim.cmd("stopinsert")
+        help_ui.toggle(buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: Keymap help" })
 
     vim.keymap.set("i", "<CR>", function()
         focus_results(state)
@@ -657,6 +672,10 @@ local function set_prompt_keymaps(state)
     vim.keymap.set("n", "<CR>", function()
         focus_results(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Search results" })
+
+    vim.keymap.set("n", km.help, function()
+        help_ui.toggle(buf)
+    end, { buffer = buf, nowait = true, desc = "RFC: Keymap help" })
 
     local start_insert = function()
         vim.cmd("startinsert!")

@@ -81,7 +81,7 @@ t.ok(state.footer, "home footer exists")
 local footer_cfg = vim.api.nvim_win_get_config(state.footer.win)
 t.eq(footer_cfg.focusable, false, "footer is not focusable")
 t.eq(footer_cfg.zindex, 30, "footer is in the chrome layer")
-t.ok(buf_lines(state.footer.buf)[1]:find("insert", 1, true), "prompt footer help")
+t.ok(buf_lines(state.footer.buf)[1]:find("help", 1, true), "prompt footer help")
 t.eq(vim.api.nvim_get_current_win(), state.prompt_win, "initial focus is prompt")
 t.eq(vim.api.nvim_get_mode().mode, "n", "initial prompt mode is normal")
 
