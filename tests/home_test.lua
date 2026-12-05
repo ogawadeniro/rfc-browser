@@ -81,7 +81,8 @@ vim.wait(200)
 t.eq(vim.api.nvim_buf_line_count(state.prompt_buf), 1, "prompt stays one line after a linewise paste")
 t.ok(buf_lines(state.prompt_buf)[1]:find("http semantics", 1, true), "pasted lines are joined")
 t.ok(find_line(buf_lines(state.results_buf), "RFC 9110"), "joined text searches")
-t.ok(state.prompt_icon and vim.api.nvim_win_is_valid(state.prompt_icon), "prompt icon window")
+t.ok(state.prompt_frame and vim.api.nvim_win_is_valid(state.prompt_frame), "prompt frame window")
+t.ok(buf_lines(state.prompt_frame_buf)[1]:find("\u{f002}", 1, true), "prompt icon is shown")
 
 -- 空になったプロンプトはプロンプト文字列に戻す
 vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, {})

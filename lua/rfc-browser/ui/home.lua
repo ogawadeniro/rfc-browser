@@ -84,12 +84,6 @@ local function compute_layout()
             width = search_width,
             height = prompt_height,
         },
-        prompt_icon = {
-            row = top + 1,
-            col = left_col + 1,
-            width = 3,
-            height = 1,
-        },
         prompt_input = {
             row = top + 1,
             col = left_col + 4,
@@ -150,16 +144,8 @@ local function init_prompt_buffer(buf)
     vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "" })
 end
 
--- 検索プロンプトの外枠バッファ
+-- 検索プロンプトの外枠バッファ（アイコンも表示する）
 local function init_frame_buffer(buf)
-    vim.bo[buf].buftype = "nofile"
-    vim.bo[buf].bufhidden = "hide"
-    vim.bo[buf].swapfile = false
-    vim.bo[buf].modifiable = false
-end
-
--- 検索プロンプトのアイコンバッファ
-local function init_prompt_icon_buffer(buf)
     vim.bo[buf].buftype = "nofile"
     vim.bo[buf].bufhidden = "hide"
     vim.bo[buf].swapfile = false
@@ -786,9 +772,6 @@ function M.create()
     local prompt_frame_buf = vim.api.nvim_create_buf(false, true)
     init_frame_buffer(prompt_frame_buf)
 
-    local prompt_icon_buf = vim.api.nvim_create_buf(false, true)
-    init_prompt_icon_buffer(prompt_icon_buf)
-
     local results_buf = vim.api.nvim_create_buf(false, true)
     init_list_buffer(results_buf)
 
@@ -802,7 +785,6 @@ function M.create()
         buf = prompt_buf,
         prompt_buf = prompt_buf,
         prompt_frame_buf = prompt_frame_buf,
-        prompt_icon_buf = prompt_icon_buf,
         results_buf = results_buf,
         bookmarks_buf = bookmarks_buf,
         recent_buf = recent_buf,
@@ -873,10 +855,6 @@ function M.activate(state)
         border = true,
         focusable = false,
     })
-    state.prompt_icon = open_window(state.prompt_icon_buf, state.layout.prompt_icon, {
-        border = false,
-        focusable = false,
-    })
     state.prompt_win = open_window(state.prompt_buf, state.layout.prompt_input, {
         border = false,
         cursorline = false,
@@ -918,14 +896,13 @@ function M.deactivate(state)
 
     pcall(vim.cmd, "stopinsert")
     footer_ui.close(state.footer)
-    for _, win in ipairs({ state.prompt_frame, state.prompt_icon, state.prompt_win, state.results_win, state.bookmarks_win, state.recent_win }) do
+    for _, win in ipairs({ state.prompt_frame, state.prompt_win, state.results_win, state.bookmarks_win, state.recent_win }) do
         if win and vim.api.nvim_win_is_valid(win) then
             pcall(vim.api.nvim_win_close, win, true)
         end
     end
 
     state.prompt_frame = nil
-    state.prompt_icon = nil
     state.prompt_win = nil
     state.results_win = nil
     state.bookmarks_win = nil
@@ -955,7 +932,7 @@ function M.close(buf)
     M.deactivate(state)
     pcall(vim.cmd, "stopinsert")
     footer_ui.close(state.footer)
-    for _, win in ipairs({ state.prompt_frame, state.prompt_icon, state.prompt_win, state.results_win, state.bookmarks_win, state.recent_win }) do
+    for _, win in ipairs({ state.prompt_frame, state.prompt_win, state.results_win, state.bookmarks_win, state.recent_win }) do
         if win and vim.api.nvim_win_is_valid(win) then
             pcall(vim.api.nvim_win_close, win, true)
         end
@@ -1004,7 +981,6 @@ function M.refresh(buf)
     end
 
     move(state.prompt_frame, layout.prompt, nil)
-    move(state.prompt_icon, layout.prompt_icon, nil)
     move(state.prompt_win, layout.prompt_input, nil)
     move(state.results_win, layout.results, results_title(state))
     move(state.bookmarks_win, layout.bookmarks, " Bookmarks ")
