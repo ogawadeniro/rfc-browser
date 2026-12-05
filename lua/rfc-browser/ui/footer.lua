@@ -14,9 +14,9 @@ local function define_highlight()
     vim.api.nvim_set_hl(0, "RfcBrowserHelp", { link = "Pmenu", default = true })
     -- 項目本文は非アクティブタブと同じ色にする
     vim.api.nvim_set_hl(0, "RfcBrowserFooterDesc", { link = "RfcBrowserTabInactive", default = true })
-    -- チップの角は非アクティブタブの背景色に合わせる
-    local inactive = vim.api.nvim_get_hl(0, { name = "RfcBrowserTabInactive" })
-    vim.api.nvim_set_hl(0, "RfcBrowserFooterChip", { fg = inactive.bg, default = true })
+    -- チップの角は項目の背景色に合わせる
+    local selected = vim.api.nvim_get_hl(0, { name = "PmenuSel" })
+    vim.api.nvim_set_hl(0, "RfcBrowserFooterChip", { fg = selected.bg, default = true })
 end
 
 define_highlight()

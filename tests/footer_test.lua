@@ -22,6 +22,11 @@ t.eq(marks[1][4].hl_group, "RfcBrowserFooterChip", "left corner")
 t.eq(marks[2][4].hl_group, "RfcBrowserFooterDesc", "body")
 t.eq(marks[3][4].hl_group, "RfcBrowserFooterChip", "right corner")
 
+-- チップの角の色は項目の背景色と同じ
+local desc_hl = vim.api.nvim_get_hl(0, { name = "RfcBrowserFooterDesc" })
+local chip_hl = vim.api.nvim_get_hl(0, { name = "RfcBrowserFooterChip" })
+t.eq(chip_hl.fg, desc_hl.bg, "chip corner matches the item background")
+
 -- キー配列から項目を作る
 local items = footer.items({ "help", "follow", "next_window" }, "body")
 t.eq(items[1].key, "g?", "first item")
