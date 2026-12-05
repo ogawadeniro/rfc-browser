@@ -87,7 +87,7 @@ local function compute_layout()
         prompt_input = {
             row = top + 1,
             col = left_col + 4,
-            width = math.max(search_width - 5, 1),
+            width = math.max(search_width - 4, 1),
             height = 1,
         },
         results = {
@@ -356,7 +356,7 @@ local function update_filter_icon(state)
     end
     vim.api.nvim_buf_clear_namespace(buf, filter_namespace, 0, -1)
     pcall(vim.api.nvim_buf_set_extmark, buf, filter_namespace, 0, 0, {
-        virt_text = { { " " .. filter_icon(state), "RfcBrowserFilterIcon" } },
+        virt_text = { { filter_icon(state), "RfcBrowserFilterIcon" } },
         virt_text_pos = "right_align",
         priority = 200,
     })
