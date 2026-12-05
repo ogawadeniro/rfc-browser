@@ -4,10 +4,17 @@ local z = require("rfc-browser.ui.zindex")
 
 local M = {}
 
+-- フッターのextmark用名前空間
+local namespace = vim.api.nvim_create_namespace("rfc-browser-footer")
+M.namespace = namespace
+
 -- フッターの背景色をテーマに合わせて変える
 local function define_highlight()
     -- Pmenu をベースにすることで、背景色が付いた読みやすい帯になる
     vim.api.nvim_set_hl(0, "RfcBrowserHelp", { link = "Pmenu", default = true })
+    -- キーはアクティブタブ、説明は非アクティブタブと同じ色にする
+    vim.api.nvim_set_hl(0, "RfcBrowserFooterKey", { link = "RfcBrowserTabActive", default = true })
+    vim.api.nvim_set_hl(0, "RfcBrowserFooterDesc", { link = "RfcBrowserTabInactive", default = true })
 end
 
 define_highlight()
@@ -53,7 +60,11 @@ function M.open(opts)
     vim.wo[win].winhighlight = "Normal:RfcBrowserHelp,EndOfBuffer:RfcBrowserHelp"
 
     local footer = { buf = buf, win = win, width = width }
-    M.set(footer, opts.text or "")
+    if opts.items then
+        M.set_items(footer, opts.items)
+    else
+        M.set(footer, opts.text or "")
+    end
     return footer
 end
 
@@ -67,6 +78,77 @@ function M.set(footer, text)
     vim.bo[footer.buf].modifiable = true
     vim.api.nvim_buf_set_lines(footer.buf, 0, -1, false, { line })
     vim.bo[footer.buf].modifiable = false
+    vim.api.nvim_buf_clear_namespace(footer.buf, namespace, 0, -1)
+end
+
+-- キー名の配列から、フッター表示用の項目を作る
+-- キーは設定から、説明は実際のバッファのキーマップから取る
+function M.items(buf, names)
+    local km = require("rfc-browser.config").options.keymaps
+    local maps = vim.api.nvim_buf_get_keymap(buf, "n")
+    local items = {}
+    for _, name in ipairs(names) do
+        local lhs = km[name]
+        if lhs and lhs ~= "" then
+            local desc = nil
+            for _, map in ipairs(maps) do
+                if map.lhs:lower() == lhs:lower() then
+                    desc = (map.desc or ""):gsub("^RFC: ", "")
+                    break
+                end
+            end
+            if desc and desc ~= "" then
+                items[#items + 1] = { key = lhs, desc = desc:lower() }
+            end
+        end
+    end
+    return items
+end
+
+-- キーと説明の色を分けてフッターに表示する
+function M.set_items(footer, items)
+    if not footer or not footer.buf or not vim.api.nvim_buf_is_valid(footer.buf) then
+        return
+    end
+    local width = math.max((footer.width or vim.o.columns) - 1, 1)
+    local parts = {}
+    local spans = {}
+    local col = 0
+    for index, item in ipairs(items or {}) do
+        if index > 1 then
+            parts[#parts + 1] = " "
+            col = col + 1
+        end
+        local key = tostring(item.key or "")
+        local desc = tostring(item.desc or "")
+        if key ~= "" then
+            parts[#parts + 1] = key
+            spans[#spans + 1] = { start_col = col, end_col = col + #key, hl = "RfcBrowserFooterKey" }
+            col = col + #key
+        end
+        if desc ~= "" then
+            parts[#parts + 1] = desc
+            spans[#spans + 1] = { start_col = col, end_col = col + #desc, hl = "RfcBrowserFooterDesc" }
+            col = col + #desc
+        end
+    end
+
+    local line = util.truncate(" " .. table.concat(parts), width)
+    vim.bo[footer.buf].modifiable = true
+    vim.api.nvim_buf_set_lines(footer.buf, 0, -1, false, { line })
+    vim.bo[footer.buf].modifiable = false
+
+    vim.api.nvim_buf_clear_namespace(footer.buf, namespace, 0, -1)
+    for _, span in ipairs(spans) do
+        local start_col = span.start_col + 1
+        local end_col = math.min(span.end_col + 1, #line)
+        if start_col < end_col then
+            pcall(vim.api.nvim_buf_set_extmark, footer.buf, namespace, 0, start_col, {
+                end_col = end_col,
+                hl_group = span.hl,
+            })
+        end
+    end
 end
 
 -- 画面サイズに合わせてフッターの位置と幅を更新する

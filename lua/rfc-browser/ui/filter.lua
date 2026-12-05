@@ -168,7 +168,11 @@ function M.open(filters, statuses, streams, cb)
         row = row + height + 2,
         col = col,
         width = width,
-        text = "Space toggle  Enter apply  Esc/q cancel",
+        items = {
+            { key = "<Space>", desc = "toggle" },
+            { key = "<CR>", desc = "apply" },
+            { key = "<Esc>/q", desc = "cancel" },
+        },
         zindex = z.MODAL_HELP,
     })
 

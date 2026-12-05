@@ -89,7 +89,7 @@ RFC fetching, XML / HTML parsing, and data conversion
 
 ## Keymaps
 
-Footers show only the main keys. Press `g?` to list every key for the current buffer.
+Footers show only the main keys. Keys use the active tab colors and descriptions use the inactive tab colors. Press `g?` to list every key for the current buffer.
 
 - `g?`: show the keymap help for the current buffer
 - `q` / `<C-c>`: close all windows, keep tab state

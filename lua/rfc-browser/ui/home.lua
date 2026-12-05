@@ -263,27 +263,12 @@ local function update_footer(state)
     end
 
     local win = vim.api.nvim_get_current_win()
-    local km = config.options.keymaps
-    local tab_help = ("%s/%s tabs"):format(km.tab_next, km.tab_prev)
-    local close_help = ("%s/%s close"):format(km.close_all, km.close_all_alt)
-    local text
-    if win == state.prompt_win then
-        text = ("%s help  <CR> results  %s/%s window  f filters  %s %s %s close tab"):format(
-            km.help, km.next_window, km.prev_window, tab_help, close_help, km.tab_close)
-    elseif win == state.results_win then
-        text = ("%s help  <CR> open  %s/%s window  f filters  %s %s %s close tab"):format(
-            km.help, km.next_window, km.prev_window, tab_help, close_help, km.tab_close)
-    elseif win == state.bookmarks_win then
-        text = ("%s help  <CR> open  %s/%s window  f filters  %s %s %s close tab"):format(
-            km.help, km.next_window, km.prev_window, tab_help, close_help, km.tab_close)
-    elseif win == state.recent_win then
-        text = ("%s help  <CR> open  %s/%s window  f filters  %s %s %s close tab"):format(
-            km.help, km.next_window, km.prev_window, tab_help, close_help, km.tab_close)
-    else
-        text = ("%s help  %s/%s window  f filters  %s %s %s close tab"):format(
-            km.help, km.next_window, km.prev_window, tab_help, close_help, km.tab_close)
-    end
-    footer_ui.set(state.footer, text)
+    local buf = vim.api.nvim_win_get_buf(win)
+    local names = {
+        "help", "follow", "next_window", "prev_window", "filters",
+        "tab_next", "tab_prev", "close_all", "close_all_alt", "tab_close",
+    }
+    footer_ui.set_items(state.footer, footer_ui.items(buf, names))
 end
 
 -- プロンプトに入力された検索語を取り出す
@@ -604,7 +589,7 @@ local function set_list_keymaps(state, buf, kind)
         focus_recent(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Recent RFCs" })
 
-    vim.keymap.set("n", "f", function()
+    vim.keymap.set("n", km.filters, function()
         open_filter_window(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Filter by status" })
 
@@ -695,7 +680,7 @@ local function set_prompt_keymaps(state)
         focus_recent(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Recent RFCs" })
 
-    vim.keymap.set("n", "f", function()
+    vim.keymap.set("n", km.filters, function()
         open_filter_window(state)
     end, { buffer = buf, nowait = true, desc = "RFC: Filter by status" })
 

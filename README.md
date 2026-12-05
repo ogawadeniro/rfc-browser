@@ -211,6 +211,8 @@ require("rfc-browser").setup({
         follow = "<CR>",
         -- Show the keymap help for the current buffer
         help = "g?",
+        -- Open the filter window
+        filters = "f",
         next_section = "]]",
         prev_section = "[[",
         -- Window movement

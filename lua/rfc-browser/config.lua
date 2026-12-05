@@ -40,6 +40,8 @@ M.defaults = {
         follow = "<CR>",
         -- キーマップのヘルプを開く
         help = "g?",
+        -- フィルターを開く
+        filters = "f",
         next_section = "]]",
         prev_section = "[[",
         -- ウィンドウ移動

@@ -39,7 +39,7 @@ for _, candidate in ipairs(vim.api.nvim_list_wins()) do
     local candidate_cfg = vim.api.nvim_win_get_config(candidate)
     if candidate ~= win and candidate_cfg.relative == "editor" then
         local help_line = vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(candidate), 0, 1, false)[1] or ""
-        if help_line:find("Space toggle", 1, true) then
+        if help_line:find("toggle", 1, true) then
             help_win = candidate
             break
         end

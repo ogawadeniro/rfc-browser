@@ -250,56 +250,27 @@ local function body_title(doc, width)
     return " " .. util.truncate(base, max_base) .. suffix .. " "
 end
 
--- 本文ウィンドウ用のフッターテキスト
-local function body_footer_text()
-    local km = config.options.keymaps
-    return ("%s help  %s link  %s/%s sect  %s/%s toc  %s/%s back  %s/%s tabs  %s home  %s/%s close")
-        :format(
-            km.help,
-            km.follow,
-            km.next_section,
-            km.prev_section,
-            km.next_window,
-            km.prev_window,
-            km.history_back,
-            km.history_forward,
-            km.tab_next,
-            km.tab_prev,
-            km.home,
-            km.close_all,
-            km.close_all_alt
-        )
-end
-
--- 目次ウィンドウ用のフッターテキスト
-local function toc_footer_text()
-    local km = config.options.keymaps
-    return ("%s help  <CR> jump  %s/%s body  %s/%s back  %s/%s tabs  %s home  %s/%s close  %s close tab"):format(
-        km.help,
-        km.next_window,
-        km.prev_window,
-        km.history_back,
-        km.history_forward,
-        km.tab_next,
-        km.tab_prev,
-        km.home,
-        km.close_all,
-        km.close_all_alt,
-        km.tab_close
-    )
-end
-
 -- 現在のフォーカスに合わせてフッターを更新する
 local function update_footer(state)
     if not state or not state.footer then
         return
     end
-    local text = body_footer_text()
-    if state.toc_win and vim.api.nvim_win_is_valid(state.toc_win)
-        and vim.api.nvim_get_current_win() == state.toc_win then
-        text = toc_footer_text()
+    local win = vim.api.nvim_get_current_win()
+    local buf = vim.api.nvim_win_get_buf(win)
+    local names
+    if state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) and win == state.toc_win then
+        names = {
+            "help", "follow", "next_window", "prev_window", "history_back",
+            "history_forward", "tab_next", "tab_prev", "home", "close_all", "close_all_alt", "tab_close",
+        }
+    else
+        names = {
+            "help", "follow", "next_section", "prev_section", "next_window",
+            "prev_window", "history_back", "history_forward", "tab_next", "tab_prev",
+            "home", "close_all", "close_all_alt",
+        }
     end
-    footer_ui.set(state.footer, text)
+    footer_ui.set_items(state.footer, footer_ui.items(buf, names))
 end
 
 -- 目次の表示行を組み立てる
