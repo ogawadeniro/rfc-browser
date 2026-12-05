@@ -8,13 +8,25 @@ local state = nil
 
 -- バッファのキーマップを表示用の行にまとめる
 local function format_maps(buf)
+    local config = require("rfc-browser.config")
+
+    -- 設定側のキー表記に合わせる（<C-I> を <C-i> にするなど）
+    local function configured_lhs(lhs)
+        for _, value in pairs(config.options.keymaps) do
+            if type(value) == "table" and value.key and value.key:lower() == lhs:lower() then
+                return value.key
+            end
+        end
+        return lhs
+    end
+
     local rows = {}
     for _, mode in ipairs({ "n", "i" }) do
         for _, map in ipairs(vim.api.nvim_buf_get_keymap(buf, mode)) do
             -- ヘルプ自身を開くキーは一覧から除く
             if map.lhs ~= "g?" then
                 local desc = (map.desc or ""):gsub("^RFC: ", "")
-                rows[#rows + 1] = { mode = mode, lhs = map.lhs, desc = desc }
+                rows[#rows + 1] = { mode = mode, lhs = configured_lhs(map.lhs), desc = desc }
             end
         end
     end

@@ -55,6 +55,20 @@ end
 t.ok(has_follow, "help lists follow link")
 t.ok(has_history, "help lists jump back")
 
+-- キーは設定側の表記（小文字の <C-i>）で表示する
+local has_lower_ctrl_i = false
+local has_upper_ctrl_i = false
+for _, line in ipairs(lines) do
+    if line:find("<C-i>", 1, true) then
+        has_lower_ctrl_i = true
+    end
+    if line:find("<C-I>", 1, true) then
+        has_upper_ctrl_i = true
+    end
+end
+t.ok(has_lower_ctrl_i, "help shows lowercase C-i")
+t.ok(not has_upper_ctrl_i, "help does not show uppercase C-I")
+
 -- もう一度呼ぶと閉じて元のウィンドウへ戻る
 help.toggle(buf)
 t.ok(not vim.api.nvim_win_is_valid(win), "help closes")
