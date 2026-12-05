@@ -45,10 +45,10 @@ t.ok(#lines > 0, "help has lines")
 local has_follow = false
 local has_history = false
 for _, line in ipairs(lines) do
-    if line:find("follow link", 1, true) then
+    if line:find("Follow link", 1, true) then
         has_follow = true
     end
-    if line:find("back", 1, true) then
+    if line:find("Jump back", 1, true) then
         has_history = true
     end
 end

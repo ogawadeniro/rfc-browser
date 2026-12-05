@@ -40,44 +40,69 @@ M.defaults = {
         follow = {
             key = "<CR>",
             help = "follow link",
-            prompt = "results",
-            list = "open",
-            toc = "jump",
+            desc = "RFC: Follow link",
+            prompt = { help = "results", desc = "RFC: Search results" },
+            list = { help = "open", desc = "RFC: Open selected RFC" },
+            toc = { help = "jump", desc = "RFC: Jump to section" },
         },
         -- キーマップのヘルプを開く
-        help = { key = "g?", help = "help" },
+        help = { key = "g?", help = "help", desc = "RFC: Keymap help" },
         -- フィルターを開く
-        filters = { key = "f", help = "filters" },
+        filters = { key = "f", help = "filters", desc = "RFC: Filter by status" },
         -- 検索プロンプトへ
-        search = { key = "s", help = "search" },
+        search = {
+            key = "s",
+            help = "search",
+            desc = "RFC: Goto the search prompt",
+            prompt = { desc = "RFC: Search prompt" },
+        },
         -- ブックマーク一覧へ
-        bookmarks = { key = "b", help = "bookmarks" },
+        bookmarks = { key = "b", help = "bookmarks", desc = "RFC: Bookmarks" },
         -- 最近開いたRFC一覧へ
-        recent = { key = "r", help = "recent" },
+        recent = { key = "r", help = "recent", desc = "RFC: Recent RFCs" },
         -- 検索入力を始める
-        insert = { key = "i", help = "insert search" },
-        insert_alt = { key = "a", help = "insert search" },
-        next_section = { key = "]]", help = "next", pair = "prev_section" },
-        prev_section = { key = "[[", help = "prev" },
+        insert = { key = "i", help = "insert search", desc = "RFC: Insert search text" },
+        insert_alt = { key = "a", help = "insert search", desc = "RFC: Insert search text" },
+        next_section = { key = "]]", help = "next", desc = "RFC: Next section", pair = "prev_section" },
+        prev_section = { key = "[[", help = "prev", desc = "RFC: Previous section" },
         -- ウィンドウ移動
-        next_window = { key = "<C-n>", help = "switch window", pair = "prev_window", body = "toc", toc = "body" },
-        prev_window = { key = "<C-p>", help = "previous window", body = "toc", toc = "body" },
+        next_window = {
+            key = "<C-n>",
+            help = "switch window",
+            desc = "RFC: Next window",
+            pair = "prev_window",
+            body = { help = "toc", desc = "RFC: Table of contents" },
+            toc = { help = "body", desc = "RFC: Back to body" },
+        },
+        prev_window = {
+            key = "<C-p>",
+            help = "previous window",
+            desc = "RFC: Previous window",
+            body = { help = "toc", desc = "RFC: Table of contents" },
+            toc = { help = "body", desc = "RFC: Back to body" },
+        },
         -- ジャンプ履歴
-        history_back = { key = "<C-o>", help = "back", pair = "history_forward" },
-        history_forward = { key = "<C-i>", help = "forward" },
+        history_back = { key = "<C-o>", help = "back", desc = "RFC: Jump back", pair = "history_forward" },
+        history_forward = { key = "<C-i>", help = "forward", desc = "RFC: Jump forward" },
         -- トップページへ戻る
-        home = { key = "gh", help = "home" },
+        home = { key = "gh", help = "home", desc = "RFC: Go to Home tab" },
         -- タブ操作
-        tab_next = { key = "gt", help = "next tab", pair = "tab_prev" },
-        tab_prev = { key = "gT", help = "prev tab" },
-        tab_close = { key = "x", help = "close tab" },
+        tab_next = { key = "gt", help = "next tab", desc = "RFC: Next tab", pair = "tab_prev" },
+        tab_prev = { key = "gT", help = "prev tab", desc = "RFC: Previous tab" },
+        tab_close = { key = "x", help = "close tab", desc = "RFC: Close tab" },
         -- RFCBrowser全体を閉じる（タブ状態は保持）
-        close_all = { key = "q", help = "close", pair = "close_all_alt" },
-        close_all_alt = { key = "<C-c>", help = "close" },
+        close_all = { key = "q", help = "close", desc = "RFC: Close all windows", pair = "close_all_alt" },
+        close_all_alt = { key = "<C-c>", help = "close", desc = "RFC: Close all windows" },
         -- ブックマークの追加・削除
-        bookmark = { key = "m", help = "bookmark", remove = "remove bookmark", add = "add bookmark" },
+        bookmark = {
+            key = "m",
+            help = "bookmark",
+            desc = "RFC: Toggle bookmark",
+            remove = { help = "remove bookmark", desc = "RFC: Remove bookmark" },
+            add = { help = "add bookmark", desc = "RFC: Add bookmark" },
+        },
         -- 本文キャッシュの追加・削除（確認プロンプトあり）
-        cache = { key = "C", help = "cache" },
+        cache = { key = "C", help = "cache", desc = "RFC: Toggle body cache" },
     },
 }
 
@@ -115,8 +140,9 @@ function M.keymap_help(name, context)
     if type(value) ~= "table" then
         return nil
     end
-    if context and value[context] then
-        return value[context]
+    local ctx = context and value[context]
+    if type(ctx) == "table" and ctx.help then
+        return ctx.help
     end
     return value.help
 end
@@ -133,9 +159,15 @@ end
 -- vim.keymap.set 用の desc をまとめて作る
 function M.descs(context)
     local out = {}
-    for name in pairs(M.options.keymaps) do
-        local help = M.keymap_help(name, context)
-        out[name] = help and ("RFC: " .. help) or nil
+    for name, value in pairs(M.options.keymaps) do
+        if type(value) == "table" then
+            local ctx = context and value[context]
+            if type(ctx) == "table" and ctx.desc then
+                out[name] = ctx.desc
+            else
+                out[name] = value.desc
+            end
+        end
     end
     return out
 end

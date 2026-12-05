@@ -211,44 +211,69 @@ require("rfc-browser").setup({
         follow = {
             key = "<CR>",
             help = "follow link",
-            prompt = "results",
-            list = "open",
-            toc = "jump",
+            desc = "RFC: Follow link",
+            prompt = { help = "results", desc = "RFC: Search results" },
+            list = { help = "open", desc = "RFC: Open selected RFC" },
+            toc = { help = "jump", desc = "RFC: Jump to section" },
         },
         -- Show the keymap help for the current buffer
-        help = { key = "g?", help = "help" },
+        help = { key = "g?", help = "help", desc = "RFC: Keymap help" },
         -- Open the filter window
-        filters = { key = "f", help = "filters" },
+        filters = { key = "f", help = "filters", desc = "RFC: Filter by status" },
         -- Move to the search prompt
-        search = { key = "s", help = "search" },
+        search = {
+            key = "s",
+            help = "search",
+            desc = "RFC: Goto the search prompt",
+            prompt = { desc = "RFC: Search prompt" },
+        },
         -- Move to the bookmarks list
-        bookmarks = { key = "b", help = "bookmarks" },
+        bookmarks = { key = "b", help = "bookmarks", desc = "RFC: Bookmarks" },
         -- Move to the recent RFC list
-        recent = { key = "r", help = "recent" },
+        recent = { key = "r", help = "recent", desc = "RFC: Recent RFCs" },
         -- Start typing in the search prompt
-        insert = { key = "i", help = "insert search" },
-        insert_alt = { key = "a", help = "insert search" },
-        next_section = { key = "]]", help = "next", pair = "prev_section" },
-        prev_section = { key = "[[", help = "prev" },
+        insert = { key = "i", help = "insert search", desc = "RFC: Insert search text" },
+        insert_alt = { key = "a", help = "insert search", desc = "RFC: Insert search text" },
+        next_section = { key = "]]", help = "next", desc = "RFC: Next section", pair = "prev_section" },
+        prev_section = { key = "[[", help = "prev", desc = "RFC: Previous section" },
         -- Window movement
-        next_window = { key = "<C-n>", help = "switch window", pair = "prev_window", body = "toc", toc = "body" },
-        prev_window = { key = "<C-p>", help = "previous window", body = "toc", toc = "body" },
+        next_window = {
+            key = "<C-n>",
+            help = "switch window",
+            desc = "RFC: Next window",
+            pair = "prev_window",
+            body = { help = "toc", desc = "RFC: Table of contents" },
+            toc = { help = "body", desc = "RFC: Back to body" },
+        },
+        prev_window = {
+            key = "<C-p>",
+            help = "previous window",
+            desc = "RFC: Previous window",
+            body = { help = "toc", desc = "RFC: Table of contents" },
+            toc = { help = "body", desc = "RFC: Back to body" },
+        },
         -- Jump history
-        history_back = { key = "<C-o>", help = "back", pair = "history_forward" },
-        history_forward = { key = "<C-i>", help = "forward" },
+        history_back = { key = "<C-o>", help = "back", desc = "RFC: Jump back", pair = "history_forward" },
+        history_forward = { key = "<C-i>", help = "forward", desc = "RFC: Jump forward" },
         -- Return to the Home tab
-        home = { key = "gh", help = "home" },
+        home = { key = "gh", help = "home", desc = "RFC: Go to Home tab" },
         -- Tab operations
-        tab_next = { key = "gt", help = "next tab", pair = "tab_prev" },
-        tab_prev = { key = "gT", help = "prev tab" },
-        tab_close = { key = "x", help = "close tab" },
+        tab_next = { key = "gt", help = "next tab", desc = "RFC: Next tab", pair = "tab_prev" },
+        tab_prev = { key = "gT", help = "prev tab", desc = "RFC: Previous tab" },
+        tab_close = { key = "x", help = "close tab", desc = "RFC: Close tab" },
         -- Close the whole RFCBrowser (tab state is kept)
-        close_all = { key = "q", help = "close", pair = "close_all_alt" },
-        close_all_alt = { key = "<C-c>", help = "close" },
+        close_all = { key = "q", help = "close", desc = "RFC: Close all windows", pair = "close_all_alt" },
+        close_all_alt = { key = "<C-c>", help = "close", desc = "RFC: Close all windows" },
         -- Add/remove a bookmark
-        bookmark = { key = "m", help = "bookmark", remove = "remove bookmark", add = "add bookmark" },
+        bookmark = {
+            key = "m",
+            help = "bookmark",
+            desc = "RFC: Toggle bookmark",
+            remove = { help = "remove bookmark", desc = "RFC: Remove bookmark" },
+            add = { help = "add bookmark", desc = "RFC: Add bookmark" },
+        },
         -- Add/remove the body cache (with confirmation)
-        cache = { key = "C", help = "cache" },
+        cache = { key = "C", help = "cache", desc = "RFC: Toggle body cache" },
     },
 })
 ```
