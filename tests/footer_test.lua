@@ -33,5 +33,11 @@ t.eq(items[1].desc, "open", "items uses the configured help")
 local body_items = footer.items({ "next_window" }, "body")
 t.eq(body_items[1].desc, "toc", "items uses the context help")
 
+-- ペアのキーは1項目にまとめる
+local paired = footer.items({ "next_window", "prev_window" }, "body")
+t.eq(#paired, 1, "paired keys are merged")
+t.eq(paired[1].key, "<C-n>/<C-p>", "paired key is joined")
+t.eq(paired[1].desc, "toc", "paired description")
+
 vim.api.nvim_buf_delete(f.buf, { force = true })
 print("footer_test: ok")

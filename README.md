@@ -219,22 +219,22 @@ require("rfc-browser").setup({
         help = { key = "g?", help = "help" },
         -- Open the filter window
         filters = { key = "f", help = "filters" },
-        next_section = { key = "]]", help = "next" },
+        next_section = { key = "]]", help = "next", pair = "prev_section" },
         prev_section = { key = "[[", help = "prev" },
         -- Window movement
-        next_window = { key = "<C-n>", help = "next window", body = "toc", toc = "body" },
+        next_window = { key = "<C-n>", help = "move window", pair = "prev_window", body = "toc", toc = "body" },
         prev_window = { key = "<C-p>", help = "previous window", body = "toc", toc = "body" },
         -- Jump history
-        history_back = { key = "<C-o>", help = "back" },
+        history_back = { key = "<C-o>", help = "back", pair = "history_forward" },
         history_forward = { key = "<C-i>", help = "forward" },
         -- Return to the Home tab
         home = { key = "gh", help = "home" },
         -- Tab operations
-        tab_next = { key = "gt", help = "next tab" },
+        tab_next = { key = "gt", help = "next tab", pair = "tab_prev" },
         tab_prev = { key = "gT", help = "prev tab" },
         tab_close = { key = "x", help = "close tab" },
         -- Close the whole RFCBrowser (tab state is kept)
-        close_all = { key = "q", help = "close" },
+        close_all = { key = "q", help = "close", pair = "close_all_alt" },
         close_all_alt = { key = "<C-c>", help = "close" },
         -- Add/remove a bookmark
         bookmark = { key = "m", help = "bookmark" },

@@ -85,12 +85,27 @@ end
 -- キーと説明は設定の keymaps テーブルから取る
 function M.items(names, context)
     local config = require("rfc-browser.config")
+    -- ペアの相手側は代表側にまとめる
+    local paired = {}
+    for _, name in ipairs(names) do
+        local pair = config.keymap_pair(name)
+        if pair then
+            paired[pair] = true
+        end
+    end
+
     local items = {}
     for _, name in ipairs(names) do
-        local lhs = config.key(name)
-        local help = config.keymap_help(name, context)
-        if lhs and lhs ~= "" and help and help ~= "" then
-            items[#items + 1] = { key = lhs, desc = help }
+        if not paired[name] then
+            local key = config.key(name)
+            local pair = config.keymap_pair(name)
+            if pair then
+                key = key .. "/" .. config.key(pair)
+            end
+            local help = config.keymap_help(name, context)
+            if key and key ~= "" and help and help ~= "" then
+                items[#items + 1] = { key = key, desc = help }
+            end
         end
     end
     return items
