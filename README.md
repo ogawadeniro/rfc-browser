@@ -1,308 +1,254 @@
-# Overview
+# RFC Browser
 
-A Neovim plugin for reading RFCs.
+Read RFC documents inside Neovim.
 
-Search, read, and bookmark RFCs, and keep multiple RFCs open in tabs at the same time.
+RFC Browser opens RFCs in a floating UI with browser-like tabs, a searchable
+home page, and a synchronized table of contents. It is designed to be used
+with a Nerd Font.
 
 ## Features
 
-- Search RFCs from the home page (by number or title)
-- Filter search results by status, stream, and obsoleted RFCs
-- Bookmark RFCs
-- Open RFCs from your recent history
+- Search the RFC index by number or title
+- Filter results by status, stream, and obsoleted RFCs
+- Read the body with a synchronized table of contents
+- Follow links to sections, references, other RFCs, and external URLs
 - Keep multiple RFCs open in tabs
-- Surround the whole RFCBrowser UI with a titled frame
-- Resize the whole RFCBrowser UI as a percentage of the editor
-- Fall back through XML → HTML → TXT for body content
-- Table of contents, section jumps, and reference links
-- Highlight BCP 14 keywords (MUST / SHOULD / MAY, etc.)
-- Highlight RFC references and Section / Appendix / Table / Figure references
-- Check index updates with ETags, falling back to cache when offline
-- Cache bodies explicitly with `C` (no automatic body caching by default)
+- Bookmark RFCs and reopen them from your recent history
+- Cache RFC bodies for offline reading
+- Jump back and forward through your reading history
+- Show every keymap for the current buffer with `g?`
 
-# Requirements
+## Requirements
 
 - Neovim 0.10 or later
 - `curl`
+- A Nerd Font (for the footer and status icons)
 
-# Usage
+## Installation
+
+With lazy.nvim:
+
+```lua
+{
+    "rfc-browser",
+    config = function()
+        require("rfc-browser").setup()
+    end,
+}
+```
+
+## Usage
 
 ```vim
 :RFCBrowser          " Open the home page
-:RFCBrowser home     " Open the home page
-:RFCBrowser 9110     " Open RFC 9110 in a new tab
+:RFCBrowser 9110     " Open RFC 9110
 :RFCBrowser RFC9110  " Same as above
-:RFCBrowser 2119 txt " Force TXT
-:RFCBrowser 2119 html " Force HTML
-:RFCBrowser refresh  " Re-render the current tab
+:RFCBrowser 2119 txt " Force the TXT format
+:RFCBrowser home     " Open the home page
 ```
 
-If the same RFC is already open in a tab, the existing tab is selected instead of opening a duplicate.
+If an RFC is already open, its tab is selected instead of opening a duplicate.
 
-# Home
+## Home
 
-Running `:RFCBrowser` with no arguments opens a browser-like home page. The search zone is on the left; bookmarks and recent RFCs are on the right. Initial focus is in the search prompt in normal mode.
+`:RFCBrowser` opens the home page. The search zone is on the left, and
+bookmarks and recent RFCs are on the right. The cursor starts in the search
+prompt in normal mode.
 
-## What You Can Do
+### Search
 
-- Type in the search prompt to filter RFC search results in real time
-- Search by exact or prefix RFC number
-- Fuzzy search by title (subsequence matching, prefix and word-start ranking)
-- Open the filter window with `f` to choose status/stream and hide obsoleted RFCs
-- Press `m` on a recent RFC to add it to bookmarks
-- Cached RFCs show a database icon in bookmarks and recent RFCs
-- Press `m` on a bookmark to remove it
+- Numbers match the RFC number exactly or by prefix (`911`, `9110`)
+- Text searches titles with fuzzy matching
+- Multiple words are combined with AND (`http semantics`)
+- Results are ranked by relevance
 
-## Keymaps
+### Filters
 
-| Key | Action |
-| --- | --- |
-| `<Tab>` / `<S-Tab>` | Move to the next / previous window |
-| `g?` | Show the keymap help |
-| `i` / `a` | Start editing the search prompt |
-| `s` | Move to the search prompt |
-| `<CR>` | In the prompt, move to search results; in lists, open the selected RFC |
-| `b` | Move to bookmarks |
-| `r` | Move to recent RFCs |
-| `f` | Open the filter window |
-| `m` | Add from recent RFCs; remove from bookmarks |
-| `gt` / `gT` | Move to the next / previous tab |
-| `q` / `<C-c>` | Close all windows and keep tab state |
-
-Pressing `q` closes the windows but keeps the tab state. Running `:RFCBrowser` again restores the tabs from before closing.
-
-Tab state is kept until Neovim exits. It is not persisted across sessions.
-
-## Filter Window
-
-`f` opens a floating filter window.
-
-| Key | Action |
-| --- | --- |
-| `j` / `k` | Move the cursor |
-| `Space` | Toggle the item under the cursor |
-| `Enter` | Apply and close |
-| `Esc` / `q` | Cancel |
-| `Clear filters` | Clear all filters and keep the window open |
-
-Available filters:
+Press `f` to open the filter window.
 
 - Status (multiple selection)
 - Stream (multiple selection)
 - Hide obsoleted RFCs
 
-The filter icon at the right edge of the search box shows whether filters are active.
+Press `Space` to toggle an item, `<CR>` to apply, and `<Esc>` or `q` to cancel.
+The icon at the right edge of the search box shows whether filters are active.
 
-- `󰈲`: filters are active
-- `󱓯`: no filters
+## Reading
 
-# Tabs
+The body and table of contents are displayed side by side. On narrow screens
+the table of contents is hidden and the body is prioritized.
 
-You can keep multiple RFCs open in browser-like tabs.
+The title shows the source format (`[XML]`, `[HTML]`, or `[TXT]`). A bookmark
+icon and a cache icon appear at the left edge of the title when the RFC is
+bookmarked or cached.
 
-- The tab bar appears at the top of RFCBrowser
-- The active tab uses the border color as its background; inactive tabs use a different background
-- Opening an already-open RFC switches to its existing tab
-- The maximum number of RFC tabs is controlled by `tab_limit` (default: 10)
-- When the limit is exceeded, the least recently used non-active tab is closed
+### Links
+
+Move the cursor onto a highlighted link and press `<CR>`.
+
+- Section, appendix, figure, and table references jump within the document
+- Reference entries jump to the reference list
+- RFC references open the RFC in a new tab
+- Plain-text RFC references such as `RFC 2119` are also linked
+- rfc-editor URLs open inside the plugin
+- Other URLs and mail addresses open in your browser or mail client
+
+Internal links and external links use different colors. A notification shows
+the destination after following a link.
+
+### BCP 14 keywords
+
+`MUST`, `SHOULD`, `MAY`, and the other BCP 14 keywords are highlighted in
+uppercase. Lowercase keywords are not highlighted. Keywords inside code and
+artwork are ignored.
+
+## Tabs
+
+- The tab bar is at the top of the window
+- The active tab uses the border color as its background
+- Opening an already-open RFC switches to its tab
+- `tab_limit` controls how many RFC tabs can be open (default: 10)
+- When the limit is exceeded, the least recently used tab is closed
+
+## Bookmarks and Recent RFCs
+
+- Press `m` on a recent RFC to add it to bookmarks
+- Press `m` on a bookmark to remove it
+- Cached RFCs show a `󰆓` icon at the left edge
+- Bookmarks and history are stored in `state_file`
+
+## Cache
+
+Press `C` to cache or remove the body of the current RFC. RFC Browser asks for
+confirmation before changing the cache.
+
+- Only explicitly cached bodies are saved
+- Cached bodies can be read without network access
+- Cached RFCs show a `󰆓` icon in the title and in the lists
+
+## Jump History
+
+Press `<C-b>` to go back and `<C-f>` to go forward. The history is shared
+across tabs, so you can return to the previous RFC and position.
+
+## Keymap Help
+
+Press `g?` in any RFC Browser window to show every keymap for the current
+buffer. Press `q`, `<Esc>`, or `g?` to close the help.
 
 ## Keymaps
 
-| Key | Action |
-| --- | --- |
-| `gt` | Next tab |
-| `gT` | Previous tab |
-| `x` | Close the current RFC tab |
-| `q` / `<C-c>` | Close all windows and keep tab state |
-| `gh` | Go to the Home tab |
-
-`x` is only available on RFC tabs, not on the Home tab.
-
-# RFC Reader
-
-The body and table of contents are displayed side by side in floating windows. When the screen is narrow, the table of contents is hidden and the body is prioritized.
-
-The body window title shows the source format.
-
-```
-RFC 9110 · HTTP Semantics  [XML]
-RFC 9110 · HTTP Semantics  [HTML] [cache]
-```
-
-## Keymaps (Body)
+### Home
 
 | Key | Action |
 | --- | --- |
-| `<CR>` | Jump to the link under the cursor |
-| `]]` | Next section |
-| `[[` | Previous section |
-| `<Tab>` / `<S-Tab>` | Focus the table of contents |
+| `i` / `a` | Start typing in the search prompt |
+| `<CR>` | Move to search results, or open the selected RFC in a list |
+| `<Tab>` / `<S-Tab>` | Switch windows |
+| `s` | Move to the search prompt |
+| `b` | Move to bookmarks |
+| `r` | Move to recent RFCs |
+| `f` | Open filters |
+| `m` | Add a bookmark from recent RFCs; remove a bookmark |
+| `gt` / `gT` | Next / previous tab |
+| `x` | Close the current tab |
+| `q` / `<C-c>` | Close all windows and keep the tab state |
 | `g?` | Show the keymap help |
+
+### Body
+
+| Key | Action |
+| --- | --- |
+| `<CR>` | Follow the link under the cursor |
+| `]]` / `[[` | Next / previous section |
+| `<Tab>` / `<S-Tab>` | Switch to the table of contents |
 | `<C-b>` / `<C-f>` | Jump back / forward |
 | `m` | Add or remove a bookmark |
-| `C` | Add or remove the body cache (with confirmation) |
-| `gt` / `gT` | Move to the next / previous tab |
+| `C` | Add or remove the body cache |
+| `gt` / `gT` | Next / previous tab |
 | `gh` | Go to the Home tab |
 | `x` | Close the current tab |
-| `q` / `<C-c>` | Close all windows and keep tab state |
+| `q` / `<C-c>` | Close all windows and keep the tab state |
+| `g?` | Show the keymap help |
 
-## Keymaps (Table of Contents)
+### Table of Contents
 
 | Key | Action |
 | --- | --- |
 | `<CR>` | Jump to the selected section |
 | `<Tab>` / `<S-Tab>` | Return to the body |
-| `g?` | Show the keymap help |
 | `<C-b>` / `<C-f>` | Jump back / forward |
-| `gt` / `gT` | Move to the next / previous tab |
+| `gt` / `gT` | Next / previous tab |
 | `gh` | Go to the Home tab |
-| `x` | Close the current tab |
-| `q` / `<C-c>` | Close all windows and keep tab state |
+| `q` / `<C-c>` | Close all windows and keep the tab state |
+| `g?` | Show the keymap help |
 
-## Links and Highlighting
+### Filters
 
-- Highlight links that can be followed with `<CR>`
-- Press `<CR>` on an RFC reference to open that RFC in a new tab
-- Plain-text RFC references (e.g. `RFC 2119`) are also linked
-- rfc-editor URLs also open inside the plugin
-- Show a notification after following a link
-- Internal and external links use different highlight colors
-- Highlight BCP 14 (RFC 2119 / RFC 8174) keywords
-  - `MUST` `MUST NOT` `REQUIRED` `SHALL` `SHALL NOT`
-  - `SHOULD` `SHOULD NOT` `RECOMMENDED` `NOT RECOMMENDED`
-  - `MAY` `OPTIONAL`
-- Only all-uppercase forms are highlighted (lowercase `must` is ignored)
-- Keyword highlighting is disabled inside code and artwork
+| Key | Action |
+| --- | --- |
+| `j` / `k` | Move the cursor |
+| `gg` / `G` | First / last item |
+| `Space` | Toggle the item |
+| `<CR>` | Apply and close |
+| `<Esc>` / `q` | Cancel |
 
-# Configuration
+## Configuration
 
 ```lua
 require("rfc-browser").setup({
     -- Cache directory
     cache_dir = vim.fn.stdpath("cache") .. "/rfc-browser",
-    -- HTTP timeout (seconds)
-    request_timeout = 60,
-    -- Body wrap width. nil follows the window width
-    -- If the requested width does not fit, hide the table of contents and prioritize the body
-    text_width = nil,
-    -- Size of the whole RFCBrowser UI as a percentage of the editor (default: 100)
+    -- Bookmark/history file. nil uses stdpath("data")/rfc-browser/state.json
+    state_file = nil,
+    -- Size of the whole UI as a percentage of the editor
     window_percent = 100,
+    -- Maximum number of open RFC tabs
+    tab_limit = 10,
     -- Number of recent RFCs to keep
     recent_limit = 10,
     -- Maximum number of search results
     search_limit = 30,
-    -- Maximum number of simultaneously open RFC tabs
-    tab_limit = 10,
-    -- Bookmark/history path. nil uses stdpath("data")/rfc-browser/state.json
-    state_file = nil,
+    -- Body wrap width. nil follows the window width
+    text_width = nil,
     -- Show status-of-memo / copyright, etc.
     show_boilerplate = false,
-    -- Sources
-    index_url = "https://www.rfc-editor.org/rfc-index.xml",
-    xml_url = function(number)
-        return ("https://www.rfc-editor.org/rfc/rfc%d.xml"):format(number)
-    end,
-    html_url = function(number)
-        return ("https://www.rfc-editor.org/rfc/rfc%d.html"):format(number)
-    end,
-    txt_url = function(number)
-        return ("https://www.rfc-editor.org/rfc/rfc%d.txt"):format(number)
-    end,
-    -- Buffer-local keymaps
+    -- HTTP timeout in seconds
+    request_timeout = 60,
+})
+```
+
+### Keymaps
+
+All keys are buffer-local and can be changed with `keymaps`.
+
+```lua
+require("rfc-browser").setup({
     keymaps = {
-        follow = {
-            key = "<CR>",
-            help = "follow link",
-            desc = "RFC: Follow link",
-            prompt = { help = "results", desc = "RFC: Search results" },
-            list = { help = "open", desc = "RFC: Open selected RFC" },
-            toc = { help = "jump", desc = "RFC: Jump to section" },
-        },
-        -- Show the keymap help for the current buffer
-        help = { key = "g?", help = "help", desc = "RFC: Keymap help" },
-        -- Open the filter window
-        filters = { key = "f", help = "filters", desc = "RFC: Filter by status" },
-        -- Move to the search prompt
-        search = {
-            key = "s",
-            help = "search",
-            desc = "RFC: Goto the search prompt",
-            prompt = { desc = "RFC: Search prompt" },
-        },
-        -- Move to the bookmarks list
-        bookmarks = { key = "b", help = "bookmarks", desc = "RFC: Bookmarks" },
-        -- Move to the recent RFC list
-        recent = { key = "r", help = "recent", desc = "RFC: Recent RFCs" },
-        -- Start typing in the search prompt
-        insert = { key = "i", help = "insert search", desc = "RFC: Insert search text" },
-        insert_alt = { key = "a", help = "insert search", desc = "RFC: Insert search text" },
-        next_section = { key = "]]", help = "next", desc = "RFC: Next section", pair = "prev_section" },
-        prev_section = { key = "[[", help = "prev", desc = "RFC: Previous section" },
-        -- Window movement
-        next_window = {
-            key = "<Tab>",
-            help = "switch window",
-            desc = "RFC: Next window",
-            pair = "prev_window",
-        },
-        prev_window = {
-            key = "<S-Tab>",
-            help = "switch window",
-            desc = "RFC: Previous window",
-        },
-        -- Jump history
-        history_back = { key = "<C-b>", help = "back", desc = "RFC: Jump back", pair = "history_forward" },
-        history_forward = { key = "<C-f>", help = "forward", desc = "RFC: Jump forward" },
-        -- Return to the Home tab
-        home = { key = "gh", help = "home", desc = "RFC: Go to Home tab" },
-        -- Tab operations
-        tab_next = { key = "gt", help = "next tab", desc = "RFC: Next tab", pair = "tab_prev" },
-        tab_prev = { key = "gT", help = "prev tab", desc = "RFC: Previous tab" },
-        tab_close = { key = "x", help = "close tab", desc = "RFC: Close tab" },
-        -- Close the whole RFCBrowser (tab state is kept)
-        close_all = { key = "q", help = "close", desc = "RFC: Close all windows", pair = "close_all_alt" },
-        close_all_alt = { key = "<C-c>", help = "close", desc = "RFC: Close all windows" },
-        -- Add/remove a bookmark
-        bookmark = {
-            key = "m",
-            help = "bookmark",
-            desc = "RFC: Toggle bookmark",
-            remove = { help = "remove bookmark", desc = "RFC: Remove bookmark" },
-            add = { help = "add bookmark", desc = "RFC: Add bookmark" },
-        },
-        -- Add/remove the body cache (with confirmation)
-        cache = { key = "C", help = "cache", desc = "RFC: Toggle body cache" },
+        filters = { key = "F" },
+        tab_close = { key = "X" },
     },
 })
 ```
 
-# Body Formats
+Each entry accepts:
 
-XML is richer than HTML for sections, references, and figures, so fall back in `xml -> html -> txt` order.
+- `key`: the key itself
+- `help`: the short label shown in the footer
+- `desc`: the description used by `g?` and the keymap
+- `pair`: another keymap name to show as `key/pair` in the footer
 
-- Use XML when the RFC has it
-- Use HTML when XML is unavailable
-- If the HTML is `<pre>`-only HTMLized text, display the HTML source as text
-- Use TXT when HTML cannot be fetched or has no content
-- The index continues to use XML as its source
+Buffer-specific descriptions can be added with `prompt`, `list`, `body`,
+`toc`, `remove`, and `add`.
 
-# Caching and Networking
+## Body Formats
 
-## Index
+RFC Browser uses XML when available, then HTML, then TXT. XML has the richest
+structure for sections, references, and figures.
 
-- Save the parsed index to `stdpath("cache")/rfc-browser/index.json`
-- Check for updates with ETags on the first use in a session
-- Do not re-fetch the index when it has not changed
-- Fall back to cache when the network request fails
+## Storage
 
-## Bodies
-
-- Do not automatically save bodies during normal fetching
-- Only save bodies explicitly cached with `C`
-- Use cached bodies without network access
-- Show `[cache]` in the title when a body was read from cache
-
-Storage locations:
+Cached bodies are stored under:
 
 ```
 stdpath("cache")/rfc-browser/
@@ -312,7 +258,7 @@ stdpath("cache")/rfc-browser/
   txt/rfc2119.txt
 ```
 
-Bookmarks and reading history are not cache; they are stored here:
+Bookmarks and reading history are stored in:
 
 ```
 stdpath("data")/rfc-browser/state.json
@@ -320,14 +266,10 @@ stdpath("data")/rfc-browser/state.json
 
 Networking uses `curl`.
 
-# RFC Sources
+## Sources
 
-- Index
-
-    <https://www.rfc-editor.org/rfc-index.xml>
-
-- Bodies
-
-    <https://www.rfc-editor.org/rfc/rfc9110.xml>
-    <https://www.rfc-editor.org/rfc/rfc9110.html>
-    <https://www.rfc-editor.org/rfc/rfc9110.txt>
+- Index: <https://www.rfc-editor.org/rfc-index.xml>
+- Bodies:
+  - <https://www.rfc-editor.org/rfc/rfc9110.xml>
+  - <https://www.rfc-editor.org/rfc/rfc9110.html>
+  - <https://www.rfc-editor.org/rfc/rfc9110.txt>
