@@ -34,6 +34,10 @@ t.eq(items[1].desc, "open", "items uses the configured help")
 local body_items = footer.items({ "next_window" }, "body")
 t.eq(body_items[1].desc, "toc", "items uses the context help")
 
+-- 既定の説明は switch window
+local default_items = footer.items({ "next_window" })
+t.eq(default_items[1].desc, "switch window", "items uses the default help")
+
 -- ペアのキーは1項目にまとめる
 local paired = footer.items({ "next_window", "prev_window" }, "body")
 t.eq(#paired, 1, "paired keys are merged")

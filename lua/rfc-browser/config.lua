@@ -51,7 +51,7 @@ M.defaults = {
         next_section = { key = "]]", help = "next", pair = "prev_section" },
         prev_section = { key = "[[", help = "prev" },
         -- ウィンドウ移動
-        next_window = { key = "<C-n>", help = "move window", pair = "prev_window", body = "toc", toc = "body" },
+        next_window = { key = "<C-n>", help = "switch window", pair = "prev_window", body = "toc", toc = "body" },
         prev_window = { key = "<C-p>", help = "previous window", body = "toc", toc = "body" },
         -- ジャンプ履歴
         history_back = { key = "<C-o>", help = "back", pair = "history_forward" },
