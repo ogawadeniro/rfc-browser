@@ -99,6 +99,8 @@ M.defaults = {
         },
         -- 本文キャッシュの追加・削除（確認プロンプトあり）
         cache = { key = "C", help = "cache", desc = "RFC: Toggle body cache" },
+        -- RFCメタデータと関連RFCの表示
+        meta = { key = "M", help = "metadata", desc = "RFC: Show RFC metadata" },
     },
 }
 

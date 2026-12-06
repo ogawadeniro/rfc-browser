@@ -15,6 +15,7 @@ Neovim Buffer / Window / Keymap / Highlight
 - Size the whole UI as a percentage of the editor with `window_percent` (default 100)
 - Always show key help at the bottom of the RFCBrowser windows
 - Display the body and table of contents side by side in floating windows (borders touch)
+- Show RFC metadata and related RFCs in a modal panel (`M`)
 - Hide the table of contents and prioritize the body when the screen is narrow
 - Keep the table of contents in sync with the body cursor
 - Use extmarks for headings, emphasis, links, and requirement keywords
@@ -40,7 +41,7 @@ RFC fetching, XML / HTML parsing, and data conversion
 
 - `lua/rfc-browser/core/fetch.lua`: HTTP fetching via curl
 - `lua/rfc-browser/core/cache.lua`: cache reads and writes
-- `lua/rfc-browser/core/index.lua`: index fetching, ETag checks, and search
+- `lua/rfc-browser/core/index.lua`: index fetching, ETag checks, search, and related-RFC lookup
 - `lua/rfc-browser/core/rfc.lua`: body fetching and XML → HTML → TXT fallback
 - `lua/rfc-browser/core/store.lua`: bookmarks and reading history
 - `lua/rfc-browser/core/fuzzy.lua`: fzy-style fuzzy matching with two-stage scoring
@@ -61,6 +62,7 @@ RFC fetching, XML / HTML parsing, and data conversion
 - `lua/rfc-browser/ui/home.lua`: home page
 - `lua/rfc-browser/ui/viewer.lua`: body + table of contents
 - `lua/rfc-browser/ui/filter.lua`: Status / Stream / Hide obsoleted filters
+- `lua/rfc-browser/ui/meta.lua`: RFC metadata and related RFCs
 - `lua/rfc-browser/ui/actions.lua`: jumps, links, bookmarks, and cache actions
 - `lua/rfc-browser/ui/footer.lua`: key help
 
@@ -110,6 +112,7 @@ Keymaps are defined as `{ key, help, desc }` tables in `config.keymaps`. `help` 
 - `b` / `r` / `f`: bookmarks / recent / filters (list windows and the search prompt)
 - The search prompt is a normal modifiable buffer; `x` and `s` are kept free for normal-mode editing
 - `m`: add/remove bookmark, `C`: add/remove cache
+- `M`: show RFC metadata and related RFCs
 
 ## Notifications
 
@@ -131,4 +134,3 @@ Coverage includes fuzzy search, link resolution and highlighting, jump history, 
 - Figure and table jump targets (highlight them once they are followable)
 - Full-text search
 - Bookmark reordering and tagging
-- Reverse reference lookup

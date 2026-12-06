@@ -12,6 +12,7 @@ with a Nerd Font.
 - Filter results by status, stream, and obsoleted RFCs
 - Read the body with a synchronized table of contents
 - Follow links to sections, references, other RFCs, and external URLs
+- Show RFC metadata and related RFCs (obsoletes / updates / reverse references)
 - Keep multiple RFCs open in tabs
 - Bookmark RFCs and reopen them from your recent history
 - Cache RFC bodies for offline reading
@@ -85,6 +86,16 @@ the table of contents is hidden and the body is prioritized.
 The title shows the source format (`[XML]`, `[HTML]`, or `[TXT]`). A bookmark
 icon and a cache icon appear at the left edge of the title when the RFC is
 bookmarked or cached.
+
+### Metadata
+
+Press `M` to open a metadata panel with the RFC's status, stream, publication
+date, authors, area, working group, DOI, page count, formats, and related RFCs.
+
+- `Obsoletes` / `Updates`: RFCs that this RFC replaces or updates
+- `Obsoleted by` / `Updated by`: RFCs that replace or update this RFC
+
+Move onto `RFC N` and press `<CR>` to open it. Press `q` or `<Esc>` to close.
 
 ### Links
 
@@ -173,6 +184,7 @@ table of contents windows.
 | `<C-b>` / `<C-f>` | Jump back / forward |
 | `m` | Add or remove a bookmark |
 | `C` | Add or remove the body cache |
+| `M` | Show RFC metadata and related RFCs |
 | `g<Tab>` / `g<S-Tab>` | Next / previous tab |
 | `gh` | Go to the Home tab |
 | `x` | Close the current tab |
@@ -186,6 +198,7 @@ table of contents windows.
 | `<CR>` | Jump to the selected section |
 | `<Tab>` / `<S-Tab>` | Return to the body |
 | `<C-b>` / `<C-f>` | Jump back / forward |
+| `M` | Show RFC metadata and related RFCs |
 | `g<Tab>` / `g<S-Tab>` | Next / previous tab |
 | `gh` | Go to the Home tab |
 | `q` / `<C-c>` | Close all windows and keep the tab state |
