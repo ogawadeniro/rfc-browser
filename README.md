@@ -65,6 +65,8 @@ the last check date.
 - Numbers match the RFC number exactly or by prefix (`911`, `9110`)
 - Text searches titles with fuzzy matching
 - Multiple words are combined with AND (`http semantics`)
+- Metadata prefixes filter by field: `author:`, `area:`, `wg:`, `doi:`, `status:`, `stream:`
+  - Examples: `author:fielding`, `author:"Dave Thaler"`, `status:standard 9110`
 - Matched characters are highlighted in the result titles
 - Results are ranked by relevance
 

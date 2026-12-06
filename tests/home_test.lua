@@ -20,7 +20,14 @@ store.add_recent(2119, "Key words for use in RFCs")
 store.toggle_bookmark(8446, "TLS 1.3")
 store.set_position(9110, { section_index = 3, section_label = "3.1", line = 42 })
 index._set({
-    ["9110"] = { number = 9110, title = "HTTP Semantics", status = "INTERNET STANDARD", stream = "IETF" },
+    ["9110"] = {
+        number = 9110,
+        title = "HTTP Semantics",
+        status = "INTERNET STANDARD",
+        stream = "IETF",
+        authors = { "R. Fielding" },
+        wg = "httpbis",
+    },
     ["9111"] = { number = 9111, title = "HTTP/1.1", status = "PROPOSED STANDARD", stream = "IETF" },
     ["2119"] = { number = 2119, title = "Key words for use in RFCs", status = "BEST CURRENT PRACTICE", stream = "IETF" },
     ["8446"] = { number = 8446, title = "TLS 1.3", status = "PROPOSED STANDARD", stream = "IETF" },
@@ -283,6 +290,15 @@ local long_line = find_line(buf_lines(state.results_buf), "RFC 9999")
 t.ok(long_line, "long title result")
 t.ok(has_hl_mark(state.results_buf, "RfcBrowserHomeMatch", long_line - 1, 12, 16),
     "visible match is highlighted when another token is truncated")
+
+-- メタデータ接頭辞でも検索でき、タイトル語の強調は残ること
+home._set_query(state, "author:fielding")
+t.ok(find_line(buf_lines(state.results_buf), "RFC 9110"), "author prefix finds RFC")
+home._set_query(state, "author:fielding http")
+local author_http_line = find_line(buf_lines(state.results_buf), "RFC 9110")
+t.ok(author_http_line, "author and title query finds RFC")
+t.ok(has_hl_mark(state.results_buf, "RfcBrowserHomeMatch", author_http_line - 1, 12, 16),
+    "title term is still highlighted")
 home._set_query(state, "http")
 
 -- f でフィルターを選択できること

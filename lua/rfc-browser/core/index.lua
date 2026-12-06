@@ -464,6 +464,80 @@ function M.streams()
     return out
 end
 
+-- メタデータ検索で使う接頭辞と値の取得
+local SEARCH_FIELDS = {
+    author = function(entry)
+        if type(entry.authors) ~= "table" then
+            return ""
+        end
+        return table.concat(entry.authors, ", ")
+    end,
+    area = function(entry)
+        return entry.area or ""
+    end,
+    wg = function(entry)
+        return entry.wg or ""
+    end,
+    doi = function(entry)
+        return entry.doi or ""
+    end,
+    status = function(entry)
+        return entry_status(entry) or ""
+    end,
+    stream = function(entry)
+        return entry.stream or ""
+    end,
+}
+SEARCH_FIELDS.authors = SEARCH_FIELDS.author
+
+-- ダブルクォートを考慮してクエリをトークンへ分割する
+local function tokenize_query(q)
+    local tokens, buf, quoted = {}, {}, false
+    for i = 1, #q do
+        local c = q:sub(i, i)
+        if c == '"' then
+            quoted = not quoted
+        elseif not quoted and c:match("%s") then
+            if #buf > 0 then
+                tokens[#tokens + 1] = table.concat(buf)
+                buf = {}
+            end
+        else
+            buf[#buf + 1] = c
+        end
+    end
+    if #buf > 0 then
+        tokens[#tokens + 1] = table.concat(buf)
+    end
+    return tokens
+end
+
+-- クエリをメタデータ条件・タイトル語・番号へ分解する
+local function parse_query(q)
+    local parts = { fields = {}, text = {}, numbers = {} }
+    for _, raw in ipairs(tokenize_query(q)) do
+        local token = raw:gsub("^[Rr][Ff][Cc]%s*", "")
+        if token ~= "" then
+            local name, value = token:match("^([%a][%w_-]*):(.*)$")
+            local field = name and name:lower()
+            if field and SEARCH_FIELDS[field] and value ~= "" then
+                parts.fields[#parts.fields + 1] = { name = field, value = value:lower() }
+            elseif token:match("^%d+$") then
+                parts.numbers[#parts.numbers + 1] = token
+            else
+                parts.text[#parts.text + 1] = token
+            end
+        end
+    end
+    return parts
+end
+
+-- クエリの分解結果を返す（ハイライト表示用）
+function M.query_parts(query)
+    local q = vim.trim(tostring(query or "")):gsub("^[Rr][Ff][Cc]%s*", "")
+    return parse_query(q)
+end
+
 -- クエリに一致するエントリを検索する
 -- 数字ならRFC番号、それ以外はタイトルの単語一致で探す
 -- opts.statuses: ステータスの配列（OR）
@@ -481,6 +555,21 @@ function M.search(query, limit, opts)
     local streams = value_set(opts.streams)
     local hide_obsoleted = opts.hide_obsoleted == true
 
+    local q = vim.trim(tostring(query or ""))
+    if q == "" then
+        return {}
+    end
+    -- "RFC9110" のような入力を番号として扱えるようにする
+    q = q:gsub("^[Rr][Ff][Cc]%s*", "")
+    if q == "" then
+        return {}
+    end
+
+    local parts = parse_query(q)
+    if #parts.fields == 0 and #parts.text == 0 and #parts.numbers == 0 then
+        return {}
+    end
+
     local function matches(entry)
         if next(statuses) then
             local status = entry_status(entry)
@@ -497,56 +586,67 @@ function M.search(query, limit, opts)
         if hide_obsoleted and is_obsoleted(entry) then
             return false
         end
+        -- メタデータ接頭辞の条件
+        for _, filter in ipairs(parts.fields) do
+            local value = SEARCH_FIELDS[filter.name](entry) or ""
+            if not tostring(value):lower():find(filter.value, 1, true) then
+                return false
+            end
+        end
+        -- 番号の前方一致条件
+        for _, number in ipairs(parts.numbers) do
+            if tostring(entry.number):sub(1, #number) ~= number then
+                return false
+            end
+        end
         return true
-    end
-
-    local q = vim.trim(tostring(query or ""))
-    if q == "" then
-        return {}
-    end
-    -- "RFC9110" のような入力を番号として扱えるようにする
-    q = q:gsub("^[Rr][Ff][Cc]%s*", "")
-    if q == "" then
-        return {}
     end
 
     limit = limit or 30
     local results = {}
     local seen = {}
+    local text_query = table.concat(parts.text, " ")
 
     -- 完全一致の番号は最優先
-    local exact = entries[q]
-    if exact and matches(exact) then
-        results[#results + 1] = exact
-        seen[exact.number] = true
+    if #parts.numbers == 1 then
+        local exact = entries[parts.numbers[1]]
+        local text_ok = text_query == ""
+            or fuzzy.match_query(text_query, exact and exact.title or "") ~= nil
+        if exact and text_ok and matches(exact) then
+            results[#results + 1] = exact
+            seen[exact.number] = true
+        end
     end
 
     local list = {}
-    if q:match("^%d+$") then
-        -- 番号の前方一致（例: 911 -> 911, 9110..）
+    if text_query == "" then
+        -- 番号・メタデータだけの検索
         for _, entry in pairs(entries) do
             if not seen[entry.number] and matches(entry) then
-                local number = tostring(entry.number)
-                if number:sub(1, #q) == q then
-                    list[#list + 1] = entry
-                end
+                list[#list + 1] = entry
             end
         end
-        -- 桁数が近い順、同じなら番号順
-        table.sort(list, function(a, b)
-            local la = #tostring(a.number)
-            local lb = #tostring(b.number)
-            if la ~= lb then
-                return la < lb
-            end
-            return a.number < b.number
-        end)
+        if #parts.numbers > 0 then
+            -- 桁数が近い順、同じなら番号順
+            table.sort(list, function(a, b)
+                local la = #tostring(a.number)
+                local lb = #tostring(b.number)
+                if la ~= lb then
+                    return la < lb
+                end
+                return a.number < b.number
+            end)
+        else
+            table.sort(list, function(a, b)
+                return a.number < b.number
+            end)
+        end
     else
         -- まず粗いスコアで候補を絞り、上位だけ精密スコアで並べ替える
         local candidates = {}
         for _, entry in pairs(entries) do
             if not seen[entry.number] and matches(entry) then
-                local coarse = fuzzy.coarse_match_query(q, entry.title or "")
+                local coarse = fuzzy.coarse_match_query(text_query, entry.title or "")
                 if coarse then
                     candidates[#candidates + 1] = { entry = entry, coarse = coarse }
                 end
@@ -564,7 +664,7 @@ function M.search(query, limit, opts)
         local refined = {}
         for index = 1, refine_count do
             local entry = candidates[index].entry
-            local score = fuzzy.match_query(q, entry.title or "")
+            local score = fuzzy.match_query(text_query, entry.title or "")
             if score then
                 refined[#refined + 1] = { entry = entry, score = score }
             end

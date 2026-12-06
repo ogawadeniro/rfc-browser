@@ -72,6 +72,8 @@ RFC fetching, XML / HTML parsing, and data conversion
 - Numeric query: exact or prefix match on the RFC number
 - Text query: fzy-style fuzzy match on titles (subsequence matching)
 - Multiple words: AND across words, order independent
+- Metadata prefixes: `author:` / `area:` / `wg:` / `doi:` / `status:` / `stream:` filter entries (case-insensitive substring, quotes allow spaces)
+- Remaining words search titles and numbers
 - Rank by score; ties are ordered by RFC number
 - Two-stage scoring: a coarse greedy score narrows all entries, then a precise DP scores the top candidates
 - Per-title prepare cache (lowercased chars and match bonuses) avoids rebuilding on every keystroke
