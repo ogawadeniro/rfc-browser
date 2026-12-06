@@ -175,6 +175,7 @@ buffer. Press `q`, `<Esc>`, or `g?` to close the help.
 | `r` | Move to recent RFCs |
 | `f` | Open filters |
 | `m` | Add a bookmark from recent RFCs; remove a bookmark |
+| `C` | Add or remove the body cache in bookmarks / recent RFCs |
 | `g<Tab>` / `g<S-Tab>` | Next / previous tab |
 | `q` / `<C-c>` | Close all windows and keep the tab state |
 | `g?` | Show the keymap help |

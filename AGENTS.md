@@ -115,7 +115,7 @@ Keymaps are defined as `{ key, help, desc }` tables in `config.keymaps`. `help` 
 - `s`: focus the search prompt (list windows)
 - `b` / `r` / `f`: bookmarks / recent / filters (list windows and the search prompt)
 - The search prompt is a normal modifiable buffer; `x` and `s` are kept free for normal-mode editing
-- `m`: add/remove bookmark, `C`: add/remove cache
+- `m`: add/remove bookmark, `C`: add/remove cache (body, Bookmarks, and Recent)
 - `M`: show RFC metadata and related RFCs
 
 ## Notifications

@@ -130,6 +130,19 @@ function M.has_body_cache_for(number)
     return false
 end
 
+-- 指定したRFC番号の本文キャッシュをすべて削除する
+function M.clear_body_cache(number)
+    local removed = false
+    for _, format in ipairs({ "xml", "html", "txt" }) do
+        local key = body_key(number, format)
+        if cache.exists(key) then
+            cache.remove(key)
+            removed = true
+        end
+    end
+    return removed
+end
+
 -- 現在の本文をキャッシュへ保存する
 function M.cache_body(doc)
     if not doc or not doc.cache_key or not doc.raw then
