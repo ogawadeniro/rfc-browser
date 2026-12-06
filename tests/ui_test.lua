@@ -132,6 +132,11 @@ t.ok(footer_text:find("bookmark", 1, true), "footer shows bookmark key")
 t.ok(footer_text:find("cache", 1, true), "footer shows cache key")
 t.eq(vim.api.nvim_buf_line_count(state.footer.buf), 2, "footer has two lines")
 t.eq(footer_cfg.height, 2, "footer window is two lines")
+local footer_lines = vim.api.nvim_buf_get_lines(state.footer.buf, 0, -1, false)
+t.ok(footer_lines[1]:find("close tab", 1, true), "close tab is on the first footer line")
+t.ok(not footer_lines[2]:find("close tab", 1, true), "close tab is not on the second footer line")
+t.ok(footer_lines[1]:find("close browser", 1, true) < footer_lines[1]:find("close tab", 1, true),
+    "close browser comes before close tab")
 
 -- 本文と目次が両方フローティングウィンドウであること
 local body_cfg = vim.api.nvim_win_get_config(state.body_win)
