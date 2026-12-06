@@ -481,12 +481,6 @@ local SEARCH_FIELDS = {
     doi = function(entry)
         return entry.doi or ""
     end,
-    status = function(entry)
-        return entry_status(entry) or ""
-    end,
-    stream = function(entry)
-        return entry.stream or ""
-    end,
 }
 SEARCH_FIELDS.authors = SEARCH_FIELDS.author
 
