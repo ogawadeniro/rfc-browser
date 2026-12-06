@@ -113,6 +113,17 @@ local win = vim.api.nvim_get_current_win()
 t.ok(win ~= parent and vim.api.nvim_win_is_valid(win), "metadata window opens")
 t.eq(vim.api.nvim_buf_get_lines(0, 0, -1, false)[1], "RFC 100  Old Protocol", "panel title")
 
+-- ヘルプは1行で、g? / <CR> / <Esc>/q の順に並ぶこと
+local panel = meta._current()
+local help_lines = vim.api.nvim_buf_get_lines(panel.help.buf, 0, -1, false)
+t.eq(#help_lines, 1, "metadata help has one line")
+t.eq(panel.help.height, 1, "metadata help height is one")
+local help_text = help_lines[1]
+t.ok(help_text:find("help", 1, true) < help_text:find("open RFC", 1, true),
+    "help comes before open RFC")
+t.ok(help_text:find("open RFC", 1, true) < help_text:find("close", 1, true),
+    "open RFC comes before close")
+
 -- リンクのハイライトが値の先頭から始まること
 local link_mark = nil
 for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })) do

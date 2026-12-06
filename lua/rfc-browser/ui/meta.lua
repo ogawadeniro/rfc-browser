@@ -287,13 +287,11 @@ function M.open(viewer_state)
         row = row + height + 2,
         col = col,
         width = width,
-        height = 2,
+        height = 1,
         rows = {
             {
-                { key = "<CR>", desc = "open RFC" },
                 { key = "g?", desc = "help" },
-            },
-            {
+                { key = "<CR>", desc = "open RFC" },
                 { key = "<Esc>/q", desc = "close" },
             },
         },
@@ -340,6 +338,11 @@ end
 -- テスト用に内容を組み立てる
 function M._build(doc, width)
     return build(doc, width)
+end
+
+-- テスト用に表示中のパネルを返す
+function M._current()
+    return current
 end
 
 return M
