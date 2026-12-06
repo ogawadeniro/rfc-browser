@@ -30,7 +30,6 @@ local function define_highlights()
         RfcBrowserHomeHint = "Comment",
         RfcBrowserHomeNumber = "@markup.link",
         RfcBrowserHomeMatch = "Search",
-        RfcBrowserFilterIcon = "Comment",
         RfcBrowserCacheIcon = "DiagnosticOk",
     }
     for name, link in pairs(groups) do
@@ -39,6 +38,31 @@ local function define_highlights()
 end
 
 define_highlights()
+
+-- フィルターアイコンをタブのアクティブ / 非アクティブ色に合わせる
+local function define_filter_icon_highlights()
+    require("rfc-browser.ui.tabbar")
+    local active = vim.api.nvim_get_hl(0, { name = "RfcBrowserTabActive" })
+    local inactive = vim.api.nvim_get_hl(0, { name = "RfcBrowserTabInactive" })
+    local active_color = active.bg or active.fg
+    local inactive_color = inactive.bg or inactive.fg
+
+    if active_color then
+        vim.api.nvim_set_hl(0, "RfcBrowserFilterIconActive", { fg = active_color, default = true })
+    else
+        vim.api.nvim_set_hl(0, "RfcBrowserFilterIconActive", { link = "Comment", default = true })
+    end
+    if inactive_color then
+        vim.api.nvim_set_hl(0, "RfcBrowserFilterIconInactive", { fg = inactive_color, default = true })
+    else
+        vim.api.nvim_set_hl(0, "RfcBrowserFilterIconInactive", { link = "Comment", default = true })
+    end
+end
+
+define_filter_icon_highlights()
+vim.api.nvim_create_autocmd("ColorScheme", {
+    callback = define_filter_icon_highlights,
+})
 
 -- 画面サイズから各ゾーンの配置を計算する
 local function compute_layout()
@@ -358,7 +382,13 @@ end
 
 -- 検索窓の右端に出すフィルターアイコン
 local function filter_icon(state)
-    return filters_active(state) and "󰈲" or "󱓯"
+    -- アイコンの形は変えず、色だけで状態を示す
+    return "󰈲"
+end
+
+-- フィルター状態に応じたハイライトグループ
+local function filter_icon_hl(state)
+    return filters_active(state) and "RfcBrowserFilterIconActive" or "RfcBrowserFilterIconInactive"
 end
 
 -- 検索窓の入力行の右端にフィルターアイコンを表示する
@@ -369,7 +399,7 @@ local function update_filter_icon(state)
     end
     vim.api.nvim_buf_clear_namespace(buf, filter_namespace, 0, -1)
     pcall(vim.api.nvim_buf_set_extmark, buf, filter_namespace, 0, 0, {
-        virt_text = { { filter_icon(state), "RfcBrowserFilterIcon" } },
+        virt_text = { { filter_icon(state), filter_icon_hl(state) } },
         virt_text_pos = "right_align",
         priority = 200,
     })
