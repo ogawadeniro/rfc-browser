@@ -445,10 +445,13 @@ local function update_results(state)
     end
 
     if query == "" then
-        hint("Type a search query")
-        hint("e.g. 9110 / http semantics")
-        lines[#lines + 1] = ""
-        hint("Metadata: author: / area: / wg: / doi:")
+        hint("Type a search query.")
+        hint("Press " .. config.key("filters") .. " key to set up filters.")
+        hint("You can specify metadata using the following prefixes.")
+        hint("    author: area: wg: doi:")
+        hint("e.g.")
+        hint("    http semantics")
+        hint("    http author:notting")
         local meta = index.metadata()
         local updated = format_date(meta.updated_at)
         local checked = format_date(meta.checked_at)
