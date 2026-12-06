@@ -207,20 +207,6 @@ t.ok(recent_line, "recent entry")
 t.eq(state.recent_lines[recent_line], 9110, "recent number")
 
 -- 読書位置があるRFCには続きアイコンを出すこと
-local function resume_icon_count(buf)
-    local count = 0
-    for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, -1, 0, -1, { details = true })) do
-        for _, chunk in ipairs(mark[4].virt_text or {}) do
-            if chunk[1] == "↩" then
-                count = count + 1
-            end
-        end
-    end
-    return count
-end
-t.eq(resume_icon_count(state.recent_buf), 1, "recent entry shows the resume icon")
-t.eq(resume_icon_count(state.bookmarks_buf), 0, "bookmark without a position has no icon")
-
 -- Recent から開くと保存位置を渡すこと
 local open_module = require("rfc-browser")
 local original_open = open_module.open

@@ -34,7 +34,7 @@ RFC rendering, table of contents, and references
 - Keep figures (artwork) and tables unwrapped
 - Resolve `xref` to section numbers and reference labels
 - Highlight only followable links; xrefs without a target (e.g. figures, tables) are not highlighted
-- Save the reading position per RFC on tab switch and exit; resume from Recent / Bookmarks with `↩`
+- Save the reading position per RFC on tab switch and exit; resume from Recent / Bookmarks
 
 ## Core
 

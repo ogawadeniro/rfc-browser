@@ -86,9 +86,9 @@ The icon at the right edge of the search box shows whether filters are active.
 The body and table of contents are displayed side by side. On narrow screens
 the table of contents is hidden and the body is prioritized.
 
-The reading position is saved when you switch tabs or quit Neovim. Recent RFCs
-and bookmarks with a saved position show a `↩` icon at the right edge. Open
-them from the list with `<CR>` to jump back to the saved section.
+The reading position is saved when you switch tabs or quit Neovim. Open a
+recent RFC or bookmark from the list with `<CR>` to jump back to the saved
+section.
 
 The title shows the source format (`[XML]`, `[HTML]`, or `[TXT]`). A bookmark
 icon and a cache icon appear at the left edge of the title when the RFC is

@@ -30,7 +30,6 @@ local function define_highlights()
         RfcBrowserHomeHint = "Comment",
         RfcBrowserHomeNumber = "@markup.link",
         RfcBrowserHomeMatch = "Search",
-        RfcBrowserResumeIcon = "DiagnosticInfo",
         RfcBrowserFilterIcon = "Comment",
         RfcBrowserCacheIcon = "DiagnosticOk",
     }
@@ -215,7 +214,7 @@ local function apply_marks(buf, marks)
 end
 
 -- エントリ一覧を描画する
-local function render_entries(buf, win, entries, lines_map, width, empty_text, with_positions)
+local function render_entries(buf, win, entries, lines_map, width, empty_text)
     local lines, marks = {}, {}
     for key in pairs(lines_map) do
         lines_map[key] = nil
@@ -225,7 +224,6 @@ local function render_entries(buf, win, entries, lines_map, width, empty_text, w
         lines[1] = "  " .. (empty_text or "(none yet)")
         marks[1] = { line = 1, col = 0, end_col = #lines[1], hl = "RfcBrowserHomeHint" }
     else
-        local positions = with_positions and store.positions() or {}
         for _, entry in ipairs(entries) do
             local cached = rfc.has_body_cache_for(entry.number)
             local icon = cached and "󰆓 " or "  "
@@ -247,14 +245,6 @@ local function render_entries(buf, win, entries, lines_map, width, empty_text, w
                 end_col = 6 + #tostring(entry.number),
                 hl = "RfcBrowserHomeNumber",
             }
-            if with_positions and positions[tostring(entry.number)] then
-                marks[#marks + 1] = {
-                    line = #lines,
-                    virt_text = { { "↩", "RfcBrowserResumeIcon" } },
-                    virt_text_pos = "right_align",
-                    priority = 60,
-                }
-            end
             lines_map[#lines] = entry.number
         end
     end
@@ -283,8 +273,7 @@ local function render_bookmarks(state)
         store.bookmarks(),
         state.bookmark_lines,
         width,
-        "(none yet)",
-        true
+        "(none yet)"
     )
 end
 
@@ -300,8 +289,7 @@ local function render_recent(state)
         store.recent(),
         state.recent_lines,
         width,
-        "(none yet)",
-        true
+        "(none yet)"
     )
 end
 
