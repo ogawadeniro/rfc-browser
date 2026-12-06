@@ -89,6 +89,8 @@ local obsolete_line = find_line(lines, "Obsoletes")
 local link40 = link_for(links, 40)
 t.ok(link40, "obsoletes link")
 t.eq(link40.line, obsolete_line, "obsoletes link line")
+t.eq(link40.start_col, 14, "obsoletes link starts at the value column")
+t.eq(link40.end_col, 20, "obsoletes link ends after the number")
 t.ok(link_for(links, 50), "updates link")
 t.ok(link_for(links, 200), "obsoleted by link")
 t.ok(link_for(links, 300), "updated by link")
@@ -101,9 +103,20 @@ local win = vim.api.nvim_get_current_win()
 t.ok(win ~= parent and vim.api.nvim_win_is_valid(win), "metadata window opens")
 t.eq(vim.api.nvim_buf_get_lines(0, 0, -1, false)[1], "RFC 100  Old Protocol", "panel title")
 
+-- リンクのハイライトが値の先頭から始まること
+local link_mark = nil
+for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })) do
+    if mark[4].hl_group == "RfcBrowserMetaLink"
+        and mark[2] == obsolete_line - 1 and mark[3] == 14 then
+        link_mark = mark
+    end
+end
+t.ok(link_mark, "link highlight starts at the value column")
+t.eq(link_mark[4].end_col, 20, "link highlight ends after the number")
+
 -- 関連RFCの上で <CR> を押すとそのRFCを開くこと
 local link200 = link_for(links, 200)
-vim.api.nvim_win_set_cursor(win, { link200.line, link200.start_col - 1 })
+vim.api.nvim_win_set_cursor(win, { link200.line, link200.start_col })
 local opened = nil
 local rfc_browser = require("rfc-browser")
 local original_open = rfc_browser.open

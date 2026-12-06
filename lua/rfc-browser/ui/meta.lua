@@ -92,6 +92,7 @@ local function build(doc, width)
 
         local parts = {}
         local positions = {}
+        -- 0始まりのバイト桁（extmark の col と同じ基準）
         local col = LABEL_WIDTH
         for i, number in ipairs(numbers) do
             if i > 1 then
@@ -171,7 +172,7 @@ end
 -- カーソル下の関連RFCを返す
 local function link_at(panel, line, col)
     for _, link in ipairs(panel.links) do
-        if link.line == line and col >= link.start_col - 1 and col < link.end_col - 1 then
+        if link.line == line and col >= link.start_col and col < link.end_col then
             return link
         end
     end
@@ -259,8 +260,8 @@ function M.open(viewer_state)
         })
     end
     for _, link in ipairs(links) do
-        pcall(vim.api.nvim_buf_set_extmark, buf, namespace, link.line - 1, link.start_col - 1, {
-            end_col = link.end_col - 1,
+        pcall(vim.api.nvim_buf_set_extmark, buf, namespace, link.line - 1, link.start_col, {
+            end_col = link.end_col,
             hl_group = "RfcBrowserMetaLink",
             priority = 30,
         })
