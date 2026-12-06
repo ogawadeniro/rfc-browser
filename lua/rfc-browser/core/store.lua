@@ -4,7 +4,7 @@ local config = require("rfc-browser.config")
 local M = {}
 
 -- 保存形式のバージョン（構造を変えたら上げる）
-local VERSION = 1
+local VERSION = 2
 
 -- 保存先のパスを返す
 local function state_path()
@@ -14,7 +14,24 @@ end
 
 -- 空の状態を作る
 local function empty_state()
-    return { version = VERSION, bookmarks = {}, recent = {} }
+    return { version = VERSION, bookmarks = {}, recent = {}, positions = {} }
+end
+
+-- 読書位置を安全な形へ整える
+local function normalize_position(value)
+    if type(value) ~= "table" then
+        return nil
+    end
+    local line = tonumber(value.line)
+    if not line or line < 1 then
+        return nil
+    end
+    return {
+        section_index = tonumber(value.section_index) or 1,
+        section_label = tostring(value.section_label or ""),
+        line = math.floor(line),
+        ts = tonumber(value.ts) or 0,
+    }
 end
 
 -- 数値のRFC番号へ正規化する
@@ -51,6 +68,14 @@ local function normalize(data)
                 title = tostring(entry.title or ""),
                 ts = tonumber(entry.ts) or 0,
             }
+        end
+    end
+
+    for key, value in pairs(type(data.positions) == "table" and data.positions or {}) do
+        local number = normalize_number(key)
+        local position = normalize_position(value)
+        if number and position then
+            out.positions[tostring(number)] = position
         end
     end
 
@@ -97,6 +122,35 @@ end
 -- ブックマークの一覧を返す
 function M.bookmarks()
     return M.load().bookmarks
+end
+
+-- 読書位置の一覧を返す
+function M.positions()
+    return M.load().positions
+end
+
+-- 指定したRFCの読書位置を返す
+function M.position(number)
+    number = normalize_number(number)
+    if not number then
+        return nil
+    end
+    return M.load().positions[tostring(number)]
+end
+
+-- 読書位置を保存する
+function M.set_position(number, value)
+    number = normalize_number(number)
+    local position = normalize_position(value)
+    if not number or not position then
+        return nil
+    end
+    position.ts = os.time()
+
+    local data = M.load()
+    data.positions[tostring(number)] = position
+    M.save(data)
+    return position
 end
 
 -- 最近開いたRFCの先頭へ追加する（重複は先頭へ移動）

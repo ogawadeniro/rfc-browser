@@ -65,6 +65,10 @@ function M.open(input, opts)
                 viewer.sync_toc(state.body_buf, opts.line)
             end
         end
+        -- 一覧から開いた場合は保存した読書位置へ移動する
+        if opts.position and entry and entry.kind == "rfc" then
+            viewer.restore_position(entry.state, opts.position)
+        end
     end)
 end
 

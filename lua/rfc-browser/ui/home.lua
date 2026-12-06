@@ -30,6 +30,7 @@ local function define_highlights()
         RfcBrowserHomeHint = "Comment",
         RfcBrowserHomeNumber = "@markup.link",
         RfcBrowserHomeMatch = "Search",
+        RfcBrowserResumeIcon = "DiagnosticInfo",
         RfcBrowserFilterIcon = "Comment",
         RfcBrowserCacheIcon = "DiagnosticOk",
     }
@@ -201,16 +202,20 @@ end
 local function apply_marks(buf, marks)
     vim.api.nvim_buf_clear_namespace(buf, namespace, 0, -1)
     for _, mark in ipairs(marks) do
-        pcall(vim.api.nvim_buf_set_extmark, buf, namespace, mark.line - 1, mark.col or 0, {
-            end_col = mark.end_col,
-            hl_group = mark.hl,
-            priority = mark.priority or 100,
-        })
+        local opts = { priority = mark.priority or 100 }
+        if mark.virt_text then
+            opts.virt_text = mark.virt_text
+            opts.virt_text_pos = mark.virt_text_pos
+        else
+            opts.end_col = mark.end_col
+            opts.hl_group = mark.hl
+        end
+        pcall(vim.api.nvim_buf_set_extmark, buf, namespace, mark.line - 1, mark.col or 0, opts)
     end
 end
 
 -- エントリ一覧を描画する
-local function render_entries(buf, win, entries, lines_map, width, empty_text)
+local function render_entries(buf, win, entries, lines_map, width, empty_text, with_positions)
     local lines, marks = {}, {}
     for key in pairs(lines_map) do
         lines_map[key] = nil
@@ -220,6 +225,7 @@ local function render_entries(buf, win, entries, lines_map, width, empty_text)
         lines[1] = "  " .. (empty_text or "(none yet)")
         marks[1] = { line = 1, col = 0, end_col = #lines[1], hl = "RfcBrowserHomeHint" }
     else
+        local positions = with_positions and store.positions() or {}
         for _, entry in ipairs(entries) do
             local cached = rfc.has_body_cache_for(entry.number)
             local icon = cached and "󰆓 " or "  "
@@ -241,6 +247,14 @@ local function render_entries(buf, win, entries, lines_map, width, empty_text)
                 end_col = 6 + #tostring(entry.number),
                 hl = "RfcBrowserHomeNumber",
             }
+            if with_positions and positions[tostring(entry.number)] then
+                marks[#marks + 1] = {
+                    line = #lines,
+                    virt_text = { { "↩", "RfcBrowserResumeIcon" } },
+                    virt_text_pos = "right_align",
+                    priority = 60,
+                }
+            end
             lines_map[#lines] = entry.number
         end
     end
@@ -269,7 +283,8 @@ local function render_bookmarks(state)
         store.bookmarks(),
         state.bookmark_lines,
         width,
-        "(none yet)"
+        "(none yet)",
+        true
     )
 end
 
@@ -285,7 +300,8 @@ local function render_recent(state)
         store.recent(),
         state.recent_lines,
         width,
-        "(none yet)"
+        "(none yet)",
+        true
     )
 end
 
@@ -616,14 +632,23 @@ local function cycle(state, direction)
 end
 
 -- 選択中のRFCを開く
-local function open_entry(state, number)
+local function open_entry(state, number, resume)
     if not number then
         util.notify("No RFC under the cursor", vim.log.levels.INFO)
         return
     end
 
+    -- 一覧から開いたときは保存した読書位置へ復元する
+    local opts
+    if resume then
+        local position = store.position(number)
+        if position then
+            opts = { position = position }
+        end
+    end
+
     -- 新しいタブで開く（同じRFCが開いていれば切り替わる）
-    require("rfc-browser").open(number)
+    require("rfc-browser").open(number, opts)
 end
 
 -- カーソル下のエントリ番号を返す
@@ -709,7 +734,8 @@ local function set_list_keymaps(state, buf, kind)
     end, { buffer = buf, nowait = true, desc = desc.help })
 
     vim.keymap.set("n", km.follow, function()
-        open_entry(state, cursor_number(lines_map))
+        -- ブックマークと履歴からは続きの位置で開く
+        open_entry(state, cursor_number(lines_map), kind == "bookmarks" or kind == "recent")
     end, { buffer = buf, nowait = true, desc = desc.follow })
 
     vim.keymap.set("n", km.search, function()

@@ -594,6 +594,11 @@ function M.deactivate(state)
 
     if state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
         state.cursor = vim.api.nvim_win_get_cursor(state.body_win)
+        -- 読書位置を保存する
+        local position = M.position(state.body_buf, state.cursor[1])
+        if position then
+            require("rfc-browser.core.store").set_position(state.doc.number, position)
+        end
         pcall(vim.api.nvim_win_close, state.body_win, true)
     end
     if state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) then
@@ -690,6 +695,67 @@ function M.sync_toc(buf, line)
     if vim.api.nvim_get_current_win() ~= state.toc_win then
         pcall(vim.api.nvim_win_set_cursor, state.toc_win, { index, 0 })
     end
+end
+
+-- 現在の読書位置を返す
+function M.position(buf, line)
+    local state = states[buf]
+    if not state then
+        return nil
+    end
+    if not line then
+        if state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
+            line = vim.api.nvim_win_get_cursor(state.body_win)[1]
+        else
+            line = state.cursor[1]
+        end
+    end
+    line = math.max(tonumber(line) or 1, 1)
+
+    local sections = (state.result and state.result.sections) or {}
+    local index = 1
+    for i, section in ipairs(sections) do
+        if section.line <= line then
+            index = i
+        else
+            break
+        end
+    end
+    local section = sections[index]
+    local label = section and util.format_section_number(section.number, section.depth) or nil
+    if not label or label == "" then
+        label = section and section.title or ""
+    end
+
+    return {
+        section_index = index,
+        section_label = label,
+        line = line,
+    }
+end
+
+-- 保存した読書位置へ移動する
+function M.restore_position(state, position)
+    if not state or not position then
+        return false
+    end
+    if not state.body_win or not vim.api.nvim_win_is_valid(state.body_win) then
+        return false
+    end
+
+    local line = tonumber(position.line) or 1
+    local sections = (state.result and state.result.sections) or {}
+    local section = sections[tonumber(position.section_index) or 1]
+    if section and section.line then
+        line = section.line
+    end
+
+    local count = vim.api.nvim_buf_line_count(state.body_buf)
+    line = math.min(math.max(line, 1), math.max(count, 1))
+    pcall(vim.api.nvim_win_set_cursor, state.body_win, { line, 0 })
+    state.cursor = { line, 0 }
+    M.sync_toc(state.body_buf, line)
+    return true
 end
 
 -- 表示を閉じる
@@ -829,6 +895,23 @@ vim.api.nvim_create_autocmd("BufWipeout", {
             footer_ui.close(state.footer)
             if state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) then
                 pcall(vim.api.nvim_win_close, state.toc_win, true)
+            end
+        end
+    end,
+})
+
+-- 終了時にアクティブなRFCの読書位置を保存する
+vim.api.nvim_create_autocmd("VimLeavePre", {
+    callback = function()
+        local store = require("rfc-browser.core.store")
+        for buf, state in pairs(states) do
+            if state.active and state.doc and state.body_win
+                and vim.api.nvim_win_is_valid(state.body_win) then
+                local line = vim.api.nvim_win_get_cursor(state.body_win)[1]
+                local position = M.position(buf, line)
+                if position then
+                    store.set_position(state.doc.number, position)
+                end
             end
         end
     end,
