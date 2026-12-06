@@ -467,9 +467,10 @@ local function update_results(state)
             hint("No matching RFCs")
         else
             local width = state.layout.results.width - 2
-            -- 番号検索用に "RFC" 接頭辞を落としておく
-            local q = vim.trim(query):gsub("^[Rr][Ff][Cc]%s*", "")
-            local number_query = q:match("^%d+$")
+            -- メタデータ接頭辞を除いた、タイトル検索語と番号
+            local parts = index.query_parts(query)
+            local title_query = table.concat(parts.text, " ")
+            local number_query = parts.numbers[1]
             for _, entry in ipairs(entries) do
                 local prefix = ("  RFC %-4d  "):format(entry.number)
                 local remain = math.max(width - vim.fn.strdisplaywidth(prefix) - 1, 8)
@@ -489,7 +490,10 @@ local function update_results(state)
                 if body ~= entry.title then
                     visible_len = #body - #"…"
                 end
-                local positions = fuzzy.query_match_positions(q, entry.title or "")
+                local positions = {}
+                if title_query ~= "" then
+                    positions = fuzzy.query_match_positions(title_query, entry.title or "")
+                end
                 for _, range in ipairs(match_ranges(positions, visible_len)) do
                     marks[#marks + 1] = {
                         line = row,
