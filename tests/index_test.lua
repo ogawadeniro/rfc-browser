@@ -67,6 +67,15 @@ t.eq(index.search("author:fielding 9110")[1].number, 9110, "metadata and number"
 t.eq(#index.search("author:fielding 9111"), 0, "metadata and other number")
 t.eq(#index.search("zzz 9110"), 0, "number with missing title")
 
+-- 補完候補の値
+local wg_values = index.field_values("wg")
+t.eq(#wg_values, 1, "wg candidate count")
+t.eq(wg_values[1], "httpbis", "wg candidate value")
+t.eq(index.field_values("authors")[1], index.field_values("author")[1], "authors alias")
+t.ok(#index.field_values("author") >= 3, "author candidates")
+t.eq(index.field_values("area")[1], "wit", "area candidate")
+t.eq(#index.field_values("unknown"), 0, "unknown field has no candidates")
+
 -- ステータスで絞り込む
 local standard = index.search("http", nil, { status = "INTERNET STANDARD" })
 t.eq(#standard, 1, "status filter count")

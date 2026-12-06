@@ -28,7 +28,9 @@ index._set({
         status = "INTERNET STANDARD",
         stream = "IETF",
         authors = { "R. Fielding" },
+        area = "wit",
         wg = "httpbis",
+        doi = "10.17487/RFC9110",
     },
     ["9111"] = { number = 9111, title = "HTTP/1.1", status = "PROPOSED STANDARD", stream = "IETF" },
     ["2119"] = { number = 2119, title = "Key words for use in RFCs", status = "BEST CURRENT PRACTICE", stream = "IETF" },
@@ -137,6 +139,25 @@ t.ok(buf_lines(state.footer.buf)[1]:find("switch window", 1, true), "common foot
 t.ok(table.concat(buf_lines(state.footer.buf), "\n"):find("results", 1, true), "prompt footer line")
 t.eq(vim.api.nvim_get_current_win(), state.prompt_win, "initial focus is prompt")
 t.eq(vim.api.nvim_get_mode().mode, "n", "initial prompt mode is normal")
+t.ok(vim.bo[state.prompt_buf].completeopt:find("noinsert", 1, true),
+    "prompt completion does not insert automatically")
+
+-- メタデータ接頭辞の補完
+local wg_completion = home._completion("http wg:h", #"http wg:h")
+t.ok(wg_completion, "wg completion exists")
+t.eq(wg_completion.field, "wg", "wg completion field")
+t.eq(wg_completion.start_col, 9, "wg completion start column")
+t.eq(wg_completion.items[1], "httpbis", "wg completion item")
+t.ok(home._completion("wg:", #"wg:"), "empty wg completion")
+local author_completion = home._completion("author:field", #"author:field")
+t.eq(author_completion.items[1], '"R. Fielding"', "spaced author is quoted")
+local quoted_completion = home._completion('author:"R. F', #'author:"R. F')
+t.eq(quoted_completion.start_col, 9, "quoted author start column")
+t.eq(quoted_completion.items[1], 'R. Fielding"', "quoted author closes the quote")
+t.eq(home._completion("doi:", #"doi:"), nil, "doi needs a prefix")
+t.eq(home._completion("doi:10.", #"doi:10.").items[1], "10.17487/RFC9110", "doi completion")
+t.eq(home._completion("http", #"http"), nil, "plain text has no completion")
+t.eq(home._completion("unknown:value", #"unknown:value"), nil, "unknown prefix has no completion")
 
 -- index のメタデータが空の検索結果に表示されること
 local empty_lines = buf_lines(state.results_buf)
