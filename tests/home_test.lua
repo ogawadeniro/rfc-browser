@@ -18,6 +18,7 @@ local home = require("rfc-browser.ui.home")
 store.add_recent(9110, "HTTP Semantics")
 store.add_recent(2119, "Key words for use in RFCs")
 store.toggle_bookmark(8446, "TLS 1.3")
+store.set_position(9110, { section_index = 3, section_label = "3.1", line = 42 })
 index._set({
     ["9110"] = { number = 9110, title = "HTTP Semantics", status = "INTERNET STANDARD", stream = "IETF" },
     ["9111"] = { number = 9111, title = "HTTP/1.1", status = "PROPOSED STANDARD", stream = "IETF" },
@@ -197,6 +198,36 @@ local recent_lines = buf_lines(state.recent_buf)
 local recent_line = find_line(recent_lines, "RFC 9110")
 t.ok(recent_line, "recent entry")
 t.eq(state.recent_lines[recent_line], 9110, "recent number")
+
+-- 読書位置があるRFCには続きアイコンを出すこと
+local function resume_icon_count(buf)
+    local count = 0
+    for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(buf, -1, 0, -1, { details = true })) do
+        for _, chunk in ipairs(mark[4].virt_text or {}) do
+            if chunk[1] == "↩" then
+                count = count + 1
+            end
+        end
+    end
+    return count
+end
+t.eq(resume_icon_count(state.recent_buf), 1, "recent entry shows the resume icon")
+t.eq(resume_icon_count(state.bookmarks_buf), 0, "bookmark without a position has no icon")
+
+-- Recent から開くと保存位置を渡すこと
+local open_module = require("rfc-browser")
+local original_open = open_module.open
+local opened = nil
+open_module.open = function(number, opts)
+    opened = { number = number, opts = opts }
+end
+vim.api.nvim_set_current_win(state.recent_win)
+vim.api.nvim_win_set_cursor(state.recent_win, { recent_line, 0 })
+press("<CR>")
+open_module.open = original_open
+t.eq(opened.number, 9110, "recent opens the selected RFC")
+t.eq(opened.opts.position.section_index, 3, "recent passes the saved position")
+vim.api.nvim_set_current_win(state.prompt_win)
 
 -- 検索語を入れると結果が絞り込まれること
 home._set_query(state, "http")

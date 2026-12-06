@@ -53,6 +53,20 @@ t.eq(store.remove_bookmark(1), false, "remove_bookmark missing")
 t.eq(store.bookmarks()[1].number, 2119, "bookmark persisted")
 t.eq(store.recent()[1].number, 4, "recent persisted")
 
+-- 読書位置の保存
+t.eq(store.position(9110), nil, "position empty")
+local saved_position = store.set_position(9110, {
+    section_index = 3,
+    section_label = "3.1",
+    line = 42,
+})
+t.ok(saved_position, "position saved")
+t.eq(store.position(9110).line, 42, "position line")
+t.eq(store.position(9110).section_index, 3, "position section index")
+t.eq(store.position(9110).section_label, "3.1", "position section label")
+t.eq(store.positions()["9110"].line, 42, "positions map")
+t.eq(store.set_position(9110, { line = 0 }), nil, "invalid position ignored")
+
 -- 壊れたJSONでも空の状態で動くこと
 local fd = assert(io.open(state_file, "wb"))
 fd:write("{ not json")

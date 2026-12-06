@@ -33,6 +33,7 @@ RFC rendering, table of contents, and references
 - Keep figures (artwork) and tables unwrapped
 - Resolve `xref` to section numbers and reference labels
 - Highlight only followable links; xrefs without a target (e.g. figures, tables) are not highlighted
+- Save the reading position per RFC on tab switch and exit; resume from Recent / Bookmarks with `↩`
 
 ## Core
 
@@ -42,7 +43,7 @@ RFC fetching, XML / HTML parsing, and data conversion
 - `lua/rfc-browser/core/cache.lua`: cache reads and writes
 - `lua/rfc-browser/core/index.lua`: index fetching, ETag checks, and search
 - `lua/rfc-browser/core/rfc.lua`: body fetching and XML → HTML → TXT fallback
-- `lua/rfc-browser/core/store.lua`: bookmarks and reading history
+- `lua/rfc-browser/core/store.lua`: bookmarks, reading history, and reading positions
 - `lua/rfc-browser/core/fuzzy.lua`: fzy-style fuzzy matching with two-stage scoring
 - `lua/rfc-browser/core/link.lua`: link resolution and internal/external classification
 - `lua/rfc-browser/xml/parser.lua`: dependency-free XML parser
