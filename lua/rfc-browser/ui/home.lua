@@ -447,6 +447,9 @@ local function update_results(state)
     if query == "" then
         hint("Type a search query")
         hint("e.g. 9110 / http semantics")
+        lines[#lines + 1] = ""
+        hint("Metadata: author: / area: / wg:")
+        hint("          doi: / status: / stream:")
         local meta = index.metadata()
         local updated = format_date(meta.updated_at)
         local checked = format_date(meta.checked_at)

@@ -129,6 +129,8 @@ t.eq(vim.api.nvim_get_mode().mode, "n", "initial prompt mode is normal")
 local empty_lines = buf_lines(state.results_buf)
 t.ok(find_line(empty_lines, "Index updated 2026-11-28"), "index updated date")
 t.ok(find_line(empty_lines, "Last checked 2026-12-05"), "index checked date")
+t.ok(find_line(empty_lines, "Metadata: author: / area: / wg:"), "metadata search help")
+t.ok(find_line(empty_lines, "doi: / status: / stream:"), "metadata search help continuation")
 
 -- index の更新通知でメタデータが描き直されること
 index._set_source({
@@ -246,6 +248,7 @@ local result_line = find_line(result_lines, "RFC 9110  HTTP Semantics")
 t.ok(result_line, "result line")
 t.eq(state.result_lines[result_line], 9110, "result number")
 t.eq(find_line(result_lines, "Index updated"), nil, "metadata hidden while searching")
+t.eq(find_line(result_lines, "Metadata: author:"), nil, "search help hidden while searching")
 
 -- マッチしたタイトル部分が強調されること
 local function find_hl_marks(buf, hl)
