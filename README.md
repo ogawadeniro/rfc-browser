@@ -60,8 +60,8 @@ prompt in normal mode.
 When the search box is empty, the results area shows the index update date and
 the last check date.
 
-Long titles are not truncated. Move the cursor to the right (`$`, `l`, ...) to
-scroll horizontally and read the rest.
+Long titles are wrapped. Continuation lines are indented to the title column so
+each entry stays easy to scan.
 
 ### Search
 

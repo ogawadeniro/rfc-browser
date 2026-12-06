@@ -54,6 +54,17 @@ local function find_line(lines, needle)
     end
 end
 
+-- 折り返されたエントリのタイトルを連結する
+local function entry_text(lines, start_line, indent)
+    local parts = { lines[start_line]:sub(indent + 1) }
+    local i = start_line + 1
+    while i <= #lines and lines[i]:sub(1, indent) == string.rep(" ", indent) do
+        parts[#parts + 1] = lines[i]:sub(indent + 1)
+        i = i + 1
+    end
+    return table.concat(parts)
+end
+
 -- ウィンドウタイトルを文字列として取り出す
 local function win_title(win)
     local chunks = vim.api.nvim_win_get_config(win).title or {}
@@ -209,10 +220,14 @@ local recent_line = find_line(recent_lines, "RFC 9110")
 t.ok(recent_line, "recent entry")
 t.eq(state.recent_lines[recent_line], 9110, "recent number")
 
--- 長いタイトルも省略しないこと
+-- 長いタイトルも折り返して、継続行をインデントすること
 local long_recent_line = find_line(recent_lines, "RFC 7000")
 t.ok(long_recent_line, "long recent entry")
-t.ok(recent_lines[long_recent_line]:find(long_recent_title, 1, true), "recent title is not truncated")
+t.eq(entry_text(recent_lines, long_recent_line, 12), long_recent_title,
+    "recent title wraps with a hanging indent")
+t.ok(recent_lines[long_recent_line + 1]
+    and recent_lines[long_recent_line + 1]:sub(1, 12) == string.rep(" ", 12),
+    "recent continuation is indented")
 
 -- Recent から開くと保存位置を渡すこと
 local open_module = require("rfc-browser")
@@ -278,21 +293,21 @@ local number_line = find_line(buf_lines(state.results_buf), "RFC 9110")
 t.ok(has_hl_mark(state.results_buf, "RfcBrowserHomeMatch", number_line - 1, 6, 9),
     "number prefix is highlighted")
 
--- 長いタイトルは省略せず、横スクロールで全体を見られること
+-- 長いタイトルは折り返し、継続行をタイトル開始位置に揃えること
 home._set_query(state, "http zzz")
 local long_line = find_line(buf_lines(state.results_buf), "RFC 9999")
 t.ok(long_line, "long title result")
-local long_result = buf_lines(state.results_buf)[long_line]
-t.ok(long_result:find("zzz", 1, true), "long result title is not truncated")
-t.eq(vim.wo[state.results_win].wrap, false, "results do not wrap")
-vim.api.nvim_set_current_win(state.results_win)
-vim.api.nvim_win_set_cursor(state.results_win, { long_line, 0 })
-vim.cmd("normal! $")
-vim.cmd("redraw")
-t.ok(vim.fn.winsaveview().leftcol > 0, "results scroll horizontally")
-vim.api.nvim_set_current_win(state.prompt_win)
+local long_lines = buf_lines(state.results_buf)
+local long_title = "HTTP " .. string.rep("x", 200) .. " zzz"
+t.eq(entry_text(long_lines, long_line, 12), long_title, "long result wraps with a hanging indent")
+t.ok(long_lines[long_line + 1]
+    and long_lines[long_line + 1]:sub(1, 12) == string.rep(" ", 12),
+    "result continuation is indented")
+t.eq(state.result_lines[long_line], 9999, "first wrapped line selects the RFC")
+t.eq(state.result_lines[long_line + 1], 9999, "continuation line selects the RFC")
+t.eq(find_line(long_lines, "…"), nil, "long result is not truncated")
 t.ok(has_hl_mark(state.results_buf, "RfcBrowserHomeMatch", long_line - 1, 12, 16),
-    "visible match is highlighted in a long title")
+    "match is highlighted in a wrapped title")
 
 -- メタデータ接頭辞でも検索でき、タイトル語の強調は残ること
 home._set_query(state, "author:fielding")

@@ -213,8 +213,43 @@ local function apply_marks(buf, marks)
     end
 end
 
+-- 表示幅でテキストを折り返す（単語境界は考慮しない）
+-- 戻り値は { text = 行, start_byte = 元テキスト内の開始バイト位置 } の配列
+local function wrap_text(text, width)
+    local out = {}
+    if width <= 0 then
+        return { { text = text, start_byte = 1 } }
+    end
+
+    local chunk = {}
+    local chunk_width = 0
+    local start_byte = 1
+    local byte_pos = 1
+    local count = vim.fn.strchars(text)
+    for i = 0, count - 1 do
+        local ch = vim.fn.strcharpart(text, i, 1)
+        local cw = vim.fn.strdisplaywidth(ch)
+        if chunk_width > 0 and chunk_width + cw > width then
+            out[#out + 1] = { text = table.concat(chunk), start_byte = start_byte }
+            chunk = {}
+            chunk_width = 0
+            start_byte = byte_pos
+        end
+        chunk[#chunk + 1] = ch
+        chunk_width = chunk_width + cw
+        byte_pos = byte_pos + #ch
+    end
+    if #chunk > 0 then
+        out[#out + 1] = { text = table.concat(chunk), start_byte = start_byte }
+    end
+    if #out == 0 then
+        out[1] = { text = "", start_byte = 1 }
+    end
+    return out
+end
+
 -- エントリ一覧を描画する
-local function render_entries(buf, win, entries, lines_map, empty_text)
+local function render_entries(buf, win, entries, lines_map, width, empty_text)
     local lines, marks = {}, {}
     for key in pairs(lines_map) do
         lines_map[key] = nil
@@ -227,25 +262,32 @@ local function render_entries(buf, win, entries, lines_map, empty_text)
         for _, entry in ipairs(entries) do
             local cached = rfc.has_body_cache_for(entry.number)
             local icon = cached and "󰆓 " or "  "
-            -- 長いタイトルは省略せず、横スクロールで全体を見られるようにする
             local prefix = icon .. ("RFC %-4d  "):format(entry.number)
-            local line = prefix .. (entry.title or "")
-            lines[#lines + 1] = line
-            if cached then
-                marks[#marks + 1] = {
-                    line = #lines,
-                    col = 0,
-                    end_col = #"󰆓",
-                    hl = "RfcBrowserCacheIcon",
-                }
+            local indent = vim.fn.strdisplaywidth(prefix)
+            -- 長いタイトルは折り返し、継続行はタイトル開始位置に揃える
+            local chunks = wrap_text(entry.title or "", math.max(width - indent, 1))
+            for i, chunk in ipairs(chunks) do
+                local line = (i == 1) and (prefix .. chunk.text)
+                    or (string.rep(" ", indent) .. chunk.text)
+                lines[#lines + 1] = line
+                if i == 1 then
+                    if cached then
+                        marks[#marks + 1] = {
+                            line = #lines,
+                            col = 0,
+                            end_col = #"󰆓",
+                            hl = "RfcBrowserCacheIcon",
+                        }
+                    end
+                    marks[#marks + 1] = {
+                        line = #lines,
+                        col = 2,
+                        end_col = 6 + #tostring(entry.number),
+                        hl = "RfcBrowserHomeNumber",
+                    }
+                end
+                lines_map[#lines] = entry.number
             end
-            marks[#marks + 1] = {
-                line = #lines,
-                col = 2,
-                end_col = 6 + #tostring(entry.number),
-                hl = "RfcBrowserHomeNumber",
-            }
-            lines_map[#lines] = entry.number
         end
     end
 
@@ -266,11 +308,13 @@ local function render_bookmarks(state)
     if not state.bookmarks_buf or not vim.api.nvim_buf_is_valid(state.bookmarks_buf) then
         return
     end
+    local width = state.layout.bookmarks.width - 2
     render_entries(
         state.bookmarks_buf,
         state.bookmarks_win,
         store.bookmarks(),
         state.bookmark_lines,
+        width,
         "(none yet)"
     )
 end
@@ -280,11 +324,13 @@ local function render_recent(state)
     if not state.recent_buf or not vim.api.nvim_buf_is_valid(state.recent_buf) then
         return
     end
+    local width = state.layout.recent.width - 2
     render_entries(
         state.recent_buf,
         state.recent_win,
         store.recent(),
         state.recent_lines,
+        width,
         "(none yet)"
     )
 end
@@ -475,45 +521,68 @@ local function update_results(state)
             local parts = index.query_parts(query)
             local title_query = table.concat(parts.text, " ")
             local number_query = parts.numbers[1]
+            local width = state.layout.results.width - 2
             for _, entry in ipairs(entries) do
                 local prefix = ("  RFC %-4d  "):format(entry.number)
-                -- 長いタイトルは省略せず、横スクロールで全体を見られるようにする
-                local line = prefix .. (entry.title or "")
-                lines[#lines + 1] = line
-                local row = #lines
-                marks[#marks + 1] = {
-                    line = row,
-                    col = 2,
-                    end_col = 6 + #tostring(entry.number),
-                    hl = "RfcBrowserHomeNumber",
-                }
-                -- タイトル内のマッチ部分を強調する
+                local indent = vim.fn.strdisplaywidth(prefix)
+                local title = entry.title or ""
+
+                -- タイトル内のマッチ位置を折り返し前のバイト位置で求める
                 local positions = {}
                 if title_query ~= "" then
-                    positions = fuzzy.query_match_positions(title_query, entry.title or "")
+                    positions = fuzzy.query_match_positions(title_query, title)
                 end
-                for _, range in ipairs(match_ranges(positions, #(entry.title or ""))) do
-                    marks[#marks + 1] = {
-                        line = row,
-                        col = #prefix + range[1] - 1,
-                        end_col = #prefix + range[2],
-                        hl = "RfcBrowserHomeMatch",
-                        priority = 110,
-                    }
+                local ranges = match_ranges(positions, #title)
+
+                -- 長いタイトルは折り返し、継続行はタイトル開始位置に揃える
+                local chunks = wrap_text(title, math.max(width - indent, 1))
+                for i, chunk in ipairs(chunks) do
+                    local line = (i == 1) and (prefix .. chunk.text)
+                        or (string.rep(" ", indent) .. chunk.text)
+                    lines[#lines + 1] = line
+                    local row = #lines
+
+                    if i == 1 then
+                        marks[#marks + 1] = {
+                            line = row,
+                            col = 2,
+                            end_col = 6 + #tostring(entry.number),
+                            hl = "RfcBrowserHomeNumber",
+                        }
+                    end
+
+                    -- マッチ範囲を折り返し後の行と桁へ変換する
+                    local base = (i == 1) and #prefix or indent
+                    local chunk_start = chunk.start_byte
+                    local chunk_end = chunk.start_byte + #chunk.text - 1
+                    for _, range in ipairs(ranges) do
+                        local first = math.max(range[1], chunk_start)
+                        local last = math.min(range[2], chunk_end)
+                        if first <= last then
+                            marks[#marks + 1] = {
+                                line = row,
+                                col = base + (first - chunk_start),
+                                end_col = base + (last - chunk_start + 1),
+                                hl = "RfcBrowserHomeMatch",
+                                priority = 110,
+                            }
+                        end
+                    end
+
+                    -- 数字クエリはRFC番号の一致部分も強調する
+                    if i == 1 and number_query then
+                        local number = tostring(entry.number)
+                        local count = math.min(#number_query, #number)
+                        marks[#marks + 1] = {
+                            line = row,
+                            col = 6,
+                            end_col = 6 + count,
+                            hl = "RfcBrowserHomeMatch",
+                            priority = 110,
+                        }
+                    end
+                    state.result_lines[row] = entry.number
                 end
-                -- 数字クエリはRFC番号の一致部分も強調する
-                if number_query then
-                    local number = tostring(entry.number)
-                    local count = math.min(#number_query, #number)
-                    marks[#marks + 1] = {
-                        line = row,
-                        col = 6,
-                        end_col = 6 + count,
-                        hl = "RfcBrowserHomeMatch",
-                        priority = 110,
-                    }
-                end
-                state.result_lines[row] = entry.number
             end
         end
         title = (" Search Results (%d) "):format(#entries)
