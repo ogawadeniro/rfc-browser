@@ -452,6 +452,47 @@ press("m")
 t.eq(store.is_bookmarked(9110), false, "bookmark m removes")
 t.eq(find_line(buf_lines(state.bookmarks_buf), "RFC 9110"), nil, "bookmark list updated after remove")
 
+-- Bookmarks / Recent から C でキャッシュを切り替えられること
+local rfc_module = require("rfc-browser.core.rfc")
+local original_rfc_load = rfc_module.load
+local original_confirm = vim.fn.confirm
+rfc_module.load = function(number, _, cb)
+    cb(nil, {
+        number = number,
+        cache_key = ("xml/rfc%d.xml"):format(number),
+        raw = "<rfc/>",
+    })
+end
+vim.fn.confirm = function()
+    return 1
+end
+
+for _, case in ipairs({
+    { win = state.recent_win, buf = state.recent_buf, number = 9110 },
+    { win = state.bookmarks_win, buf = state.bookmarks_buf, number = 8446 },
+}) do
+    local line = find_line(buf_lines(case.buf), ("RFC %d"):format(case.number))
+    t.ok(line, ("RFC%d list entry"):format(case.number))
+    vim.api.nvim_set_current_win(case.win)
+    vim.api.nvim_win_set_cursor(case.win, { line, 0 })
+
+    press("C")
+    t.ok(cache.exists(("xml/rfc%d.xml"):format(case.number)),
+        ("RFC%d cached from list"):format(case.number))
+    t.ok(buf_lines(case.buf)[line]:find("󰆓", 1, true),
+        ("RFC%d cache icon shown"):format(case.number))
+
+    press("C")
+    t.eq(cache.exists(("xml/rfc%d.xml"):format(case.number)), false,
+        ("RFC%d cache removed from list"):format(case.number))
+    t.ok(not buf_lines(case.buf)[line]:find("󰆓", 1, true),
+        ("RFC%d cache icon removed"):format(case.number))
+end
+
+rfc_module.load = original_rfc_load
+vim.fn.confirm = original_confirm
+vim.api.nvim_set_current_win(state.prompt_win)
+
 -- 結果からRFCを開く（実際の読み込みは差し替える）
 local app = require("rfc-browser")
 local original_open = app.open

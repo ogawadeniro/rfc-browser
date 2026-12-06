@@ -344,6 +344,7 @@ local function update_footer(state)
     local names = { "filters", "follow" }
     if win == state.bookmarks_win or win == state.recent_win then
         names[#names + 1] = "bookmark"
+        names[#names + 1] = "cache"
     end
     local second = footer_ui.items(names, context)
     footer_ui.set_rows(state.footer, { first, second })
@@ -1075,6 +1076,54 @@ local function remove_bookmark_from_list(state)
     update_footer(state)
 end
 
+-- 一覧から本文キャッシュを追加・削除する
+local function toggle_cache_from_list(state, number)
+    if not number then
+        util.notify("No RFC under the cursor", vim.log.levels.INFO)
+        return
+    end
+
+    local function refresh()
+        render_bookmarks(state)
+        render_recent(state)
+        update_footer(state)
+    end
+
+    if rfc.has_body_cache_for(number) then
+        local choice = vim.fn.confirm(("Remove the cached body for RFC%d?"):format(number), "&Yes\n&No", 1)
+        if choice ~= 1 or states[state.buf] ~= state then
+            return
+        end
+        if rfc.clear_body_cache(number) then
+            util.notify(("Removed the body cache for RFC%d"):format(number), vim.log.levels.INFO)
+        end
+        refresh()
+        return
+    end
+
+    local choice = vim.fn.confirm(("Cache the body for RFC%d?"):format(number), "&Yes\n&No", 1)
+    if choice ~= 1 or states[state.buf] ~= state then
+        return
+    end
+
+    util.notify(("Caching RFC%d..."):format(number), vim.log.levels.INFO)
+    rfc.load(number, {}, function(err, doc)
+        if states[state.buf] ~= state then
+            return
+        end
+        if err then
+            util.notify(err, vim.log.levels.ERROR)
+            return
+        end
+        if rfc.cache_body(doc) then
+            util.notify(("Cached the body for RFC%d"):format(number), vim.log.levels.INFO)
+        else
+            util.notify(("Failed to cache RFC%d"):format(number), vim.log.levels.ERROR)
+        end
+        refresh()
+    end)
+end
+
 -- Homeタブのqは、RFCBrowser全体を閉じる（タブ状態は保持）
 local function close_all_tabs()
     require("rfc-browser.ui.tabs").close_all()
@@ -1152,6 +1201,13 @@ local function set_list_keymaps(state, buf, kind)
         vim.keymap.set("n", km.bookmark, function()
             add_bookmark_from_recent(state)
         end, { buffer = buf, nowait = true, desc = desc.bookmark })
+    end
+
+    -- Bookmarks / Recent からも本文キャッシュを切り替えられるようにする
+    if kind == "bookmarks" or kind == "recent" then
+        vim.keymap.set("n", km.cache, function()
+            toggle_cache_from_list(state, cursor_number(lines_map))
+        end, { buffer = buf, nowait = true, desc = desc.cache })
     end
 end
 

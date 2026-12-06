@@ -47,6 +47,14 @@ t.eq(rfc.cache_body(first), true, "cache body")
 t.eq(cache.exists("xml/rfc9999.xml"), true, "body cache exists")
 t.eq(first.from_cache, true, "doc marked as cached")
 
+-- 指定したRFCのキャッシュをまとめて削除できること
+cache.write("xml/rfc8888.xml", "xml")
+cache.write("txt/rfc8888.txt", "txt")
+t.eq(rfc.clear_body_cache(8888), true, "clear body cache")
+t.eq(cache.exists("xml/rfc8888.xml"), false, "xml cache cleared")
+t.eq(cache.exists("txt/rfc8888.txt"), false, "txt cache cleared")
+t.eq(rfc.clear_body_cache(8888), false, "clear missing body cache")
+
 -- 次回は通信せずキャッシュを使うこと
 fetch.fetch = function(_, cb)
     fetch_calls = fetch_calls + 1
