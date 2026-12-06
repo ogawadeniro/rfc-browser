@@ -89,6 +89,16 @@ local function filter_icon(state)
     return details.virt_text[1][1]
 end
 
+-- 検索窓のフィルターアイコンのハイライトを取り出す
+local function filter_icon_hl(state)
+    local ns = vim.api.nvim_create_namespace("rfc-browser-home-filter")
+    local marks = vim.api.nvim_buf_get_extmarks(state.prompt_buf, ns, 0, -1, { details = true })
+    if not marks[1] then
+        return ""
+    end
+    return marks[1][4].virt_text[1][2]
+end
+
 local function press(keys)
     vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes(keys, true, false, true), "x", false)
 end
@@ -104,6 +114,8 @@ t.ok(state, "home state")
 t.eq(vim.api.nvim_win_get_config(state.prompt_win).relative, "editor", "prompt is floating")
 t.eq(vim.api.nvim_win_get_config(state.prompt_win).zindex, 20, "prompt is in the content layer")
 t.eq(vim.api.nvim_win_get_config(state.prompt_win).height, 1, "prompt is one line")
+t.eq(filter_icon(state), "󰈲", "filter icon is visible at startup")
+t.eq(filter_icon_hl(state), "RfcBrowserFilterIconInactive", "filter icon starts inactive")
 
 -- 行指向の貼り付けで複数行になっても1行に戻る
 vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { "http", "semantics" })
@@ -332,7 +344,8 @@ press("f")
 filter_ui.open = original_filter_open
 t.eq(#state.filters.statuses, 1, "status filter selected")
 t.eq(state.filters.statuses[1], "INTERNET STANDARD", "status filter value")
-t.ok(filter_icon(state):find("󰈲", 1, true), "filter icon active")
+t.eq(filter_icon(state), "󰈲", "filter icon stays the same")
+t.eq(filter_icon_hl(state), "RfcBrowserFilterIconActive", "filter icon uses the active color")
 local filtered_lines = buf_lines(state.results_buf)
 t.ok(find_line(filtered_lines, "RFC 9110"), "filtered standard result")
 t.eq(find_line(filtered_lines, "RFC 9111"), nil, "non-matching status removed")
@@ -344,7 +357,8 @@ end
 press("f")
 filter_ui.open = original_filter_open
 t.eq(#state.filters.statuses, 0, "status filter cleared")
-t.ok(filter_icon(state):find("󱓯", 1, true), "filter icon inactive")
+t.eq(filter_icon(state), "󰈲", "filter icon stays the same when cleared")
+t.eq(filter_icon_hl(state), "RfcBrowserFilterIconInactive", "filter icon uses the inactive color")
 t.ok(find_line(buf_lines(state.results_buf), "RFC 9111"), "unfiltered result restored")
 
 -- C-n で検索結果へ移動すること
