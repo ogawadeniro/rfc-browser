@@ -70,6 +70,8 @@ each entry stays easy to scan.
 - Multiple words are combined with AND (`http semantics`)
 - Metadata prefixes filter by field: `author:`, `area:`, `wg:`, `doi:`
   - Examples: `author:fielding`, `author:"Dave Thaler"`, `wg:httpbis 9110`
+  - Typing a prefix shows candidates. Use `<C-n>` / `<C-p>` or `<Tab>` / `<S-Tab>`
+    to choose, and `<CR>` to accept. `doi:` shows candidates after 3 characters.
 - Matched characters are highlighted in the result titles
 - Results are ranked by relevance
 

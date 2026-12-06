@@ -37,6 +37,8 @@ local fetching = false
 local waiters = nil
 -- index の更新後に呼ぶリスナー
 local change_listeners = {}
+-- メタデータ候補のキャッシュ（index 更新時に破棄する）
+local field_cache = {}
 
 -- doc-id の一覧を返す（obsoletes / updates など）
 local function collect_doc_ids(node, name)
@@ -242,6 +244,7 @@ local function refresh(cb, conditional)
         end
 
         entries = map
+        field_cache = {}
         source = source_from_headers(response_headers)
         save_cache()
         cb(nil, entries, false)
@@ -277,6 +280,7 @@ function M.ensure(cb)
     local cached = load_cached()
     if cached then
         entries = cached.entries
+        field_cache = {}
         source = cached.source
         cb(nil, entries)
         check_update()
@@ -483,6 +487,66 @@ local SEARCH_FIELDS = {
     end,
 }
 SEARCH_FIELDS.authors = SEARCH_FIELDS.author
+
+-- 補完候補に使う値の取得
+local FIELD_VALUES = {
+    author = function(entry)
+        return entry.authors or {}
+    end,
+    area = function(entry)
+        return entry.area or ""
+    end,
+    wg = function(entry)
+        return entry.wg or ""
+    end,
+    doi = function(entry)
+        return entry.doi or ""
+    end,
+}
+FIELD_VALUES.authors = FIELD_VALUES.author
+
+-- 指定したメタデータのユニークな候補一覧を返す
+function M.field_values(field)
+    field = tostring(field or ""):lower()
+    if field == "authors" then
+        field = "author"
+    end
+    local getter = FIELD_VALUES[field]
+    if not getter or not entries then
+        return {}
+    end
+    if field_cache[field] then
+        return field_cache[field]
+    end
+
+    local seen = {}
+    local out = {}
+    local function add(value)
+        value = tostring(value or "")
+        if value == "" then
+            return
+        end
+        local key = value:lower()
+        if not seen[key] then
+            seen[key] = true
+            out[#out + 1] = value
+        end
+    end
+
+    for _, entry in pairs(entries) do
+        local value = getter(entry)
+        if type(value) == "table" then
+            for _, item in ipairs(value) do
+                add(item)
+            end
+        else
+            add(value)
+        end
+    end
+    table.sort(out)
+    field_cache[field] = out
+    return out
+end
 
 -- ダブルクォートを考慮してクエリをトークンへ分割する
 local function tokenize_query(q)
@@ -692,6 +756,7 @@ function M._reset()
     fetching = false
     waiters = nil
     change_listeners = {}
+    field_cache = {}
 end
 
 -- テスト用に index の更新情報を設定する
@@ -707,6 +772,7 @@ end
 -- テスト用にエントリを直接設定する
 function M._set(map)
     entries = map
+    field_cache = {}
 end
 
 return M

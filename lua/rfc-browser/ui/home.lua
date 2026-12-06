@@ -15,6 +15,10 @@ local M = {}
 local namespace = vim.api.nvim_create_namespace("rfc-browser-home")
 -- 検索窓のフィルターアイコン用名前空間
 local filter_namespace = vim.api.nvim_create_namespace("rfc-browser-home-filter")
+-- 補完候補ウィンドウ用名前空間
+local completion_namespace = vim.api.nvim_create_namespace("rfc-browser-completion")
+-- 後で定義する検索結果更新関数
+local update_results
 
 -- バッファごとの表示状態
 local states = setmetatable({}, { __mode = "k" })
@@ -31,6 +35,7 @@ local function define_highlights()
         RfcBrowserHomeNumber = "@markup.link",
         RfcBrowserHomeMatch = "Search",
         RfcBrowserCacheIcon = "DiagnosticOk",
+        RfcBrowserCompletionSelected = "PmenuSel",
     }
     for name, link in pairs(groups) do
         vim.api.nvim_set_hl(0, name, { link = link, default = true })
@@ -371,6 +376,325 @@ local function get_query(state)
     return vim.trim(line)
 end
 
+-- メタデータ検索の補完設定
+local COMPLETION_FIELDS = {
+    author = { min = 1, limit = 200 },
+    authors = { min = 1, limit = 200 },
+    area = { min = 0, limit = 200 },
+    wg = { min = 0, limit = 200 },
+    doi = { min = 3, limit = 100 },
+}
+
+-- カーソル前のメタデータ接頭辞を解析する
+local function completion_context(line, col)
+    local before = line:sub(1, col)
+
+    -- 引用符内の空白はトークンの区切りにしない
+    local token_start = 1
+    local in_quote = false
+    for i = 1, #before do
+        local c = before:sub(i, i)
+        if c == '"' then
+            in_quote = not in_quote
+        elseif not in_quote and c:match("%s") then
+            token_start = i + 1
+        end
+    end
+    local token = before:sub(token_start)
+    local name, value = token:match("^([%a][%w_-]*):(.*)$")
+    if not name then
+        return nil
+    end
+    name = name:lower()
+    local options = COMPLETION_FIELDS[name]
+    if not options then
+        return nil
+    end
+
+    local start_col = token_start + #name + 1
+    local match_value = value
+    local quoted = false
+    if match_value:sub(1, 1) == '"' then
+        quoted = true
+        match_value = match_value:sub(2)
+        start_col = start_col + 1
+    end
+    return {
+        field = name,
+        value = match_value,
+        start_col = start_col,
+        quoted = quoted,
+        options = options,
+    }
+end
+
+-- 候補が入力値に前方一致するか（空白区切りの各語も見る）
+local function matches_completion(candidate, needle)
+    if needle == "" then
+        return true
+    end
+    local lower = candidate:lower()
+    if lower:sub(1, #needle) == needle then
+        return true
+    end
+    for word in lower:gmatch("[^%s,;]+") do
+        if word:sub(1, #needle) == needle then
+            return true
+        end
+    end
+    return false
+end
+
+-- 補完候補を組み立てる
+local function completion_candidates(field, value, quoted, options)
+    if #value < options.min then
+        return {}
+    end
+    local needle = value:lower()
+    local items = {}
+    for _, candidate in ipairs(index.field_values(field)) do
+        if matches_completion(candidate, needle) then
+            local label = candidate
+            if quoted then
+                label = label .. '"'
+            elseif label:find("%s") then
+                label = '"' .. label .. '"'
+            end
+            items[#items + 1] = label
+            if #items >= options.limit then
+                break
+            end
+        end
+    end
+    return items
+end
+
+-- 補完情報を返す（テスト用にも使う）
+local function completion_for(line, col)
+    local context = completion_context(line, col)
+    if not context then
+        return nil
+    end
+    local items = completion_candidates(
+        context.field,
+        context.value,
+        context.quoted,
+        context.options
+    )
+    if #items == 0 then
+        return nil
+    end
+    return {
+        field = context.field,
+        value = context.value,
+        start_col = context.start_col,
+        items = items,
+    }
+end
+
+-- 補完候補ウィンドウを閉じる
+local function close_completion(state)
+    local comp = state and state.completion
+    if not comp then
+        return
+    end
+    if comp.win and vim.api.nvim_win_is_valid(comp.win) then
+        pcall(vim.api.nvim_win_close, comp.win, true)
+    end
+    if comp.buf and vim.api.nvim_buf_is_valid(comp.buf) then
+        pcall(vim.api.nvim_buf_delete, comp.buf, { force = true })
+    end
+    state.completion = nil
+end
+
+-- 補完候補ウィンドウが表示中か
+local function completion_visible(state)
+    local comp = state and state.completion
+    return comp ~= nil and comp.win ~= nil and vim.api.nvim_win_is_valid(comp.win)
+end
+
+-- 補完候補ウィンドウを描画する
+local function render_completion(state)
+    local comp = state.completion
+    if not comp or #comp.items == 0 then
+        close_completion(state)
+        return
+    end
+
+    local max_height = 10
+    local height = math.min(#comp.items, max_height)
+    if comp.index > comp.offset + height then
+        comp.offset = comp.index - height
+    end
+    if comp.index <= comp.offset then
+        comp.offset = comp.index - 1
+    end
+
+    local lines = {}
+    for i = comp.offset + 1, math.min(comp.offset + height, #comp.items) do
+        lines[#lines + 1] = comp.items[i]
+    end
+
+    local max_width = 0
+    for _, item in ipairs(comp.items) do
+        max_width = math.max(max_width, vim.fn.strdisplaywidth(item))
+    end
+    local col = state.layout.prompt_input.col
+    local width = math.min(
+        math.max(max_width + 2, 20),
+        math.max(vim.o.columns - col - 2, 20)
+    )
+    local row = state.layout.results.row
+
+    if not completion_visible(state) then
+        local buf = vim.api.nvim_create_buf(false, true)
+        vim.bo[buf].buftype = "nofile"
+        vim.bo[buf].bufhidden = "wipe"
+        vim.bo[buf].swapfile = false
+        vim.bo[buf].undolevels = -1
+        vim.bo[buf].filetype = "rfc-completion"
+        comp.buf = buf
+        comp.win = vim.api.nvim_open_win(buf, false, {
+            relative = "editor",
+            row = row,
+            col = col,
+            width = width,
+            height = height,
+            style = "minimal",
+            border = "rounded",
+            title = " Completion ",
+            title_pos = "center",
+            focusable = false,
+            zindex = z.MODAL,
+        })
+        vim.wo[comp.win].wrap = false
+        vim.wo[comp.win].number = false
+        vim.wo[comp.win].relativenumber = false
+        vim.wo[comp.win].signcolumn = "no"
+        vim.wo[comp.win].foldcolumn = "0"
+        vim.wo[comp.win].list = false
+        vim.wo[comp.win].spell = false
+        vim.wo[comp.win].cursorline = false
+        vim.wo[comp.win].winhighlight = "Normal:NormalFloat,FloatBorder:FloatBorder,FloatTitle:Title"
+    else
+        pcall(vim.api.nvim_win_set_config, comp.win, {
+            relative = "editor",
+            row = row,
+            col = col,
+            width = width,
+            height = height,
+            title = " Completion ",
+            title_pos = "center",
+        })
+    end
+
+    vim.bo[comp.buf].modifiable = true
+    vim.api.nvim_buf_set_lines(comp.buf, 0, -1, false, lines)
+    vim.bo[comp.buf].modifiable = false
+    vim.api.nvim_buf_clear_namespace(comp.buf, completion_namespace, 0, -1)
+    pcall(vim.api.nvim_buf_set_extmark, comp.buf, completion_namespace, comp.index - comp.offset - 1, 0, {
+        line_hl_group = "RfcBrowserCompletionSelected",
+        priority = 20,
+    })
+end
+
+-- 入力中のメタデータ接頭辞に合わせて補完候補を出す
+local function update_completion(state, force)
+    if not state or not state.active then
+        close_completion(state)
+        return
+    end
+    local win = state.prompt_win
+    if not win or not vim.api.nvim_win_is_valid(win) then
+        close_completion(state)
+        return
+    end
+    if not force then
+        if vim.api.nvim_get_current_win() ~= win then
+            close_completion(state)
+            return
+        end
+        if vim.api.nvim_get_mode().mode:sub(1, 1) ~= "i" then
+            close_completion(state)
+            return
+        end
+    end
+    if state.suppress_completion then
+        state.suppress_completion = false
+        close_completion(state)
+        return
+    end
+
+    local cursor = vim.api.nvim_win_get_cursor(win)
+    local line = vim.api.nvim_buf_get_lines(state.prompt_buf, 0, 1, false)[1] or ""
+    local info = completion_for(line, cursor[2])
+    if not info then
+        close_completion(state)
+        return
+    end
+
+    local comp = state.completion
+    if not comp then
+        comp = { index = 1, offset = 0 }
+        state.completion = comp
+    end
+    local key = table.concat({ info.field, tostring(info.start_col), info.value }, "\0")
+    if comp.key ~= key then
+        comp.index = 1
+        comp.offset = 0
+        comp.key = key
+    end
+    comp.items = info.items
+    comp.start_col = info.start_col
+    comp.field = info.field
+    comp.value = info.value
+    if comp.index > #comp.items then
+        comp.index = 1
+    end
+    render_completion(state)
+end
+
+-- 補完候補の選択を移動する
+local function move_completion(state, direction)
+    local comp = state.completion
+    if not completion_visible(state) or not comp or #comp.items == 0 then
+        return false
+    end
+    comp.index = ((comp.index - 1 + direction) % #comp.items) + 1
+    render_completion(state)
+    return true
+end
+
+-- 選択中の補完候補を確定する
+local function accept_completion(state, col)
+    local comp = state.completion
+    if not completion_visible(state) or not comp then
+        return false
+    end
+    local item = comp.items[comp.index]
+    if not item then
+        return false
+    end
+
+    local win = state.prompt_win
+    local cursor = vim.api.nvim_win_get_cursor(win)
+    local cursor_col = col or cursor[2]
+    local line = vim.api.nvim_buf_get_lines(state.prompt_buf, 0, 1, false)[1] or ""
+    local start = comp.start_col - 1
+    if start < 0 or start > cursor_col then
+        close_completion(state)
+        return false
+    end
+
+    state.suppress_completion = true
+    local new_line = line:sub(1, start) .. item .. line:sub(cursor_col + 1)
+    vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { new_line })
+    pcall(vim.api.nvim_win_set_cursor, win, { 1, start + #item })
+    close_completion(state)
+    update_results(state)
+    return true
+end
+
 -- フィルターが適用されているか
 local function filters_active(state)
     local filters = state.filters
@@ -439,7 +763,7 @@ local function match_ranges(positions, max_len)
 end
 
 -- 検索結果を更新する
-local function update_results(state)
+update_results = function(state)
     if not state or not vim.api.nvim_buf_is_valid(state.results_buf) then
         return
     end
@@ -837,13 +1161,44 @@ local function set_prompt_keymaps(state)
     local km = config.keys()
     local desc = config.descs("prompt")
 
+    -- 補完中のキー操作をそのまま Neovim へ渡す
+    local function feed(keys)
+        vim.api.nvim_feedkeys(
+            vim.api.nvim_replace_termcodes(keys, true, false, true),
+            "n",
+            false
+        )
+    end
+
     vim.keymap.set("i", km.next_window, function()
+        if move_completion(state, 1) then
+            return
+        end
         cycle(state, 1)
     end, { buffer = buf, nowait = true, desc = desc.next_window })
 
     vim.keymap.set("i", km.prev_window, function()
+        if move_completion(state, -1) then
+            return
+        end
         cycle(state, -1)
     end, { buffer = buf, nowait = true, desc = desc.prev_window })
+
+    vim.keymap.set("i", "<C-n>", function()
+        move_completion(state, 1)
+    end, { buffer = buf, nowait = true, desc = "RFC: Next completion" })
+
+    vim.keymap.set("i", "<C-p>", function()
+        move_completion(state, -1)
+    end, { buffer = buf, nowait = true, desc = "RFC: Previous completion" })
+
+    vim.keymap.set("i", "<Esc>", function()
+        if completion_visible(state) then
+            close_completion(state)
+            return
+        end
+        feed("<Esc>")
+    end, { buffer = buf, nowait = true, desc = "RFC: Cancel completion" })
 
     vim.keymap.set("i", km.help, function()
         vim.cmd("stopinsert")
@@ -851,6 +1206,9 @@ local function set_prompt_keymaps(state)
     end, { buffer = buf, nowait = true, desc = desc.help })
 
     vim.keymap.set("i", km.follow, function()
+        if accept_completion(state) then
+            return
+        end
         focus_results(state)
     end, { buffer = buf, nowait = true, desc = desc.follow })
 
@@ -964,14 +1322,35 @@ function M.create()
     -- 行指向の貼り付けにも対応するため、複数行は1行に戻す
     vim.api.nvim_create_autocmd({ "TextChanged", "TextChangedI" }, {
         buffer = prompt_buf,
-        callback = function()
+        callback = function(event)
             vim.schedule(function()
                 if states[prompt_buf] ~= state then
                     return
                 end
                 normalize_prompt(state)
                 update_results(state)
+                if event.event == "TextChangedI" then
+                    update_completion(state)
+                end
             end)
+        end,
+    })
+
+    -- 補完候補の表示タイミングと後始末
+    vim.api.nvim_create_autocmd("InsertEnter", {
+        buffer = prompt_buf,
+        callback = function()
+            vim.schedule(function()
+                if states[prompt_buf] == state then
+                    update_completion(state)
+                end
+            end)
+        end,
+    })
+    vim.api.nvim_create_autocmd("InsertLeave", {
+        buffer = prompt_buf,
+        callback = function()
+            close_completion(state)
         end,
     })
 
@@ -1059,6 +1438,7 @@ function M.deactivate(state)
         return
     end
 
+    close_completion(state)
     pcall(vim.cmd, "stopinsert")
     footer_ui.close(state.footer)
     for _, win in ipairs({ state.prompt_frame, state.prompt_win, state.results_win, state.bookmarks_win, state.recent_win }) do
@@ -1169,6 +1549,9 @@ function M.refresh(buf)
     render_recent(state)
     update_results(state)
     update_footer(state)
+    if completion_visible(state) then
+        render_completion(state)
+    end
     if state.active then
         require("rfc-browser.ui.tabs").update_bar()
     end
@@ -1181,6 +1564,26 @@ function M._set_query(state, query)
     end
     vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { query })
     update_results(state)
+end
+
+-- テスト用: 補完情報を返す
+function M._completion(line, col)
+    return completion_for(line or "", col or #(line or ""))
+end
+
+-- テスト用: 補完候補ウィンドウを更新する
+function M._update_completion(state)
+    update_completion(state, true)
+end
+
+-- テスト用: 補完候補の選択を移動する
+function M._move_completion(state, direction)
+    return move_completion(state, direction)
+end
+
+-- テスト用: 選択中の補完候補を確定する
+function M._accept_completion(state, col)
+    return accept_completion(state, col)
 end
 
 -- フォーカスが移ったらフッターを更新する
