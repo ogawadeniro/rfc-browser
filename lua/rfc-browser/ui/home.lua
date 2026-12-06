@@ -809,10 +809,10 @@ update_results = function(state)
             lines[#lines + 1] = ""
         end
         if updated then
-            hint("Index updated " .. updated)
+            hint("Index updated: " .. updated)
         end
         if checked then
-            hint("Last checked " .. checked)
+            hint("Last checked : " .. checked)
         end
     elseif not index.is_ready() then
         if state.index_error then
