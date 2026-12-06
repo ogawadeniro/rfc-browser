@@ -32,7 +32,13 @@ index._set({
         wg = "httpbis",
         doi = "10.17487/RFC9110",
     },
-    ["9111"] = { number = 9111, title = "HTTP/1.1", status = "PROPOSED STANDARD", stream = "IETF" },
+    ["9111"] = {
+        number = 9111,
+        title = "HTTP/1.1",
+        status = "PROPOSED STANDARD",
+        stream = "IETF",
+        wg = "httpwg",
+    },
     ["2119"] = { number = 2119, title = "Key words for use in RFCs", status = "BEST CURRENT PRACTICE", stream = "IETF" },
     ["8446"] = { number = 8446, title = "TLS 1.3", status = "PROPOSED STANDARD", stream = "IETF" },
     ["9999"] = {
@@ -139,8 +145,6 @@ t.ok(buf_lines(state.footer.buf)[1]:find("switch window", 1, true), "common foot
 t.ok(table.concat(buf_lines(state.footer.buf), "\n"):find("results", 1, true), "prompt footer line")
 t.eq(vim.api.nvim_get_current_win(), state.prompt_win, "initial focus is prompt")
 t.eq(vim.api.nvim_get_mode().mode, "n", "initial prompt mode is normal")
-t.ok(vim.bo[state.prompt_buf].completeopt:find("noinsert", 1, true),
-    "prompt completion does not insert automatically")
 
 -- メタデータ接頭辞の補完
 local wg_completion = home._completion("http wg:h", #"http wg:h")
@@ -158,6 +162,23 @@ t.eq(home._completion("doi:", #"doi:"), nil, "doi needs a prefix")
 t.eq(home._completion("doi:10.", #"doi:10.").items[1], "10.17487/RFC9110", "doi completion")
 t.eq(home._completion("http", #"http"), nil, "plain text has no completion")
 t.eq(home._completion("unknown:value", #"unknown:value"), nil, "unknown prefix has no completion")
+
+-- 補完候補ウィンドウの表示・移動・確定
+vim.api.nvim_set_current_win(state.prompt_win)
+vim.api.nvim_buf_set_lines(state.prompt_buf, 0, -1, false, { "wg:h" })
+vim.api.nvim_win_set_cursor(state.prompt_win, { 1, 4 })
+home._update_completion(state)
+t.ok(state.completion, "completion popup opens")
+local popup_cfg = vim.api.nvim_win_get_config(state.completion.win)
+t.eq(popup_cfg.border[1], "╭", "completion popup has a border")
+t.eq(buf_lines(state.completion.buf)[1], "httpbis", "completion first item")
+home._move_completion(state, 1)
+t.eq(state.completion.index, 2, "completion selection moves")
+home._accept_completion(state, 4)
+t.eq(buf_lines(state.prompt_buf)[1], "wg:httpwg", "completion is accepted")
+t.eq(state.completion, nil, "completion popup closes after accepting")
+state.suppress_completion = false
+home._set_query(state, "")
 
 -- index のメタデータが空の検索結果に表示されること
 local empty_lines = buf_lines(state.results_buf)
