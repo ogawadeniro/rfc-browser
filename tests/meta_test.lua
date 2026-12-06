@@ -32,6 +32,16 @@ index._set({
     ["50"] = { number = 50, title = "Older Update" },
     ["200"] = { number = 200, doc_id = "RFC200", title = "New Protocol", obsoletes = { "RFC100" } },
     ["300"] = { number = 300, doc_id = "RFC300", title = "Patch", updates = { "RFC100" } },
+    ["500"] = {
+        number = 500,
+        doc_id = "RFC500",
+        title = "Many Relations",
+        authors = { "A. One", "B. Two", "C. Three", "D. Four", "E. Five", "F. Six" },
+        obsoletes = {
+            "RFC1", "RFC2", "RFC3", "RFC4", "RFC5", "RFC6",
+            "RFC7", "RFC8", "RFC9", "RFC10", "RFC11", "RFC12",
+        },
+    },
 })
 
 local meta = require("rfc-browser.ui.meta")
@@ -144,5 +154,33 @@ local bare = {
 }
 local bare_lines = meta._build(bare, 80)
 t.ok(find_line(bare_lines, "RFC 999  Bare Document"), "bare title")
+
+-- 長い値と関連リストは折り返してインデントすること
+local wrap_doc = {
+    number = 500,
+    format = "txt",
+    meta = index.get(500),
+    ast = { front = { title = "Many Relations" } },
+}
+local wrapped_lines, _, wrapped_links = meta._build(wrap_doc, 50)
+local obs_line = find_line(wrapped_lines, "Obsoletes")
+t.ok(obs_line, "obsoletes label")
+t.ok(wrapped_lines[obs_line + 1]
+    and wrapped_lines[obs_line + 1]:sub(1, 14) == string.rep(" ", 14),
+    "relation continuation is indented")
+local authors_line = find_line(wrapped_lines, "Authors")
+t.ok(wrapped_lines[authors_line + 1]
+    and wrapped_lines[authors_line + 1]:sub(1, 14) == string.rep(" ", 14),
+    "field continuation is indented")
+t.eq(find_line(wrapped_lines, "…"), nil, "metadata is not truncated")
+
+local continuation_link = nil
+for _, link in ipairs(wrapped_links) do
+    if link.line > obs_line and link.start_col == 14 then
+        continuation_link = link
+        break
+    end
+end
+t.ok(continuation_link, "wrapped relation keeps a link on the continuation line")
 
 print("meta_test: ok")

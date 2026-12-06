@@ -92,6 +92,41 @@ function M.truncate(text, width)
     return table.concat(out) .. "…"
 end
 
+-- 表示幅でテキストを折り返す（単語境界は考慮しない）
+-- 戻り値は { text = 行, start_byte = 元テキスト内の開始バイト位置 } の配列
+function M.wrap_text(text, width)
+    local out = {}
+    if width <= 0 then
+        return { { text = text, start_byte = 1 } }
+    end
+
+    local chunk = {}
+    local chunk_width = 0
+    local start_byte = 1
+    local byte_pos = 1
+    local count = vim.fn.strchars(text)
+    for i = 0, count - 1 do
+        local ch = vim.fn.strcharpart(text, i, 1)
+        local cw = M.display_width(ch)
+        if chunk_width > 0 and chunk_width + cw > width then
+            out[#out + 1] = { text = table.concat(chunk), start_byte = start_byte }
+            chunk = {}
+            chunk_width = 0
+            start_byte = byte_pos
+        end
+        chunk[#chunk + 1] = ch
+        chunk_width = chunk_width + cw
+        byte_pos = byte_pos + #ch
+    end
+    if #chunk > 0 then
+        out[#out + 1] = { text = table.concat(chunk), start_byte = start_byte }
+    end
+    if #out == 0 then
+        out[1] = { text = "", start_byte = 1 }
+    end
+    return out
+end
+
 -- 文字列を行に分割する（改行コードを吸収）
 function M.split_lines(text)
     local lines = {}
