@@ -32,6 +32,16 @@ index._set({
     ["50"] = { number = 50, title = "Older Update" },
     ["200"] = { number = 200, doc_id = "RFC200", title = "New Protocol", obsoletes = { "RFC100" } },
     ["300"] = { number = 300, doc_id = "RFC300", title = "Patch", updates = { "RFC100" } },
+    ["500"] = {
+        number = 500,
+        doc_id = "RFC500",
+        title = "Many Relations",
+        authors = { "A. One", "B. Two", "C. Three", "D. Four", "E. Five", "F. Six" },
+        obsoletes = {
+            "RFC1", "RFC2", "RFC3", "RFC4", "RFC5", "RFC6",
+            "RFC7", "RFC8", "RFC9", "RFC10", "RFC11", "RFC12",
+        },
+    },
 })
 
 local meta = require("rfc-browser.ui.meta")
@@ -89,6 +99,8 @@ local obsolete_line = find_line(lines, "Obsoletes")
 local link40 = link_for(links, 40)
 t.ok(link40, "obsoletes link")
 t.eq(link40.line, obsolete_line, "obsoletes link line")
+t.eq(link40.start_col, 14, "obsoletes link starts at the value column")
+t.eq(link40.end_col, 20, "obsoletes link ends after the number")
 t.ok(link_for(links, 50), "updates link")
 t.ok(link_for(links, 200), "obsoleted by link")
 t.ok(link_for(links, 300), "updated by link")
@@ -101,9 +113,31 @@ local win = vim.api.nvim_get_current_win()
 t.ok(win ~= parent and vim.api.nvim_win_is_valid(win), "metadata window opens")
 t.eq(vim.api.nvim_buf_get_lines(0, 0, -1, false)[1], "RFC 100  Old Protocol", "panel title")
 
+-- ヘルプは1行で、g? / <CR> / <Esc>/q の順に並ぶこと
+local panel = meta._current()
+local help_lines = vim.api.nvim_buf_get_lines(panel.help.buf, 0, -1, false)
+t.eq(#help_lines, 1, "metadata help has one line")
+t.eq(panel.help.height, 1, "metadata help height is one")
+local help_text = help_lines[1]
+t.ok(help_text:find("help", 1, true) < help_text:find("open RFC", 1, true),
+    "help comes before open RFC")
+t.ok(help_text:find("open RFC", 1, true) < help_text:find("close", 1, true),
+    "open RFC comes before close")
+
+-- リンクのハイライトが値の先頭から始まること
+local link_mark = nil
+for _, mark in ipairs(vim.api.nvim_buf_get_extmarks(0, -1, 0, -1, { details = true })) do
+    if mark[4].hl_group == "RfcBrowserMetaLink"
+        and mark[2] == obsolete_line - 1 and mark[3] == 14 then
+        link_mark = mark
+    end
+end
+t.ok(link_mark, "link highlight starts at the value column")
+t.eq(link_mark[4].end_col, 20, "link highlight ends after the number")
+
 -- 関連RFCの上で <CR> を押すとそのRFCを開くこと
 local link200 = link_for(links, 200)
-vim.api.nvim_win_set_cursor(win, { link200.line, link200.start_col - 1 })
+vim.api.nvim_win_set_cursor(win, { link200.line, link200.start_col })
 local opened = nil
 local rfc_browser = require("rfc-browser")
 local original_open = rfc_browser.open
@@ -131,5 +165,33 @@ local bare = {
 }
 local bare_lines = meta._build(bare, 80)
 t.ok(find_line(bare_lines, "RFC 999  Bare Document"), "bare title")
+
+-- 長い値と関連リストは折り返してインデントすること
+local wrap_doc = {
+    number = 500,
+    format = "txt",
+    meta = index.get(500),
+    ast = { front = { title = "Many Relations" } },
+}
+local wrapped_lines, _, wrapped_links = meta._build(wrap_doc, 50)
+local obs_line = find_line(wrapped_lines, "Obsoletes")
+t.ok(obs_line, "obsoletes label")
+t.ok(wrapped_lines[obs_line + 1]
+    and wrapped_lines[obs_line + 1]:sub(1, 14) == string.rep(" ", 14),
+    "relation continuation is indented")
+local authors_line = find_line(wrapped_lines, "Authors")
+t.ok(wrapped_lines[authors_line + 1]
+    and wrapped_lines[authors_line + 1]:sub(1, 14) == string.rep(" ", 14),
+    "field continuation is indented")
+t.eq(find_line(wrapped_lines, "…"), nil, "metadata is not truncated")
+
+local continuation_link = nil
+for _, link in ipairs(wrapped_links) do
+    if link.line > obs_line and link.start_col == 14 then
+        continuation_link = link
+        break
+    end
+end
+t.ok(continuation_link, "wrapped relation keeps a link on the continuation line")
 
 print("meta_test: ok")

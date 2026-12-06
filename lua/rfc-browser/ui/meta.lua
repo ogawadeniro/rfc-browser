@@ -75,14 +75,21 @@ local function build(doc, width)
         if value == nil or value == "" then
             return
         end
-        local text = util.truncate(("%-" .. LABEL_WIDTH .. "s%s"):format(label, tostring(value)), width)
-        lines[#lines + 1] = text
-        marks[#marks + 1] = {
-            line = #lines,
-            col = 0,
-            end_col = math.min(#label, #text),
-            hl = "RfcBrowserMetaLabel",
-        }
+        -- 長い値は折り返し、継続行を値の開始位置に揃える
+        local chunks = util.wrap_text(tostring(value), math.max(width - LABEL_WIDTH, 1))
+        for i, chunk in ipairs(chunks) do
+            local line = (i == 1) and (("%-" .. LABEL_WIDTH .. "s%s"):format(label, chunk.text))
+                or (string.rep(" ", LABEL_WIDTH) .. chunk.text)
+            lines[#lines + 1] = line
+            if i == 1 then
+                marks[#marks + 1] = {
+                    line = #lines,
+                    col = 0,
+                    end_col = math.min(#label, #line),
+                    hl = "RfcBrowserMetaLabel",
+                }
+            end
+        end
     end
 
     local function relation(label, numbers)
@@ -92,41 +99,51 @@ local function build(doc, width)
 
         local parts = {}
         local positions = {}
-        local col = LABEL_WIDTH
+        local byte_pos = 1
         for i, number in ipairs(numbers) do
             if i > 1 then
                 parts[#parts + 1] = ", "
-                col = col + 2
+                byte_pos = byte_pos + 2
             end
             local text = ("RFC %d"):format(number)
             positions[#positions + 1] = {
-                start_col = col,
-                end_col = col + #text,
+                start_byte = byte_pos,
+                end_byte = byte_pos + #text - 1,
                 number = number,
             }
             parts[#parts + 1] = text
-            col = col + #text
+            byte_pos = byte_pos + #text
         end
 
-        local text = ("%-" .. LABEL_WIDTH .. "s%s"):format(label, table.concat(parts))
-        local visible = util.truncate(text, width)
-        local line = #lines + 1
-        lines[line] = visible
-        marks[#marks + 1] = {
-            line = line,
-            col = 0,
-            end_col = math.min(#label, #visible),
-            hl = "RfcBrowserMetaLabel",
-        }
-        for _, position in ipairs(positions) do
-            -- 省略で切れたリンクは登録しない
-            if position.end_col <= #visible then
-                links[#links + 1] = {
-                    line = line,
-                    start_col = position.start_col,
-                    end_col = position.end_col,
-                    number = position.number,
+        -- 長い関連リストは折り返し、継続行を値の開始位置に揃える
+        local chunks = util.wrap_text(table.concat(parts), math.max(width - LABEL_WIDTH, 1))
+        for i, chunk in ipairs(chunks) do
+            local line = (i == 1) and (("%-" .. LABEL_WIDTH .. "s%s"):format(label, chunk.text))
+                or (string.rep(" ", LABEL_WIDTH) .. chunk.text)
+            lines[#lines + 1] = line
+            local line_no = #lines
+            if i == 1 then
+                marks[#marks + 1] = {
+                    line = line_no,
+                    col = 0,
+                    end_col = math.min(#label, #line),
+                    hl = "RfcBrowserMetaLabel",
                 }
+            end
+
+            local chunk_start = chunk.start_byte
+            local chunk_end = chunk.start_byte + #chunk.text - 1
+            for _, position in ipairs(positions) do
+                local first = math.max(position.start_byte, chunk_start)
+                local last = math.min(position.end_byte, chunk_end)
+                if first <= last then
+                    links[#links + 1] = {
+                        line = line_no,
+                        start_col = LABEL_WIDTH + (first - chunk_start),
+                        end_col = LABEL_WIDTH + (last - chunk_start + 1),
+                        number = position.number,
+                    }
+                end
             end
         end
     end
@@ -171,7 +188,7 @@ end
 -- カーソル下の関連RFCを返す
 local function link_at(panel, line, col)
     for _, link in ipairs(panel.links) do
-        if link.line == line and col >= link.start_col - 1 and col < link.end_col - 1 then
+        if link.line == line and col >= link.start_col and col < link.end_col then
             return link
         end
     end
@@ -259,8 +276,8 @@ function M.open(viewer_state)
         })
     end
     for _, link in ipairs(links) do
-        pcall(vim.api.nvim_buf_set_extmark, buf, namespace, link.line - 1, link.start_col - 1, {
-            end_col = link.end_col - 1,
+        pcall(vim.api.nvim_buf_set_extmark, buf, namespace, link.line - 1, link.start_col, {
+            end_col = link.end_col,
             hl_group = "RfcBrowserMetaLink",
             priority = 30,
         })
@@ -270,13 +287,11 @@ function M.open(viewer_state)
         row = row + height + 2,
         col = col,
         width = width,
-        height = 2,
+        height = 1,
         rows = {
             {
-                { key = "<CR>", desc = "open RFC" },
                 { key = "g?", desc = "help" },
-            },
-            {
+                { key = "<CR>", desc = "open RFC" },
                 { key = "<Esc>/q", desc = "close" },
             },
         },
@@ -323,6 +338,11 @@ end
 -- テスト用に内容を組み立てる
 function M._build(doc, width)
     return build(doc, width)
+end
+
+-- テスト用に表示中のパネルを返す
+function M._current()
+    return current
 end
 
 return M

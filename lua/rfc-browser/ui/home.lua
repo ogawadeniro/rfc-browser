@@ -213,41 +213,6 @@ local function apply_marks(buf, marks)
     end
 end
 
--- 表示幅でテキストを折り返す（単語境界は考慮しない）
--- 戻り値は { text = 行, start_byte = 元テキスト内の開始バイト位置 } の配列
-local function wrap_text(text, width)
-    local out = {}
-    if width <= 0 then
-        return { { text = text, start_byte = 1 } }
-    end
-
-    local chunk = {}
-    local chunk_width = 0
-    local start_byte = 1
-    local byte_pos = 1
-    local count = vim.fn.strchars(text)
-    for i = 0, count - 1 do
-        local ch = vim.fn.strcharpart(text, i, 1)
-        local cw = vim.fn.strdisplaywidth(ch)
-        if chunk_width > 0 and chunk_width + cw > width then
-            out[#out + 1] = { text = table.concat(chunk), start_byte = start_byte }
-            chunk = {}
-            chunk_width = 0
-            start_byte = byte_pos
-        end
-        chunk[#chunk + 1] = ch
-        chunk_width = chunk_width + cw
-        byte_pos = byte_pos + #ch
-    end
-    if #chunk > 0 then
-        out[#out + 1] = { text = table.concat(chunk), start_byte = start_byte }
-    end
-    if #out == 0 then
-        out[1] = { text = "", start_byte = 1 }
-    end
-    return out
-end
-
 -- エントリ一覧を描画する
 local function render_entries(buf, win, entries, lines_map, width, empty_text)
     local lines, marks = {}, {}
@@ -265,7 +230,7 @@ local function render_entries(buf, win, entries, lines_map, width, empty_text)
             local prefix = icon .. ("RFC %-4d  "):format(entry.number)
             local indent = vim.fn.strdisplaywidth(prefix)
             -- 長いタイトルは折り返し、継続行はタイトル開始位置に揃える
-            local chunks = wrap_text(entry.title or "", math.max(width - indent, 1))
+            local chunks = util.wrap_text(entry.title or "", math.max(width - indent, 1))
             for i, chunk in ipairs(chunks) do
                 local line = (i == 1) and (prefix .. chunk.text)
                     or (string.rep(" ", indent) .. chunk.text)
@@ -535,7 +500,7 @@ local function update_results(state)
                 local ranges = match_ranges(positions, #title)
 
                 -- 長いタイトルは折り返し、継続行はタイトル開始位置に揃える
-                local chunks = wrap_text(title, math.max(width - indent, 1))
+                local chunks = util.wrap_text(title, math.max(width - indent, 1))
                 for i, chunk in ipairs(chunks) do
                     local line = (i == 1) and (prefix .. chunk.text)
                         or (string.rep(" ", indent) .. chunk.text)
