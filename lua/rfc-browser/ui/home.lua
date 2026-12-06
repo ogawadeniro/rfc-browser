@@ -214,7 +214,7 @@ local function apply_marks(buf, marks)
 end
 
 -- エントリ一覧を描画する
-local function render_entries(buf, win, entries, lines_map, width, empty_text)
+local function render_entries(buf, win, entries, lines_map, empty_text)
     local lines, marks = {}, {}
     for key in pairs(lines_map) do
         lines_map[key] = nil
@@ -227,9 +227,9 @@ local function render_entries(buf, win, entries, lines_map, width, empty_text)
         for _, entry in ipairs(entries) do
             local cached = rfc.has_body_cache_for(entry.number)
             local icon = cached and "󰆓 " or "  "
+            -- 長いタイトルは省略せず、横スクロールで全体を見られるようにする
             local prefix = icon .. ("RFC %-4d  "):format(entry.number)
-            local remain = math.max(width - vim.fn.strdisplaywidth(prefix) - 1, 8)
-            local line = prefix .. util.truncate(entry.title or "", remain)
+            local line = prefix .. (entry.title or "")
             lines[#lines + 1] = line
             if cached then
                 marks[#marks + 1] = {
@@ -266,13 +266,11 @@ local function render_bookmarks(state)
     if not state.bookmarks_buf or not vim.api.nvim_buf_is_valid(state.bookmarks_buf) then
         return
     end
-    local width = state.layout.bookmarks.width - 2
     render_entries(
         state.bookmarks_buf,
         state.bookmarks_win,
         store.bookmarks(),
         state.bookmark_lines,
-        width,
         "(none yet)"
     )
 end
@@ -282,13 +280,11 @@ local function render_recent(state)
     if not state.recent_buf or not vim.api.nvim_buf_is_valid(state.recent_buf) then
         return
     end
-    local width = state.layout.recent.width - 2
     render_entries(
         state.recent_buf,
         state.recent_win,
         store.recent(),
         state.recent_lines,
-        width,
         "(none yet)"
     )
 end
@@ -475,16 +471,14 @@ local function update_results(state)
         if #entries == 0 then
             hint("No matching RFCs")
         else
-            local width = state.layout.results.width - 2
             -- メタデータ接頭辞を除いた、タイトル検索語と番号
             local parts = index.query_parts(query)
             local title_query = table.concat(parts.text, " ")
             local number_query = parts.numbers[1]
             for _, entry in ipairs(entries) do
                 local prefix = ("  RFC %-4d  "):format(entry.number)
-                local remain = math.max(width - vim.fn.strdisplaywidth(prefix) - 1, 8)
-                local body = util.truncate(entry.title or "", remain)
-                local line = prefix .. body
+                -- 長いタイトルは省略せず、横スクロールで全体を見られるようにする
+                local line = prefix .. (entry.title or "")
                 lines[#lines + 1] = line
                 local row = #lines
                 marks[#marks + 1] = {
@@ -494,16 +488,11 @@ local function update_results(state)
                     hl = "RfcBrowserHomeNumber",
                 }
                 -- タイトル内のマッチ部分を強調する
-                -- 省略したタイトルでは、末尾に足した省略記号を除外して可視長を求める
-                local visible_len = #body
-                if body ~= entry.title then
-                    visible_len = #body - #"…"
-                end
                 local positions = {}
                 if title_query ~= "" then
                     positions = fuzzy.query_match_positions(title_query, entry.title or "")
                 end
-                for _, range in ipairs(match_ranges(positions, visible_len)) do
+                for _, range in ipairs(match_ranges(positions, #(entry.title or ""))) do
                     marks[#marks + 1] = {
                         line = row,
                         col = #prefix + range[1] - 1,

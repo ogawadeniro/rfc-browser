@@ -17,6 +17,8 @@ local home = require("rfc-browser.ui.home")
 -- テストデータを用意する
 store.add_recent(9110, "HTTP Semantics")
 store.add_recent(2119, "Key words for use in RFCs")
+local long_recent_title = "Long Recent RFC " .. string.rep("y", 120)
+store.add_recent(7000, long_recent_title)
 store.toggle_bookmark(8446, "TLS 1.3")
 store.set_position(9110, { section_index = 3, section_label = "3.1", line = 42 })
 index._set({
@@ -207,7 +209,11 @@ local recent_line = find_line(recent_lines, "RFC 9110")
 t.ok(recent_line, "recent entry")
 t.eq(state.recent_lines[recent_line], 9110, "recent number")
 
--- 読書位置があるRFCには続きアイコンを出すこと
+-- 長いタイトルも省略しないこと
+local long_recent_line = find_line(recent_lines, "RFC 7000")
+t.ok(long_recent_line, "long recent entry")
+t.ok(recent_lines[long_recent_line]:find(long_recent_title, 1, true), "recent title is not truncated")
+
 -- Recent から開くと保存位置を渡すこと
 local open_module = require("rfc-browser")
 local original_open = open_module.open
@@ -272,12 +278,21 @@ local number_line = find_line(buf_lines(state.results_buf), "RFC 9110")
 t.ok(has_hl_mark(state.results_buf, "RfcBrowserHomeMatch", number_line - 1, 6, 9),
     "number prefix is highlighted")
 
--- タイトルが省略されても、見えている範囲のマッチは強調されること
+-- 長いタイトルは省略せず、横スクロールで全体を見られること
 home._set_query(state, "http zzz")
 local long_line = find_line(buf_lines(state.results_buf), "RFC 9999")
 t.ok(long_line, "long title result")
+local long_result = buf_lines(state.results_buf)[long_line]
+t.ok(long_result:find("zzz", 1, true), "long result title is not truncated")
+t.eq(vim.wo[state.results_win].wrap, false, "results do not wrap")
+vim.api.nvim_set_current_win(state.results_win)
+vim.api.nvim_win_set_cursor(state.results_win, { long_line, 0 })
+vim.cmd("normal! $")
+vim.cmd("redraw")
+t.ok(vim.fn.winsaveview().leftcol > 0, "results scroll horizontally")
+vim.api.nvim_set_current_win(state.prompt_win)
 t.ok(has_hl_mark(state.results_buf, "RfcBrowserHomeMatch", long_line - 1, 12, 16),
-    "visible match is highlighted when another token is truncated")
+    "visible match is highlighted in a long title")
 
 -- メタデータ接頭辞でも検索でき、タイトル語の強調は残ること
 home._set_query(state, "author:fielding")
