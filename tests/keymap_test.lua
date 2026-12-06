@@ -40,6 +40,13 @@ local list, active = tabs.list()
 t.eq(#list, 3, "tabs opened")
 t.eq(active.number, 9002, "rfc active")
 
+-- M でメタデータパネルを開閉できる
+local body_buf = tabs.active_entry().state.body_buf
+press("M")
+t.eq(vim.bo.filetype, "rfc-meta", "M opens metadata")
+press("q")
+t.eq(vim.api.nvim_get_current_buf(), body_buf, "q closes metadata")
+
 -- x はRFCタブだけ閉じる
 press("x")
 list, active = tabs.list()

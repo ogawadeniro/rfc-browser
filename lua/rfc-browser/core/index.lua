@@ -339,6 +339,67 @@ function M.on_change(listener)
     end
 end
 
+-- doc-id 文字列からRFC番号を取り出す
+local function doc_number(value)
+    return tonumber(tostring(value or ""):match("(%d+)"))
+end
+
+-- 関連RFCを返す（自分が廃止・更新する相手と、自分を廃止・更新した相手）
+function M.related(number)
+    local out = { obsoletes = {}, updates = {}, obsoleted_by = {}, updated_by = {} }
+    if not entries then
+        return out
+    end
+    local target = entries[tostring(number)]
+    if not target then
+        return out
+    end
+
+    local seen = { obsoletes = {}, updates = {}, obsoleted_by = {}, updated_by = {} }
+    local function add(key, value)
+        local n = doc_number(value)
+        if n and not seen[key][n] then
+            seen[key][n] = true
+            out[key][#out[key] + 1] = n
+        end
+    end
+
+    for _, doc in ipairs(target.obsoletes or {}) do
+        add("obsoletes", doc)
+    end
+    for _, doc in ipairs(target.updates or {}) do
+        add("updates", doc)
+    end
+    for _, doc in ipairs(target.obsoleted_by or {}) do
+        add("obsoleted_by", doc)
+    end
+    for _, doc in ipairs(target.updated_by or {}) do
+        add("updated_by", doc)
+    end
+
+    -- 逆参照が index に無い場合に備えて全エントリから計算する
+    local target_id = target.doc_id or ("RFC" .. tostring(number))
+    for _, entry in pairs(entries) do
+        if entry.number ~= number then
+            for _, doc in ipairs(entry.obsoletes or {}) do
+                if doc == target_id then
+                    add("obsoleted_by", entry.number)
+                end
+            end
+            for _, doc in ipairs(entry.updates or {}) do
+                if doc == target_id then
+                    add("updated_by", entry.number)
+                end
+            end
+        end
+    end
+
+    for _, key in ipairs({ "obsoletes", "updates", "obsoleted_by", "updated_by" }) do
+        table.sort(out[key])
+    end
+    return out
+end
+
 -- 値の一覧を大文字キーの集合へ変換する
 local function value_set(values)
     local set = {}

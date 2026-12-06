@@ -269,7 +269,7 @@ local function update_footer(state)
     local is_toc = state.toc_win and vim.api.nvim_win_is_valid(state.toc_win) and win == state.toc_win
     local context = is_toc and "toc" or "body"
     local first = footer_ui.items({ "help", "next_window", "tab_next", "close_all" })
-    local second_names = { "history_back", "home", "tab_close" }
+    local second_names = { "history_back", "home", "tab_close", "meta" }
     if is_toc then
         second_names[#second_names + 1] = "follow"
     else
@@ -409,6 +409,9 @@ local function open_toc(state)
     vim.keymap.set("n", km.help, function()
         help_ui.toggle(buf)
     end, { buffer = buf, nowait = true, desc = desc.help })
+    vim.keymap.set("n", km.meta, function()
+        require("rfc-browser.ui.meta").open(state)
+    end, { buffer = buf, nowait = true, desc = desc.meta })
     vim.keymap.set("n", km.history_back, function()
         require("rfc-browser.ui.actions").back()
     end, { buffer = buf, nowait = true, desc = desc.history_back })
@@ -482,6 +485,10 @@ local function set_body_keymaps(state)
     vim.keymap.set("n", km.cache, function()
         actions.toggle_cache(buf)
     end, { buffer = buf, nowait = true, desc = desc.cache })
+
+    vim.keymap.set("n", km.meta, function()
+        require("rfc-browser.ui.meta").open(state)
+    end, { buffer = buf, nowait = true, desc = desc.meta })
 
     vim.keymap.set("n", km.home, function()
         go_home_tab(state)
@@ -581,6 +588,9 @@ function M.deactivate(state)
     if not state or not state.active then
         return
     end
+
+    -- メタデータパネルはタブ切り替え時に閉じる
+    require("rfc-browser.ui.meta").close(false)
 
     if state.body_win and vim.api.nvim_win_is_valid(state.body_win) then
         state.cursor = vim.api.nvim_win_get_cursor(state.body_win)
